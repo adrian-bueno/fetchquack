@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- Types: `HttpClient.fetch()` accepts a request typed as the general `HttpRequest` (boolean `parseJson`/`decodeToString`) and returns
+  `Promise<T | string | Uint8Array>`. Previously no overload matched, so wrappers that forward requests didn't compile.
 - Docs: the default SSE reconnect jitter is 100 ms (`retryPolicy.jitter`), not 1000 ms as documented.
 - `csrfInterceptor` no longer fails the request with `URIError` when the token cookie isn't valid percent-encoding. The raw value is used instead.
 - SSE: a `Last-Event-ID` header passed in any casing (e.g. `last-event-id`) now seeds the last event ID and is replaced on reconnect.

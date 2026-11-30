@@ -156,6 +156,15 @@ export class HttpClient {
   async fetch<T = any>(request: HttpRequest & { parseJson?: true; decodeToString?: true }): Promise<T>;
 
   /**
+   * Sends an HTTP request whose response format is only known at runtime
+   * (e.g. a request typed as the general `HttpRequest` and forwarded by a wrapper).
+   *
+   * @param request - Request configuration
+   * @returns Promise resolving to parsed JSON (`T`), text or binary data
+   */
+  async fetch<T = any>(request: HttpRequest): Promise<T | string | Uint8Array>;
+
+  /**
    * Sends a standard HTTP request.
    *
    * The response type depends on the configuration:

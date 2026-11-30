@@ -8,6 +8,7 @@ import {
   HttpError,
   HttpJsonParseError,
   type HttpInterceptorFn,
+  type HttpRequest,
   type HttpSseRequest,
   type HttpStreamRequest,
   type SseEvent,
@@ -48,6 +49,11 @@ async function requests() {
   void user;
   void text;
   void bytes;
+
+  // A request built elsewhere and typed as the general HttpRequest (boolean flags)
+  const request: HttpRequest = { method: 'POST', url: '/upload', body: { a: 1 }, parseJson: Math.random() > 0.5 };
+  const result: User | string | Uint8Array = await client.fetch<User>(request);
+  void result;
 
   const upload = await client.fetch<{ ok: boolean }>({ method: 'POST', url: '/upload', body: { a: 1 }, onUploadProgress: (p) => p.loaded });
   void upload;
