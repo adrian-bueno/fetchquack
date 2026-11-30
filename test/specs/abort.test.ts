@@ -57,4 +57,61 @@ describe('Abort', () => {
     ).rejects.toBeInstanceOf(HttpError);
     expect(Date.now() - start).toBeLessThan(1500);
   });
+
+  it('sse does not connect when the signal is already aborted', async () => {
+    const client = new HttpClient();
+    const controller = new AbortController();
+    controller.abort();
+    let requests = 0;
+    let events = 0;
+
+    client.sse({
+      method: 'GET',
+      url: `${baseUrl}/sse?count=1&delay=0`,
+      signal: controller.signal,
+      interceptors: [
+        (ctx, next) => {
+          requests++;
+          return next(ctx);
+        },
+      ],
+      onEvent: () => events++,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(requests).toBe(0);
+    expect(events).toBe(0);
+  });
+
+  it('sse removes its abort listener once the connection is finished', async () => {
+    const client = new HttpClient();
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let listeners = 0;
+    const add = signal.addEventListener.bind(signal);
+    const remove = signal.removeEventListener.bind(signal);
+    signal.addEventListener = ((type: string, listener: any, options?: any) => {
+      if (type === 'abort') listeners++;
+      add(type, listener, options);
+    }) as typeof signal.addEventListener;
+    signal.removeEventListener = ((type: string, listener: any, options?: any) => {
+      if (type === 'abort') listeners--;
+      remove(type, listener, options);
+    }) as typeof signal.removeEventListener;
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('onComplete was not called')), 2000);
+      client.sse({
+        method: 'GET',
+        url: `${baseUrl}/sse?count=1&delay=0`,
+        signal,
+        onComplete: () => {
+          clearTimeout(timeout);
+          resolve();
+        },
+      });
+    });
+
+    expect(listeners).toBe(0);
+  });
 });

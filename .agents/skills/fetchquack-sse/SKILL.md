@@ -43,7 +43,6 @@ Follows the WHATWG "event stream interpretation" rules:
 - **Note:** `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is 100 ms, while the docs say 1000.
 
 ## Known issues (see the maintainer's roadmap)
-- An already-aborted signal is ignored.
 - `reset()` discards the server `retry:` value.
 - An empty `id:` doesn't reset `lastEventId`.
 - The parser buffer is unbounded.

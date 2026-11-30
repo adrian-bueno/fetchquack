@@ -83,7 +83,10 @@ export function fetchSse<T = any>(
     jitter: request.retryPolicy?.jitter ?? 100,
   });
 
-  // Listen to external abort signal (user's AbortController)
+  // An already-aborted signal means there is nothing to do
+  if (request.signal?.aborted) return;
+
+  // Listen to external abort signal (user's AbortController); removed in finish()
   request.signal?.addEventListener('abort', cleanup, { once: true });
 
   /**
@@ -110,6 +113,7 @@ export function fetchSse<T = any>(
   function finish() {
     if (isFinished || isAborted) return;
     isFinished = true;
+    request.signal?.removeEventListener('abort', cleanup);
     invokeCallback(request.onComplete, request.onError);
   }
 
