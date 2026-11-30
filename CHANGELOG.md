@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- `llms.txt` for LLM-friendly documentation discovery.
+
+### Changed
+- Brand name written in lowercase ("fetchquack") throughout the docs.
+- CI no longer runs on pushes to `develop`; it runs on `main` and pull requests to `main`.
+
+## [1.0.1]
+
+### Added
+- Documentation website (Astro) with guides for core usage, streaming, SSE, interceptors and Angular.
+- GitHub Pages deployment workflow for the documentation site.
+
+### Changed
+- README simplified; it now links to the documentation site.
+- Updated README header image.
+- Improved source code comments.
+- `CsrfInterceptorConfig` renamed to `CsrfInterceptorOptions` for consistency with the other interceptors;
+  `CsrfInterceptorConfig` is kept as a deprecated alias.
+
+### Fixed
+- Angular examples: `takeUntilDestroyed()` used outside an injection context, cache interceptor example returning
+  the wrong type, and a typo in the best-practices example.
+- Documentation accuracy issues against the source code (binary responses, `responseText` truncation,
+  removed an incorrect "backpressure handling" claim).
+
+## [1.0.0]
+
+First stable release.
+
+### Added
+- `HttpClient` with three request modes:
+  - `fetch()` — Promise-based requests returning parsed JSON, text or binary (`Uint8Array`).
+  - `fetchStream()` — callback-based streaming of the response body as text or binary chunks.
+  - `sse()` — Server-Sent Events over any HTTP method, with request bodies, JSON parsing of event data,
+    auto-reconnect with exponential backoff and jitter, server `retry:` support and `Last-Event-ID` tracking.
+- Interceptor chain (global and per request) with request context metadata.
+- Built-in interceptors: `auth`, `csrf`, `header` and `logging` (separate entry points under `fetchquack/interceptors/*`).
+- Upload and download progress callbacks (XMLHttpRequest in browsers, streams in Node.js, Bun and Deno).
+- `HttpError` and `HttpJsonParseError` error types.
+- Builds for browsers (ESM and IIFE), Node.js (ESM and CJS), Bun and Deno via conditional exports.
+- Angular wrapper `fetchquack/ngx`: `NgxHttpClient` (Promise or Observable results, Observable streams and SSE)
+  and `provideNgxHttpClient()` with interceptors running in the Angular injection context.
+
+[Unreleased]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/adrian-bueno/fetchquack/releases/tag/v1.0.0
