@@ -64,7 +64,7 @@ Write each test once. It runs on every runtime:
 
 ## CI matrix (`.github/workflows/ci.yml`)
 Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (+ Windows/macOS), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
-WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 19–22 × Node.js 22/24, and TypeScript consumers. PRs run a reduced matrix.
+WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 × supported Node.js versions, and TypeScript consumers. PRs run a reduced matrix.
 When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
 
 ## Rules

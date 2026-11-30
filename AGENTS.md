@@ -34,7 +34,7 @@ src/
   browser/index.ts           # entry: registers BrowserFetchWithProgress (XMLHttpRequest)
   server/index.ts            # entry: registers ServerFetchWithProgress (fetch + ReadableStream) for Node/Bun/Deno
   interceptors/*.ts          # each built as its own entry: fetchquack/interceptors/<name>
-ngx/                         # Angular wrapper, built with ng-packagr into dist/ngx
+ngx/                         # Angular wrapper; own build workspace (Angular 18 + ng-packagr 18, partial compilation) → dist/ngx
   src/ngx-http-client.ts     # NgxHttpClient (Promise/Observable fetch, Observable stream/sse)
   src/provide-ngx-http-client.ts
   src/wrap-interceptor-ng-context.ts  # runs interceptors inside runInInjectionContext
@@ -98,9 +98,10 @@ Required tools: Bun, Node.js (Vitest), Deno 2.x. `test/run-tests.ts` installs `t
 - Breaking changes go to the next major. Ship a deprecation (`@deprecated` JSDoc + docs note) in a minor first, and add an entry to the v1→v2 migration guide
   (`MIGRATION.md` + docs page) in the same commit as the breaking change.
 - "Breaking" includes the public types (`.d.ts`), default values, thrown error types, callback timing contracts, `exports` paths and the IIFE global name.
-- **Angular:** `ngx/` must compile with **Angular 18** and work on Angular 18 through the latest major.
-  - Only use Angular APIs that exist in v18 (`inject`, `Injectable`, `makeEnvironmentProviders`, `runInInjectionContext`, `signal`, `DestroyRef`, …).
-  - Don't use `resource()`, `httpResource()`, `linkedSignal()` or other post-18 APIs without a major version bump.
+- **Angular:** `ngx/` is built with the **Angular 18 toolchain** (isolated in `ngx/package.json`) in **partial compilation** mode.
+  - The peer range is `@angular/* >=17.0.0`, and every major from 17 to the latest is tested.
+  - Only use Angular APIs that exist in Angular 17, the oldest major in the peer range (`inject`, `Injectable`, `makeEnvironmentProviders`, `runInInjectionContext`, `signal`, `DestroyRef`, …).
+  - Don't use `resource()`, `httpResource()`, `linkedSignal()` or other newer APIs without a major version bump.
   - The wrapper must work both with zone.js and zoneless.
 - Supported runtimes: maintained Node.js LTS + current, Bun ≥1.2, Deno 2.x, and evergreen Chromium/Firefox/WebKit.
 

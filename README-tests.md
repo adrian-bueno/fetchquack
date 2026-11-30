@@ -15,7 +15,7 @@ bun run test:browser   # browsers (Vitest browser mode + Playwright)
 bun run test:angular   # Angular apps (one per major) + Playwright e2e
 bun run test:types     # type-check a consumer of dist/*.d.ts with TypeScript 5.5, 5.9, 6.0, 7.0
 
-ANGULAR_VERSIONS=19,22 bun run test:angular   # limit Angular majors
+ANGULAR_VERSIONS=17,22 bun run test:angular   # limit Angular majors
 
 TEST_BROWSERS=chromium bun run test:browser   # limit browsers
 TEST_BROWSERS=chromium TEST_BROWSER_CHANNEL=chrome bun run test:browser   # installed Chrome/Edge (chrome, msedge)
@@ -93,6 +93,9 @@ For each major, the runner does the following:
 
 The app exposes scenarios on `window.ngxHarness` (`test/angular/app/src/harness.ts`). The e2e tests call them and also check rendering through signals.
 
+Before building the apps, the runner checks that `dist/ngx` is compiled in Angular **partial** mode (publishable across majors).
+Angular 17 predates `@angular/build`, so `v17/` also overrides `angular.json` to use `@angular-devkit/build-angular`.
+
 Adding a new Angular major: copy the latest `vNN` folder, bump the versions in its `package.json` (check the peer ranges of `@angular/compiler-cli` for TypeScript),
 adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular`. Add the major to the CI matrix too.
 
@@ -106,7 +109,7 @@ adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular
 | Bun | 1.2, 1.3, latest [latest] |
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
-| Angular | 19, 20, 21, 22 × Node.js 22 and 24, three browsers [Node.js 24, Chromium] |
+| Angular | 17, 18, 19, 20, 21, 22, each on two Node.js versions it supports, three browsers [Node.js 24, Chromium] |
 | TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext |
 
 ## Mock server

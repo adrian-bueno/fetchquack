@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `llms.txt` for LLM-friendly documentation discovery.
 
+### Fixed
+- `fetchquack/ngx` is now published in Angular **partial compilation** mode, built with the Angular 18 toolchain. Previous releases shipped full-mode output
+  compiled against Angular 19 internals, which isn't meant for publishing and only worked across versions by chance. The peer range is unchanged (`>=17`),
+  and Angular 17, 18, 19, 20, 21 and 22 are now tested.
+
 ### Security
 - Releases are published only after the full CI matrix passes, from the exact build that was tested, after checking that the tag matches the package version.
 - GitHub Actions are pinned by commit SHA and run with least-privilege permissions. Lockfiles are frozen in CI. Dependabot, CodeQL and dependency review are enabled.

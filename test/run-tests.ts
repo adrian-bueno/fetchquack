@@ -332,7 +332,30 @@ function serveStatic(root: string, port: number) {
  *   3. ng build (preserveSymlinks keeps fetchquack/ngx on the app's own @angular/* copy)
  *   4. serve the build and run the shared Playwright suite
  */
+/**
+ * Checks the published Angular bundle: it must be compiled in partial mode (ɵɵngDeclare*), which the
+ * Angular linker of the consuming app turns into code for its own version. Full-mode output calls
+ * private, version-specific instructions (e.g. ɵɵdefineInjectable) and must never be published.
+ */
+function checkNgxPackage(): boolean {
+  const bundle = path.join(DIST_DIR, 'ngx', 'fesm2022', 'ngx.mjs');
+  if (!fs.existsSync(bundle)) {
+    logError('dist/ngx/fesm2022/ngx.mjs not found');
+    return false;
+  }
+  const code = fs.readFileSync(bundle, 'utf-8');
+  const declarations = [...code.matchAll(/ɵɵngDeclare\w+\(\{ minVersion: "([^"]+)", version: "([^"]+)"/g)];
+  if (/ɵɵdefine(Injectable|Component|Directive|Pipe|NgModule|Injector)\b/.test(code) || declarations.length === 0) {
+    logError('dist/ngx is compiled in full mode; it must use partial compilation (angularCompilerOptions.compilationMode: "partial")');
+    return false;
+  }
+  const versions = [...new Set(declarations.map((m) => m[2]))];
+  logSuccess(`dist/ngx uses partial compilation (compiled with Angular ${versions.join(', ')})`);
+  return true;
+}
+
 async function runAngularApps(mockServerUrl: string): Promise<boolean> {
+  if (!checkNgxPackage()) return false;
   const versions = angularVersions();
   const results: Array<[string, boolean]> = [];
 

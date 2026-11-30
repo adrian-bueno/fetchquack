@@ -1,12 +1,14 @@
 #!/usr/bin/env bun
 import { readFile, writeFile, rm, mkdir, cp } from "fs/promises";
-import { join, resolve } from "path";
+import { join } from "path";
 import { build, BuildOptions } from 'bunup';
 import * as esbuild from 'esbuild';
-import { ngPackagr } from 'ng-packagr';
+import { createRequire } from "module";
+import { pathToFileURL } from "url";
 
 const ROOT_DIR = join(import.meta.dir, "..");
 const DIST_DIR = join(ROOT_DIR, "dist");
+const NGX_DIR = join(ROOT_DIR, "ngx");
 
 // Interceptor names for dynamic configuration
 const INTERCEPTORS = ['auth', 'csrf', 'header', 'logging'] as const;
@@ -145,12 +147,9 @@ async function main() {
     globalName: 'FetchStreamSSE',
   });
 
-  // Build Angular package
+  // Build Angular package with its own toolchain (ngx/package.json: Angular 18 + ng-packagr 18, partial compilation)
   console.log("🔨 Building ngx...");
-  await ngPackagr()
-    .forProject(resolve(__dirname, '../ngx/ng-package.json'))
-    .withTsConfig(resolve(__dirname, '../ngx/tsconfig.build.json'))
-    .build();
+  await buildNgx();
 
   console.log("✅ Build finished successfully!");
 
@@ -160,6 +159,8 @@ async function main() {
     rm(join(DIST_DIR, "ngx/package.json"), { force: true }),
     rm(join(DIST_DIR, "ngx/.npmignore"), { force: true }),
     rm(join(DIST_DIR, "ngx/README.md"), { force: true }),
+    // Unbundled ESM output emitted by ng-packagr 18; the package exports only fesm2022
+    rm(join(DIST_DIR, "ngx/esm2022"), { recursive: true, force: true }),
   ]);
 
   // Generate dist/package.json
@@ -183,6 +184,29 @@ async function main() {
   ]);
 
   console.log("✅ Build complete! Output in dist/");
+}
+
+/**
+ * Builds fetchquack/ngx with the Angular toolchain installed in ngx/ (isolated from the root
+ * dev dependencies so the core can use a newer TypeScript). The library is compiled in partial
+ * mode with the oldest supported Angular major, so apps on that major and newer can link it.
+ */
+async function buildNgx() {
+  const install = Bun.spawn(["bun", "install", ...(process.env.CI ? ["--frozen-lockfile"] : [])], {
+    cwd: NGX_DIR,
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  if ((await install.exited) !== 0) {
+    throw new Error("Failed to install the ngx build toolchain (ngx/package.json)");
+  }
+
+  const requireFromNgx = createRequire(join(NGX_DIR, "package.json"));
+  const { ngPackagr } = await import(pathToFileURL(requireFromNgx.resolve("ng-packagr")).href);
+  await ngPackagr()
+    .forProject(join(NGX_DIR, "ng-package.json"))
+    .withTsConfig(join(NGX_DIR, "tsconfig.build.json"))
+    .build();
 }
 
 main().catch((err) => {

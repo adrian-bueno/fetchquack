@@ -1,5 +1,6 @@
 # Dependency updates. Angular test apps pin one major each on purpose, so only
 # minor/patch updates are proposed for them; new majors are added as new apps.
+# The ngx build workspace stays on the oldest supported Angular major on purpose.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -23,6 +24,9 @@ updates:
 
   - package-ecosystem: bun
     directories:
+      - /ngx
+      - /test/angular/v17
+      - /test/angular/v18
       - /test/angular/v19
       - /test/angular/v20
       - /test/angular/v21

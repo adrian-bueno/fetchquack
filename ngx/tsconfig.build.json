@@ -6,5 +6,8 @@
         "../dist/browser/index.d.ts"
       ]
     }
+  },
+  "angularCompilerOptions": {
+    "compilationMode": "partial"
   }
 }

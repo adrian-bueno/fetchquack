@@ -149,8 +149,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        angular: [19, 20, 21, 22]
-        node: ${{ github.event_name == 'pull_request' && fromJSON('[24]') || fromJSON('[22, 24]') }}
+        # Every Angular major in the peer range, on Node.js versions it supports.
+        include: ${{ github.event_name == 'pull_request' && fromJSON('[{"angular":17,"node":24},{"angular":18,"node":24},{"angular":19,"node":24},{"angular":20,"node":24},{"angular":21,"node":24},{"angular":22,"node":24}]') || fromJSON('[{"angular":17,"node":20},{"angular":17,"node":24},{"angular":18,"node":20},{"angular":18,"node":22},{"angular":19,"node":22},{"angular":19,"node":24},{"angular":20,"node":22},{"angular":20,"node":24},{"angular":21,"node":22},{"angular":21,"node":24},{"angular":22,"node":22},{"angular":22,"node":24}]') }}
     env:
       ANGULAR_VERSIONS: ${{ matrix.angular }}
       TEST_BROWSERS: ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium,firefox,webkit' }}

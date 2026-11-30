@@ -1,20 +1,24 @@
 ---
 name: fetchquack-angular
-description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angular 18 build baseline with support up to the latest major, allowed APIs, zone/zoneless, ng-packagr build, and how to add an Angular test app. Use when changing ngx/ or Angular compatibility.
+description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angular 18 partial-compilation build that links in Angular 17 through the latest major, allowed APIs, zone/zoneless, ng-packagr build, and how to add an Angular test app. Use when changing ngx/ or Angular compatibility.
 ---
 
 # Angular wrapper (`ngx/` → `fetchquack/ngx`)
 
 ## Compatibility policy
-- The library is compiled with the **Angular 18 toolchain** (ng-packagr 18, partial compilation) and must work in apps from **Angular 18 to the latest major**.
-  Peer dependencies are `@angular/core`/`@angular/common` `>=18.0.0` and `rxjs >=7`.
-  - Libraries compiled with an older Angular link fine in newer apps. The reverse fails.
-  - Until roadmap item P1 lands, the repo still builds with Angular 19 and declares `>=17`. P1 moves the toolchain to 18 without changing the public API.
-- **Only use APIs available in Angular 18:**
+- The library is compiled with the **Angular 18 toolchain** in **partial compilation mode**. The toolchain is isolated in `ngx/package.json` (Angular 18.2, ng-packagr 18, TypeScript 5.5),
+  so the core build can use newer TypeScript.
+  - Partial output (`ɵɵngDeclare*`) is linked by the *consuming app's* Angular, so one build works across majors.
+  - The test apps prove this from Angular **17** to the latest.
+  - Never publish full-mode output (`ɵɵdefineInjectable` etc.), which calls private, version-specific instructions. The Angular runner checks for it (`checkNgxPackage` in `test/run-tests.ts`).
+- Peer dependencies are `@angular/core`/`@angular/common` `>=17.0.0` and `rxjs >=7`.
+  - Narrowing the range is a breaking change, so it's planned for v2.0.0 (drop 17).
+  - The build toolchain must stay at or below the oldest *tested* major that matters for linking. Don't upgrade `ngx/package.json` to a newer Angular major.
+- **Only use APIs available in Angular 17**, the oldest major in the peer range:
   - DI: `inject`, `Injectable`, `Injector`, `runInInjectionContext`, `makeEnvironmentProviders`/`EnvironmentProviders`, `DestroyRef`
   - Reactivity: `signal`, `computed`, `effect`
   - RxJS interop from `@angular/core/rxjs-interop`
-  - Not allowed without a major bump: `resource`, `rxResource`, `httpResource`, `linkedSignal`, and any API marked developer preview in 18.
+  - Not allowed without a major bump: `resource`, `rxResource`, `httpResource`, `linkedSignal`, and any API that was developer preview in 17.
 - It must work **with zone.js and zoneless** (zoneless is the default for new apps from v21). Don't rely on `NgZone`/zone patching. Callbacks come from `fetch`/streams.
 
 ## Structure
@@ -26,8 +30,11 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
 - Public types in `ngx/src/ngx-http-request.ts` are derived from the core request types (`Omit` of callbacks/signal).
 
 ## Build
-`scripts/build.mts` runs ng-packagr with `ngx/ng-package.json` and `ngx/tsconfig.build.json` (`fetchquack` → `../dist/browser/index.d.ts`) into `dist/ngx`,
-then deletes the generated `package.json`/`README.md`. The `./ngx` export is defined in the generated `dist/package.json`.
+1. `scripts/build.mts` runs `bun install` in `ngx/` (frozen on CI).
+2. It loads ng-packagr **from `ngx/node_modules`** and builds `ngx/ng-package.json` with `ngx/tsconfig.build.json` into `dist/ngx`.
+   - `tsconfig.build.json` sets `compilationMode: "partial"` and maps `fetchquack` → `../dist/browser/index.d.ts`, so the core must be built first.
+   - The workspace package is named `ngx`, which makes ng-packagr emit `fesm2022/ngx.mjs`, the file the `./ngx` export points to.
+3. It deletes the generated `package.json`, `README.md`, `.npmignore` and the unbundled `esm2022/`.
 
 ## Known issues
 - `sse()` maps every `onError` to `observer.error()`. That ends the Observable and aborts auto-reconnect.
