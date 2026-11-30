@@ -9,18 +9,22 @@ description: Internal architecture of the fetchquack HTTP client — module resp
 
 1. **Facade:** `src/common/http-client.ts`. `HttpClient` stores `globalInterceptors` and delegates to three functions. It holds no other state.
 2. **Request functions** (`src/common/`):
-   - `fetchHttp` (`fetch-http.ts`): returns a Promise. It takes one of two paths:
-     - normal: `executeInterceptorChain` → `executeFetch` → native `fetch`
-     - progress (`onUploadProgress`/`onDownloadProgress` set): `fetchWithProgress` → strategy
+   - `fetchHttp` (`fetch-http.ts`): returns a Promise. `executeInterceptorChain` ends in one of two final handlers:
+     - normal: `executeFetch` → native `fetch`
+     - progress (`onUploadProgress`/`onDownloadProgress` set): `executeWithProgress` → registered strategy
+
+     Both resolve every HTTP response. The status check and parsing happen once, after the chain, for both paths.
    - `fetchHttpStream` (`fetch-http-stream.ts`): returns `void`. It reads `response.body` with a reader and calls `onData` / `onError` / `onComplete`.
    - `fetchSse` (`fetch-sse.ts`): returns `void`. It's a connection state machine: `connect()` → read the stream through `SseParser` → `scheduleReconnect()` with
      `RetryPolicy`. It tracks `lastEventId` and server `retry:`, uses an internal `AbortController` per connection, and listens to the user's signal.
 3. **Shared helpers** (`fetch-common.ts`):
    - `executeFetch`: serializes object bodies to JSON and calls `fetch`.
-   - `executeInterceptorChain`: index-based `next()`.
+   - `executeInterceptorChain`: index-based `next()`. The only chain implementation; every request kind uses it.
+   - `createRequestContext` / `mergeInterceptors`: build the interceptor context and the interceptor list for all three request kinds.
    - `ensureContentType`: string → `text/plain`, otherwise `application/json`.
    - `safeJsonParse`: throws `HttpJsonParseError` with the response text truncated to 500 chars.
-4. **Progress strategies.** `FetchWithProgressStrategy` (`fetch-with-progress.ts`) has two implementations:
+4. **Progress strategies.** `FetchWithProgressStrategy` (`fetch-with-progress.ts`) only transports bytes: it returns the raw body, status and
+   headers for every HTTP response (it rejects only on network errors and aborts) and never parses. It has two implementations:
    - `src/browser/fetch-with-progress.ts`: `XMLHttpRequest` (real upload/download progress)
    - `src/server/fetch-with-progress.ts`: `fetch` + `ReadableStream` (Node/Bun/Deno)
 

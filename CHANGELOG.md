@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `fetch()` with `onUploadProgress`/`onDownloadProgress` passes error responses (`4xx`/`5xx`) through the interceptors, like requests without progress callbacks.
+  Previously the request failed inside the transport, so interceptors never saw the response (e.g. "refresh the token on 401 and retry" didn't work).
+  On Node.js, Bun and Deno a response without a body is now parsed like on the other paths (with `parseJson` it rejects with `HttpJsonParseError` instead of resolving `null`).
+- `fetch()` with progress callbacks parses the response once. Previously JSON was parsed, serialized again and parsed a second time.
+- The library no longer calls `console.warn` when a progress request's `Content-Type` doesn't match `parseJson`/`decodeToString`.
+
 ## [1.0.2]
 
 ### Fixed

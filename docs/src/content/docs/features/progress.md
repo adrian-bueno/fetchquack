@@ -208,6 +208,12 @@ On the server (Node.js/Bun/Deno), the body is encoded first (so `total` is the r
 
 In browsers, a `ReadableStream` body is read into a `Blob` first, because `XMLHttpRequest` can't send streams.
 
+## Interceptors and Errors
+
+Adding progress callbacks only changes the transport. Interceptors, the status check and response parsing are the same as without them:
+interceptors receive every HTTP response, including `4xx`/`5xx` ones (for example, to refresh a token on `401` and retry), and a non-2xx
+response that reaches the end of the chain rejects with `HttpError`. The library never logs to the console.
+
 ## Cancelling
 
 Progress requests honor `signal` like any other request. Aborting cancels the `XMLHttpRequest` (browser) or the `fetch` (server), and an already-aborted signal rejects immediately. In Angular, unsubscribing from a `returnObservable: true` request does the same.

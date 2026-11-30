@@ -1,6 +1,6 @@
-import { HttpInterceptorContext, HttpError, HttpProgressEvent } from '../common/types';
+import { HttpInterceptorContext, HttpProgressEvent } from '../common/types';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
-import { safeJsonParse, serializeBody } from '../common/fetch-common';
+import { serializeBody } from '../common/fetch-common';
 
 /**
  * Server implementation using Fetch API with ReadableStream
@@ -9,14 +9,13 @@ import { safeJsonParse, serializeBody } from '../common/fetch-common';
  */
 export class ServerFetchWithProgress implements FetchWithProgressStrategy {
   /** Executes a fetch request using the Fetch API with ReadableStream for progress tracking on server runtimes. */
-  async execute<T = any>(
+  async execute(
     context: HttpInterceptorContext,
-    parseJson: boolean,
-    decodeToString: boolean,
+    _decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
-  ): Promise<StrategyResponse<T>> {
+  ): Promise<StrategyResponse> {
     let requestBody: BodyInit | null = context.body ? serializeBody(context.body) : null;
     const headers: Record<string, string> = { ...context.headers };
     // Encoded request body, used to report upload progress
@@ -88,30 +87,15 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       onUploadProgress({ loaded: uploadBytes.length, total: uploadBytes.length, percentage: 100 });
     }
 
-    if (!response.ok) {
-      throw new HttpError(response.status, `HTTP error! status: ${response.status}`);
-    }
-
-    let data: T;
-
-    // Handle download progress if callback provided
-    if (onDownloadProgress) {
-      if (response.body) {
-        // Errors (network, abort, invalid JSON) propagate as-is: the body has already been
-        // consumed, so there is nothing to fall back to
-        data = await this.readWithProgress<T>(response, parseJson, decodeToString, onDownloadProgress);
-      } else {
-        // No response body, just fire completion event
-        onDownloadProgress({ loaded: 0, total: 0, percentage: 100 });
-        data = (parseJson ? null : '') as T;
-      }
-    } else {
-      // No progress tracking, just return response
-      data = await this.readResponseData<T>(response, parseJson, decodeToString);
-    }
+    // Every HTTP response resolves (non-2xx too): the status check happens after the interceptor chain.
+    // With a download progress callback the body is read here, reporting progress. Errors (network,
+    // abort) propagate as-is. Without one, the body stream is passed through untouched.
+    const body = onDownloadProgress
+      ? await this.readWithProgress(response, onDownloadProgress)
+      : response.body;
 
     return {
-      data,
+      body,
       status: response.status,
       statusText: response.statusText,
       headers: response.headers
@@ -157,18 +141,22 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     );
   }
 
-  /** Reads the response body via ReadableStream, reporting download progress, then parses the result. */
-  private async readWithProgress<T>(
+  /** Reads the whole response body, reporting download progress. */
+  private async readWithProgress(
     response: Response,
-    parseJson: boolean,
-    decodeToString: boolean,
     onDownloadProgress: (progress: HttpProgressEvent) => void
-  ): Promise<T> {
+  ): Promise<Uint8Array | null> {
+    if (!response.body) {
+      // No response body, just fire the completion event
+      onDownloadProgress({ loaded: 0, total: 0, percentage: 100 });
+      return null;
+    }
+
     const contentLength = response.headers.get('content-length');
     const total = contentLength ? parseInt(contentLength, 10) : undefined;
     let loaded = 0;
 
-    const reader = response.body!.getReader();
+    const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
 
     while (true) {
@@ -186,45 +174,13 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       });
     }
 
-    // Reconstruct the response - merge all chunks into single Uint8Array first
-    const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
-    const merged = new Uint8Array(totalLength);
+    // Merge all chunks into a single Uint8Array
+    const merged = new Uint8Array(loaded);
     let offset = 0;
     for (const chunk of chunks) {
       merged.set(chunk, offset);
       offset += chunk.length;
     }
-
-    return this.parseResponseData<T>(merged, response.headers, parseJson, decodeToString);
-  }
-
-  /** Reads and parses the full response body without progress tracking. */
-  private async readResponseData<T>(
-    response: Response,
-    parseJson: boolean,
-    decodeToString: boolean
-  ): Promise<T> {
-    if (decodeToString) {
-      const text = await response.text();
-      return parseJson ? safeJsonParse<T>(text) : text as T;
-    } else {
-      const buffer = await response.arrayBuffer();
-      return new Uint8Array(buffer) as T;
-    }
-  }
-
-  /** Parses a raw Uint8Array into the target type based on parseJson and decodeToString flags. */
-  private parseResponseData<T>(
-    data: Uint8Array,
-    headers: Headers,
-    parseJson: boolean,
-    decodeToString: boolean
-  ): T {
-    if (decodeToString) {
-      const text = new TextDecoder().decode(data);
-      return parseJson ? safeJsonParse<T>(text) : text as T;
-    } else {
-      return data as T;
-    }
+    return merged;
   }
 }

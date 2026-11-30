@@ -45,11 +45,11 @@ docs/                        # documentation website
 
 ### Request flow
 `HttpClient.*` → `fetchHttp` / `fetchHttpStream` / `fetchSse`:
-1. Copy the headers and auto-set `Content-Type` (`ensureContentType`).
+1. Copy the headers and auto-set `Content-Type` (`createRequestContext` → `ensureContentType`).
 2. Build the `HttpInterceptorContext` `{ method, url, body, headers, metadata }`. `metadata.streaming` / `metadata.sse` flag the request kind.
 3. Merge interceptors: global first, then per-request.
-4. Run `executeInterceptorChain`, which ends in `executeFetch` (native `fetch`). If progress callbacks are set, `fetchWithProgress` runs the chain instead,
-   and it ends in the registered platform strategy.
+4. Run `executeInterceptorChain`, which ends in `executeFetch` (native `fetch`). If progress callbacks are set, it ends in `executeWithProgress`
+   (the registered platform strategy) instead. Both resolve every HTTP response.
 5. Turn non-2xx responses into `HttpError(status)`. Parse the body according to `parseJson` / `decodeToString`.
 
 Interceptor signature: `(ctx, next) => Promise<HttpInterceptorResponse>`. `HttpInterceptorResponse` wraps the raw `Response` as `.response`.

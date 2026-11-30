@@ -1,4 +1,4 @@
-import { fetchWithProgress } from './fetch-with-progress';
+import { executeWithProgress } from './fetch-with-progress';
 import {
   executeFetch,
   safeJsonParse,
@@ -8,6 +8,7 @@ import {
 } from './fetch-common';
 import {
   HttpInterceptorFn,
+  HttpInterceptorContext,
   HttpRequest,
   HttpError,
 } from './types';
@@ -68,26 +69,16 @@ export async function fetchHttp<T = any>(
   const context = createRequestContext(request, {});
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
-  try {
-    // Progress tracking requires a different code path (XHR in browser, streams in Node)
-    if (request.onUploadProgress || request.onDownloadProgress) {
-      return await fetchWithProgress<T>(
-        context,
-        interceptors,
-        parseJson,
-        decodeToString,
-        request.onUploadProgress,
-        request.onDownloadProgress,
-        request.signal
-      );
-    }
+  // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).
+  // Both end the same interceptor chain, so interceptors, the status check and parsing are identical.
+  const trackProgress = Boolean(request.onUploadProgress || request.onDownloadProgress);
+  const finalHandler = trackProgress
+    ? (ctx: HttpInterceptorContext) =>
+        executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, request.signal)
+    : (ctx: HttpInterceptorContext) => executeFetch(ctx, request.signal);
 
-    // Standard fetch path - uses native fetch API
-    const response = await executeInterceptorChain(
-      context,
-      interceptors,
-      (ctx) => executeFetch(ctx, request.signal)
-    );
+  try {
+    const response = await executeInterceptorChain(context, interceptors, finalHandler);
 
     if (!response.ok) {
       // Always consume error response body to prevent resource leaks

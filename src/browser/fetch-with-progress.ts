@@ -1,5 +1,5 @@
 import { HttpError, HttpInterceptorContext, HttpProgressEvent } from '../common/types';
-import { safeJsonParse, serializeBody } from '../common/fetch-common';
+import { serializeBody } from '../common/fetch-common';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 
 
@@ -9,21 +9,20 @@ import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-wit
  */
 export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
   /** Executes a fetch request using XMLHttpRequest for reliable progress tracking in browsers. */
-  async execute<T = any>(
+  async execute(
     context: HttpInterceptorContext,
-    parseJson: boolean,
     decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
-  ): Promise<StrategyResponse<T>> {
+  ): Promise<StrategyResponse> {
     let requestBody = serializeBody(context.body);
     // XMLHttpRequest cannot send streams: buffer them first
     if (typeof ReadableStream !== 'undefined' && requestBody instanceof ReadableStream) {
       requestBody = await new Response(requestBody).blob();
     }
 
-    return new Promise<StrategyResponse<T>>((resolve, reject) => {
+    return new Promise<StrategyResponse>((resolve, reject) => {
       if (signal?.aborted) {
         reject(new HttpError(0, 'Request aborted', signal.reason instanceof Error ? signal.reason : undefined));
         return;
@@ -66,34 +65,13 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
           }
         });
 
-        if (xhr.status >= 200 && xhr.status < 300) {
-          let data: T;
-          if (decodeToString) {
-            const text = xhr.responseText;
-
-            if (parseJson) {
-              try {
-                data = safeJsonParse<T>(text);
-              } catch (error) {
-                reject(error);
-                return;
-              }
-            } else {
-              data = text as T;
-            }
-          } else {
-            data = new Uint8Array(xhr.response) as T;
-          }
-
-          resolve({
-            data,
-            status: xhr.status,
-            statusText: xhr.statusText,
-            headers
-          });
-        } else {
-          reject(new HttpError(xhr.status, `HTTP error! status: ${xhr.status}`));
-        }
+        // Every HTTP response resolves (non-2xx too): the status check happens after the interceptor chain
+        resolve({
+          body: decodeToString ? xhr.responseText : (xhr.response as ArrayBuffer | null),
+          status: xhr.status,
+          statusText: xhr.statusText,
+          headers
+        });
       });
 
       xhr.addEventListener('error', () => {

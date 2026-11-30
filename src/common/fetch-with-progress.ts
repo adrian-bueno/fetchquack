@@ -1,125 +1,81 @@
-import { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorResponse, HttpError } from './types';
+import { HttpInterceptorContext, HttpInterceptorResponse } from './types';
 import type { HttpProgressEvent } from './types';
 import { getStrategy } from './fetch-with-progress-registry';
-import { executeInterceptorChain, safeJsonParse } from './fetch-common';
 
 /**
- * Response from strategy execution including metadata
+ * Raw HTTP response returned by a progress strategy. The body is not parsed:
+ * parsing and the status check happen once, in common code, after the interceptor chain.
+ * @internal
  */
-export interface StrategyResponse<T = any> {
-  data: T;
+export interface StrategyResponse {
+  /** Response body (text, bytes or a stream), or `null` when there is none */
+  body: BodyInit | null;
   status: number;
   statusText: string;
   headers: Headers;
 }
 
 /**
- * Interface for runtime-specific fetch implementations with progress tracking
+ * Transport for requests with progress callbacks. Implemented per platform:
+ * XMLHttpRequest in browsers, fetch + ReadableStream on Node.js/Deno/Bun.
+ *
+ * Strategies only transport bytes. They resolve **every** HTTP response, including non-2xx ones,
+ * so interceptors see error responses exactly as on the regular `fetch` path.
+ * They reject only on network errors and aborts.
+ * @internal
  */
 export interface FetchWithProgressStrategy {
   /**
-   * Executes a fetch request with progress tracking
+   * Sends the request and reports upload/download progress.
    * @param context The HTTP request context after interceptor processing
-   * @param parseJson Whether to parse response as JSON (requires decodeToString=true)
-   * @param decodeToString Whether to decode response to string (true=text, false=binary)
+   * @param decodeToString Whether the body will be read as text (lets the XHR strategy pick its `responseType`)
    * @param onUploadProgress Callback for upload progress updates
    * @param onDownloadProgress Callback for download progress updates
    * @param signal Aborts the request (and the body transfer) when triggered
-   * @returns Promise resolving to the response with metadata
    */
-  execute<T = any>(
+  execute(
     context: HttpInterceptorContext,
-    parseJson: boolean,
     decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
-  ): Promise<StrategyResponse<T>>;
+  ): Promise<StrategyResponse>;
 }
 
+/** Statuses whose responses can't have a body (the Response constructor rejects one). */
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
+
 /**
- * Executes a fetch request with upload/download progress tracking.
+ * Final handler of the interceptor chain for requests with progress callbacks.
  *
- * Delegates to the platform-specific strategy (XHR in browsers, ReadableStream in
- * Node.js/Deno/Bun) after running the request through the interceptor chain.
+ * Runs the request through the registered platform strategy and wraps the result in a
+ * standard {@link HttpInterceptorResponse}, like {@link executeFetch} does for the regular path.
  *
- * @typeParam T - Expected type of the parsed response
  * @param context - The HTTP request context (method, url, body, headers, metadata)
- * @param interceptors - Interceptor chain to execute before the request
- * @param parseJson - Whether to parse the response body as JSON
- * @param decodeToString - Whether to decode the response as text (`true`) or binary (`false`). Defaults to `true` if `undefined`.
+ * @param decodeToString - Whether the body will be read as text
  * @param onUploadProgress - Callback for upload progress updates
  * @param onDownloadProgress - Callback for download progress updates
  * @param signal - Aborts the request when triggered
- * @returns Promise resolving to the parsed response data
- * @throws {HttpError} On HTTP errors (non-2xx status)
- * @throws {HttpJsonParseError} When JSON parsing fails and `parseJson` is `true`
+ * @internal
  */
-export async function fetchWithProgress<T = any>(
+export async function executeWithProgress(
   context: HttpInterceptorContext,
-  interceptors: Array<HttpInterceptorFn>,
-  parseJson: boolean,
-  decodeToString: boolean | undefined,
+  decodeToString: boolean,
   onUploadProgress?: (progress: HttpProgressEvent) => void,
   onDownloadProgress?: (progress: HttpProgressEvent) => void,
   signal?: AbortSignal
-): Promise<T> {
-  // Default decodeToString to true if not explicitly set
-  const shouldDecodeToString = decodeToString !== false;
-
-  // Last in chain: execute the actual request with progress tracking
-  const finalHandler = async (ctx: HttpInterceptorContext): Promise<HttpInterceptorResponse> => {
-    const strategy = getStrategy();
-    const strategyResponse = await strategy.execute<T>(ctx, parseJson, shouldDecodeToString, onUploadProgress, onDownloadProgress, signal);
-
-    // Prepare response body based on data type
-    let responseBody: any;
-    if (strategyResponse.data instanceof Uint8Array) {
-      // Binary data - pass through as-is
-      responseBody = strategyResponse.data as Uint8Array;
-    } else if (typeof strategyResponse.data === 'string') {
-      // Text data - pass through as-is
-      responseBody = strategyResponse.data as string;
-    } else {
-      // Object/JSON - stringify it
-      responseBody = JSON.stringify(strategyResponse.data);
-    }
-
-    return {
-      status: strategyResponse.status,
-      statusText: strategyResponse.statusText,
-      headers: strategyResponse.headers,
-      ok: strategyResponse.status >= 200 && strategyResponse.status < 300,
-      response: new Response(responseBody, {
-        status: strategyResponse.status,
-        statusText: strategyResponse.statusText,
-        headers: strategyResponse.headers
-      })
-    };
+): Promise<HttpInterceptorResponse> {
+  const result = await getStrategy().execute(context, decodeToString, onUploadProgress, onDownloadProgress, signal);
+  const response = new Response(NULL_BODY_STATUSES.has(result.status) ? null : result.body, {
+    status: result.status,
+    statusText: result.statusText,
+    headers: result.headers,
+  });
+  return {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    ok: response.ok,
+    response,
   };
-
-  const response = await executeInterceptorChain(context, interceptors, finalHandler);
-
-  if (!response.ok) {
-    throw new HttpError(response.status, `HTTP error! status: ${response.status}`);
-  }
-
-  // Validate Content-Type header
-  const contentType = response.headers.get('Content-Type') || '';
-  const isJsonContentType = contentType.toLowerCase().includes('application/json');
-
-  // Warn about Content-Type mismatch (non-fatal, but helpful for debugging)
-  if (parseJson && !isJsonContentType && contentType) {
-    console.warn(`Expected application/json but received Content-Type: ${contentType}`);
-  } else if (!shouldDecodeToString && contentType && !contentType.toLowerCase().includes('application/octet-stream') && !contentType.toLowerCase().includes('application/')) {
-    console.warn(`Expected binary content but received Content-Type: ${contentType}`);
-  }
-
-  if (shouldDecodeToString) {
-    const text = await response.response.text();
-    return parseJson ? safeJsonParse<T>(text) : text as T;
-  } else {
-    const buffer = await response.response.arrayBuffer();
-    return new Uint8Array(buffer) as T;
-  }
 }

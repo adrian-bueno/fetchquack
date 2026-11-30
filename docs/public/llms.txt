@@ -19,6 +19,7 @@ Key things to know:
 - `sse()` calls `onComplete` once when the connection ends for good (not on abort). `maxEventSize` (default 16 MiB characters) caps a line or an event's data; larger → `onError`
 - `NgxHttpClient.sse()` with `autoReconnect: true` only errors the Observable on terminal failures (max retries, wrong Content-Type)
 - `signal` cancels every request kind, including `fetch()` with `onUploadProgress`/`onDownloadProgress`
+- Progress callbacks only change the transport: interceptors see every response (also non-2xx), and errors and parsing match `fetch()` without them
 
 ## Getting Started
 
