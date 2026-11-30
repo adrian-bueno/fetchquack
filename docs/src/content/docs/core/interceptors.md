@@ -189,6 +189,14 @@ const client = new HttpClient({
 | `cookieName` | `string` | `'XSRF-TOKEN'` | Cookie name containing the CSRF token |
 | `headerName` | `string` | `'X-XSRF-TOKEN'` | Header name to send the token in |
 | `protectedMethods` | `string[]` | `['POST', 'PUT', 'PATCH', 'DELETE']` | HTTP methods that require CSRF protection |
+| `allowedOrigins` | `(string \| RegExp)[]` | `[]` | Other origins that may receive the token (exact origin or RegExp tested against the origin) |
+
+The token is only added to **same-origin and relative URLs**, plus any origin in `allowedOrigins`, so it never leaks to third-party APIs (the same rule Angular's XSRF support uses).
+If your API lives on another origin, list it:
+
+```typescript
+csrfInterceptor({ allowedOrigins: ['https://api.example.com'] })
+```
 
 **Example for Django:**
 

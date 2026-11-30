@@ -4,6 +4,9 @@ import {
   HttpInterceptorNext,
   HttpInterceptorResponse
 } from '../common';
+import { isSameOrigin, matchesOrigin, type OriginMatcher } from './origin';
+
+export type { OriginMatcher } from './origin';
 
 
 /**
@@ -51,6 +54,14 @@ export interface CsrfInterceptorOptions {
 
   /** Methods requiring CSRF protection. @default ['POST', 'PUT', 'PATCH', 'DELETE'] */
   protectedMethods?: string[];
+
+  /**
+   * Other origins that may receive the CSRF token, as exact origins (`'https://api.example.com'`)
+   * or RegExps tested against the origin. Same-origin and relative URLs always receive it.
+   * By default the token is never sent to other origins, so it cannot leak to third parties.
+   * @default []
+   */
+  allowedOrigins?: OriginMatcher[];
 }
 
 /**
@@ -69,6 +80,9 @@ export type CsrfInterceptorConfig = CsrfInterceptorOptions;
  *
  * **Note:** Only works in browser environments where `document.cookie` is available.
  *
+ * **Security:** the token is only added to same-origin (or relative) URLs, plus any origin listed
+ * in `allowedOrigins`, so it never leaks to third-party APIs.
+ *
  * @param options - Optional configuration for cookie/header names
  * @returns Configured interceptor function
  *
@@ -83,6 +97,9 @@ export type CsrfInterceptorConfig = CsrfInterceptorOptions;
  *   headerName: 'X-CSRFToken'
  * });
  *
+ * // API on another origin that needs the token
+ * const csrf = csrfInterceptor({ allowedOrigins: ['https://api.example.com'] });
+ *
  * // Use in client
  * const client = new HttpClient({
  *   globalInterceptors: [csrfInterceptor()]
@@ -93,10 +110,13 @@ export function csrfInterceptor(options?: CsrfInterceptorOptions): HttpIntercept
   const cookieName = options?.cookieName ?? 'XSRF-TOKEN';
   const headerName = options?.headerName ?? 'X-XSRF-TOKEN';
   const protectedMethods = options?.protectedMethods ?? ['POST', 'PUT', 'PATCH', 'DELETE'];
+  const allowedOrigins = options?.allowedOrigins ?? [];
 
   return async (ctx: HttpInterceptorContext, next: HttpInterceptorNext): Promise<HttpInterceptorResponse> => {
     // Only add CSRF token for state-changing methods
-    if (protectedMethods.includes(ctx.method.toUpperCase())) {
+    // Only for state-changing methods, and only towards same-origin (or explicitly allowed) URLs
+    const trustedUrl = isSameOrigin(ctx.url) || matchesOrigin(ctx.url, allowedOrigins);
+    if (trustedUrl && protectedMethods.includes(ctx.method.toUpperCase())) {
       const token = getTokenFromCookie(cookieName);
 
       // Add token if found and header not already set
