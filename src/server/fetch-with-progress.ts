@@ -1,6 +1,6 @@
 import { HttpInterceptorContext, HttpError, HttpProgressEvent } from '../common/types';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
-import { safeJsonParse } from '../common/fetch-common';
+import { safeJsonParse, serializeBody } from '../common/fetch-common';
 
 /**
  * Server implementation using Fetch API with ReadableStream
@@ -20,34 +20,39 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
   ): Promise<StrategyResponse<T>> {
-    let requestBody: string | ReadableStream | null = null;
+    let requestBody: BodyInit | null = context.body ? serializeBody(context.body) : null;
+    const headers: Record<string, string> = { ...context.headers };
+    // Encoded request body, used to report upload progress
+    let uploadBytes: Uint8Array | null = null;
     let usedStreamForUpload = false;
 
-    if (context.body) {
-      const bodyString = typeof context.body !== 'string'
-        ? JSON.stringify(context.body)
-        : context.body;
+    if (requestBody !== null && onUploadProgress) {
+      // Encode any body type to bytes. This gives the total size and the Content-Type the runtime
+      // would generate (e.g. the multipart boundary for FormData, or a Blob's type).
+      const encoded = new Request('http://localhost/', { method: 'POST', body: requestBody, duplex: 'half' } as RequestInit);
+      // Read the header before consuming the body: Bun computes it lazily from the unread body
+      const generatedType = encoded.headers.get('content-type');
+      uploadBytes = new Uint8Array(await encoded.arrayBuffer());
+      if (generatedType && !Object.keys(headers).some((name) => name.toLowerCase() === 'content-type')) {
+        headers['Content-Type'] = generatedType;
+      }
 
       // Try to wrap body in a ReadableStream to track upload progress
-      if (onUploadProgress) {
-        try {
-          requestBody = this.createProgressStream(bodyString, onUploadProgress);
-          usedStreamForUpload = true;
-        } catch (error) {
-          // If streaming is not supported, fall back to regular body
-          // Fire progress events manually: 0% at start, 100% after request
-          requestBody = bodyString;
-          onUploadProgress({ loaded: 0, total: bodyString.length, percentage: 0 });
-        }
-      } else {
-        requestBody = bodyString;
+      try {
+        requestBody = this.createProgressStream(uploadBytes, onUploadProgress);
+        usedStreamForUpload = true;
+      } catch (error) {
+        // If streaming is not supported, fall back to regular body
+        // Fire progress events manually: 0% at start, 100% after request
+        requestBody = uploadBytes;
+        onUploadProgress({ loaded: 0, total: uploadBytes.length, percentage: 0 });
       }
     }
 
     const fetchOptions: RequestInit & { duplex?: string } = {
       method: context.method,
-      headers: context.headers,
-      body: requestBody as any,
+      headers,
+      body: requestBody,
       signal,
     };
 
@@ -61,18 +66,13 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     try {
       response = await fetch(context.url, fetchOptions);
     } catch (error) {
-      // If fetch failed and we used ReadableStream, retry with string body
-      if (usedStreamForUpload && context.body) {
-        const bodyString = typeof context.body !== 'string'
-          ? JSON.stringify(context.body)
-          : context.body;
-        requestBody = bodyString;
-        fetchOptions.body = requestBody as any;
+      // If fetch failed and we used ReadableStream, retry with the buffered body
+      if (usedStreamForUpload && uploadBytes) {
+        requestBody = uploadBytes;
+        fetchOptions.body = requestBody;
         delete (fetchOptions as any).duplex;
 
-        if (onUploadProgress) {
-          onUploadProgress({ loaded: 0, total: bodyString.length, percentage: 0 });
-        }
+        onUploadProgress?.({ loaded: 0, total: uploadBytes.length, percentage: 0 });
 
         response = await fetch(context.url, fetchOptions);
         usedStreamForUpload = false;
@@ -82,11 +82,8 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     }
 
     // If we used fallback upload progress, fire 100% completion now
-    if (context.body && onUploadProgress && typeof requestBody === 'string') {
-      const bodyString = typeof context.body !== 'string'
-        ? JSON.stringify(context.body)
-        : context.body;
-      onUploadProgress({ loaded: bodyString.length, total: bodyString.length, percentage: 100 });
+    if (uploadBytes && onUploadProgress && !usedStreamForUpload) {
+      onUploadProgress({ loaded: uploadBytes.length, total: uploadBytes.length, percentage: 100 });
     }
 
     if (!response.ok) {
@@ -126,9 +123,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
   }
 
   /** Creates a ReadableStream that wraps the request body and reports upload progress in chunks. */
-  private createProgressStream(body: string, onUploadProgress: (progress: HttpProgressEvent) => void): ReadableStream {
-    const encoder = new TextEncoder();
-    const encoded = encoder.encode(body);
+  private createProgressStream(encoded: Uint8Array, onUploadProgress: (progress: HttpProgressEvent) => void): ReadableStream {
     const total = encoded.length;
     let loaded = 0;
 

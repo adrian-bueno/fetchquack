@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- Native request bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is. Previously they were
+  JSON-stringified (e.g. a `FormData` was sent as `{}`) and labeled `application/json`. This applies to every request kind and to the progress path.
 - `NgxHttpClient.sse()` with `autoReconnect: true` no longer ends the Observable on the first transient error, which aborted the reconnect.
   It now errors only on terminal failures (maximum retries reached, invalid `Content-Type`).
 - `sse()` now calls `onComplete` (once) when the connection ends and `autoReconnect` is off: the server closed the stream or the request failed

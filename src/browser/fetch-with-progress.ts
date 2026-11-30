@@ -1,5 +1,5 @@
 import { HttpError, HttpInterceptorContext, HttpProgressEvent } from '../common/types';
-import { safeJsonParse } from '../common/fetch-common';
+import { safeJsonParse, serializeBody } from '../common/fetch-common';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 
 
@@ -20,6 +20,12 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
   ): Promise<StrategyResponse<T>> {
+    let requestBody = serializeBody(context.body);
+    // XMLHttpRequest cannot send streams: buffer them first
+    if (typeof ReadableStream !== 'undefined' && requestBody instanceof ReadableStream) {
+      requestBody = await new Response(requestBody).blob();
+    }
+
     return new Promise<StrategyResponse<T>>((resolve, reject) => {
       if (signal?.aborted) {
         reject(new HttpError(0, 'Request aborted', signal.reason instanceof Error ? signal.reason : undefined));
@@ -105,11 +111,7 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
         reject(new HttpError(0, 'Request timeout'));
       });
 
-      const requestBody = context.body && typeof context.body !== 'string'
-        ? JSON.stringify(context.body)
-        : context.body as string | null;
-
-      xhr.send(requestBody);
+      xhr.send(requestBody as XMLHttpRequestBodyInit | null);
     });
   }
 

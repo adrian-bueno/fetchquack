@@ -165,6 +165,31 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // Parses form bodies (multipart/form-data or x-www-form-urlencoded) and echoes the fields
+      if (path === '/form-echo') {
+        const contentType = request.headers.get('Content-Type') || '';
+        let fields: Record<string, string> = {};
+        try {
+          const form = await request.formData();
+          form.forEach((value, key) => {
+            fields[key] = typeof value === 'string' ? value : `file:${(value as File).name}:${(value as File).size}`;
+          });
+        } catch (error) {
+          fields = { error: String(error) };
+        }
+        return new Response(JSON.stringify({ contentType, fields }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        });
+      }
+
+      // Echoes the raw request bytes and the request Content-Type
+      if (path === '/echo-binary') {
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        return new Response(JSON.stringify({ contentType: request.headers.get('Content-Type'), bytes: Array.from(bytes) }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        });
+      }
+
       // Echo headers
       if (path === '/headers') {
         const headers: Record<string, string> = {};

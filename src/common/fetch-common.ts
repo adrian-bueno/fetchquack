@@ -51,9 +51,40 @@ export function safeJsonParse<T>(text: string): T {
 }
 
 /**
+ * Checks whether a value is a body type that `fetch`/`XMLHttpRequest` send natively
+ * (FormData, URLSearchParams, Blob/File, ArrayBuffer, typed arrays/DataView, ReadableStream).
+ * Such bodies must be passed through untouched, never JSON-serialized.
+ *
+ * @internal
+ */
+export function isNativeBody(body: unknown): body is BodyInit {
+    return (
+        (typeof FormData !== 'undefined' && body instanceof FormData) ||
+        (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) ||
+        (typeof Blob !== 'undefined' && body instanceof Blob) ||
+        body instanceof ArrayBuffer ||
+        ArrayBuffer.isView(body) ||
+        (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+    );
+}
+
+/**
+ * Converts a request body into something `fetch`/`XMLHttpRequest` can send:
+ * strings and native bodies pass through, other objects are JSON-serialized.
+ *
+ * @internal
+ */
+export function serializeBody(body: unknown): BodyInit | null {
+    if (body === null || body === undefined) return null;
+    // Falsy primitives (0, false, '') keep their historical behavior: sent as-is
+    if (!body || typeof body === 'string' || isNativeBody(body)) return body as BodyInit;
+    return JSON.stringify(body);
+}
+
+/**
  * Executes the actual fetch request with normalized parameters.
  *
- * Handles body serialization (objects → JSON) and signal extraction
+ * Handles body serialization (objects → JSON, native bodies untouched) and signal extraction
  * from either AbortSignal or AbortController.
  *
  * @param context - Request context with URL, method, headers, body
@@ -65,22 +96,26 @@ export function executeFetch(
     context: HttpInterceptorContext,
     signalOrController: AbortSignal | AbortController
 ): Promise<HttpInterceptorResponse> {
-    // Serialize object bodies to JSON string
-    const requestBody = context.body && typeof context.body !== 'string'
-        ? JSON.stringify(context.body)
-        : context.body as string | null;
+    // Serialize plain objects to JSON; strings and native bodies (FormData, Blob, ...) pass through
+    const requestBody = serializeBody(context.body);
 
     // Extract signal from controller if needed
     const signal = signalOrController instanceof AbortController
         ? signalOrController.signal
         : signalOrController;
 
-    return fetch(context.url, {
+    const init: RequestInit & { duplex?: 'half' } = {
         method: context.method,
         headers: context.headers,
         body: requestBody,
         signal
-    }).then(response => ({
+    };
+    // Streaming request bodies require duplex: 'half' (Node.js, Deno, Chromium)
+    if (typeof ReadableStream !== 'undefined' && requestBody instanceof ReadableStream) {
+        init.duplex = 'half';
+    }
+
+    return fetch(context.url, init).then(response => ({
         status: response.status,
         statusText: response.statusText,
         headers: response.headers,
@@ -130,14 +165,16 @@ export function executeInterceptorChain(
  *
  * Auto-detects type:
  * - String body → 'text/plain'
- * - Object body → 'application/json'
+ * - Plain object body → 'application/json'
+ * - Native bodies (FormData, URLSearchParams, Blob, binary, streams) → left to the runtime,
+ *   which sets e.g. the multipart boundary or the Blob type
  *
  * @param headers - Headers object to modify
  * @param body - Request body
  * @internal
  */
 export function ensureContentType(headers: Record<string, string>, body: any): void {
-    if (body && !headers['Content-Type'] && !headers['content-type']) {
+    if (body && !isNativeBody(body) && !headers['Content-Type'] && !headers['content-type']) {
         headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
     }
 }
