@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `baseUrl` client option (also in `provideNgxHttpClient()`): relative request URLs are resolved against it. Absolute URLs ignore it.
+- `query` request option: query parameters appended to the URL (`null`/`undefined` skipped, arrays repeat the key). New `HttpQueryParams` type.
 - `timeout` option (milliseconds) for every request kind. It rejects with the new `HttpTimeoutError` (extends `HttpError`, `statusCode` 0).
   For `fetch()` it covers the whole call; for `fetchStream()` and `sse()` the wait for the response headers (each connection attempt for SSE).
 - `HttpError` describes the failed request: `url` (after interceptors), `method`, `statusText`, response `headers`, and for `fetch()` status errors

@@ -15,6 +15,7 @@ import {
   type HttpStreamRequest,
   type SseEvent,
   type RetryPolicyConfig,
+  type HttpQueryParams,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
@@ -30,6 +31,7 @@ const timing: HttpInterceptorFn = async (ctx, next) => {
 };
 
 const client = new HttpClient({
+  baseUrl: 'https://api.example',
   globalInterceptors: [
     authInterceptor({ getToken: () => 'token' }),
     csrfInterceptor(),
@@ -45,7 +47,8 @@ interface User {
 }
 
 async function requests() {
-  const user: User = await client.fetch<User>({ method: 'GET', url: '/user', timeout: 5000 });
+  const query: HttpQueryParams = { page: 2, tags: ['a', 'b'], draft: undefined };
+  const user: User = await client.fetch<User>({ method: 'GET', url: '/user', timeout: 5000, query });
   const text: string = await client.fetch({ method: 'GET', url: '/page', parseJson: false });
   const bytes: Uint8Array = await client.fetch({ method: 'GET', url: '/file', decodeToString: false });
   void user;

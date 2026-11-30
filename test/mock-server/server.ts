@@ -221,6 +221,13 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // Echoes the query string as [key, value] pairs (in order, repeated keys kept)
+      if (path === '/query') {
+        return new Response(JSON.stringify({ path, search: url.search, params: [...url.searchParams.entries()] }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        });
+      }
+
       // Echo headers
       if (path === '/headers') {
         const headers: Record<string, string> = {};

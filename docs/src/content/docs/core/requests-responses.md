@@ -34,6 +34,25 @@ await client.fetch({ method: 'HEAD', url: '/api/health', parseJson: false });
 await client.fetch({ method: 'OPTIONS', url: '/api/users', parseJson: false });
 ```
 
+### Base URL and Query Parameters
+
+Set `baseUrl` on the client to use relative URLs, and `query` on a request to add query parameters.
+Values are percent-encoded, `null`/`undefined` values are skipped, and arrays repeat the key:
+
+```typescript
+const client = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
+
+const results = await client.fetch({
+  method: 'GET',
+  url: '/search',
+  query: { q: 'duck & quack', page: 2, tag: ['a', 'b'], draft: undefined },
+});
+// GET https://api.example.com/v1/search?q=duck+%26+quack&page=2&tag=a&tag=b
+```
+
+Query parameters are appended to any query string already in `url`. Interceptors receive the resolved URL.
+Both options work for `fetch()`, `fetchStream()` and `sse()`.
+
 ### Request Body
 
 #### JSON Body (Automatic)
@@ -169,6 +188,7 @@ imageElement.src = url;
 interface HttpRequest {
   method: string;                           // Required: HTTP method
   url: string;                              // Required: Request URL
+  query?: HttpQueryParams;                  // Optional: Query parameters
   body?: any;                               // Optional: Request body
   headers?: Record<string, string>;         // Optional: HTTP headers
   parseJson?: boolean;                      // Default: true - parse response as JSON

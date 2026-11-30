@@ -28,6 +28,7 @@ import { provideNgxHttpClient } from 'fetchquack/ngx';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideNgxHttpClient({
+      baseUrl: 'https://api.example.com/v1', // optional, for relative URLs
       globalInterceptors: [
         // Add your interceptors here
       ]

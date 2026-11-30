@@ -1,4 +1,5 @@
 import { HttpInterceptorFn } from "../interceptor";
+import { HttpQueryParams } from "./http-query-params";
 
 /**
  * Base configuration shared by all HTTP request types.
@@ -24,8 +25,22 @@ export interface HttpRequestBase {
   /** HTTP method: 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', etc. */
   method: string;
 
-  /** Full URL or path (interceptors can transform relative to absolute) */
+  /**
+   * Full URL or path. A relative URL is appended to the client's `baseUrl`, if set.
+   * Interceptors receive the resolved URL (with `baseUrl` and `query`).
+   */
   url: string;
+
+  /**
+   * Query parameters appended to the URL (`null`/`undefined` values are skipped, arrays repeat the key).
+   *
+   * @example
+   * ```typescript
+   * await client.fetch({ method: 'GET', url: '/users', query: { page: 2, tag: ['a', 'b'] } });
+   * // GET /users?page=2&tag=a&tag=b
+   * ```
+   */
+  query?: HttpQueryParams;
 
   /**
    * Request body. Strings and native bodies (`FormData`, `URLSearchParams`, `Blob`, `ArrayBuffer`, typed arrays, `ReadableStream`)

@@ -5,3 +5,4 @@ export * from "./http-stream-request";
 export * from "./http-progress-event";
 export * from "./retry-policy-config";
 export * from "./sse-event";
+export * from "./http-query-params";

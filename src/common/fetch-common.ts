@@ -10,6 +10,7 @@ import {
   HttpTimeoutError,
 } from "./types";
 import { hasHeader } from "./headers";
+import { buildUrl } from "./url";
 
 /**
  * Maximum response text length to include in error messages.
@@ -224,23 +225,25 @@ export function ensureContentType(headers: Record<string, string>, body: any): v
 
 /**
  * Builds the interceptor context shared by `fetch`, `fetchStream` and `sse`:
- * copies the headers, auto-sets `Content-Type` and upper-cases the method.
+ * resolves the URL (`baseUrl` + `query`), copies the headers, auto-sets `Content-Type` and upper-cases the method.
  *
  * @param request - The user's request
  * @param metadata - Initial metadata (e.g. `{ streaming: true }`)
+ * @param baseUrl - Base URL for relative request URLs
  * @param headers - Headers to use instead of a copy of `request.headers`
  * @internal
  */
 export function createRequestContext(
     request: HttpRequestBase,
     metadata: Record<string, any>,
+    baseUrl?: string,
     headers: Record<string, string> = { ...request.headers }
 ): HttpInterceptorContext {
     const body = request.body ?? null;
     ensureContentType(headers, body);
     return {
         method: request.method.toUpperCase(),
-        url: request.url,
+        url: buildUrl(baseUrl, request.url, request.query),
         body,
         headers,
         metadata,

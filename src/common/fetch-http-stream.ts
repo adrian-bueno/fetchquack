@@ -22,6 +22,8 @@ import {
 export interface FetchHttpStreamOptions {
   /** Interceptors applied to all requests made through this function */
   globalInterceptors?: Array<HttpInterceptorFn>;
+  /** Base URL prepended to relative request URLs */
+  baseUrl?: string;
 }
 
 
@@ -60,7 +62,7 @@ export function fetchHttpStream(
   options?: FetchHttpStreamOptions
 ): void {
   // Build request context for the interceptor chain (`streaming` lets interceptors detect streaming requests)
-  const context = createRequestContext(request, { streaming: true });
+  const context = createRequestContext(request, { streaming: true }, options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response

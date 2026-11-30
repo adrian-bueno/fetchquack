@@ -17,6 +17,8 @@ import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types'
 export interface FetchSseOptions {
   /** Interceptors applied to SSE requests made through this function */
   globalInterceptors?: Array<HttpInterceptorFn>;
+  /** Base URL prepended to relative request URLs */
+  baseUrl?: string;
 }
 
 
@@ -172,7 +174,7 @@ export function fetchSse<T = any>(
     if (!hasHeader(headers, 'Accept')) headers['Accept'] = 'text/event-stream';
 
     // Flags for interceptors
-    const context = createRequestContext(request, { streaming: true, sse: true }, headers);
+    const context = createRequestContext(request, { streaming: true, sse: true }, options?.baseUrl, headers);
     const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
     // Execute request through interceptor chain

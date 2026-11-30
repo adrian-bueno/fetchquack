@@ -71,7 +71,8 @@ Standard HTTP request configuration.
 ```typescript
 interface HttpRequest {
   method: string;                           // Required: HTTP method
-  url: string;                              // Required: Request URL
+  url: string;                              // Required: Request URL (relative URLs use the client's baseUrl)
+  query?: HttpQueryParams;                  // Query parameters appended to the URL
   body?: any;                               // Request body (objects auto-serialized to JSON)
   headers?: Record<string, string>;         // HTTP headers (Content-Type auto-detected)
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
@@ -94,6 +95,7 @@ type HttpStreamRequest = HttpStreamRequestBinary | HttpStreamRequestString;
 interface HttpStreamRequestBinary {
   method: string;
   url: string;
+  query?: HttpQueryParams;
   body?: any;
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
@@ -108,6 +110,7 @@ interface HttpStreamRequestBinary {
 interface HttpStreamRequestString {
   method: string;
   url: string;
+  query?: HttpQueryParams;
   body?: any;
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
@@ -128,6 +131,7 @@ Server-Sent Events request configuration.
 interface HttpSseRequest {
   method: string;                           // Any HTTP method (not just GET)
   url: string;
+  query?: HttpQueryParams;
   body?: any;
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
@@ -142,6 +146,17 @@ interface HttpSseRequest {
   onError?: (error: Error) => void;
   onComplete?: () => void;
 }
+```
+
+### HttpQueryParams
+
+Query parameters for the `query` request option. `null`/`undefined` values are skipped, arrays repeat the key.
+
+```typescript
+type HttpQueryValue = string | number | boolean | null | undefined;
+type HttpQueryParams = Record<string, HttpQueryValue | readonly HttpQueryValue[]>;
+
+// { page: 2, tag: ['a', 'b'], draft: undefined } → ?page=2&tag=a&tag=b
 ```
 
 ## Response Types
@@ -180,6 +195,7 @@ Client configuration options.
 ```typescript
 interface HttpClientOptions {
   globalInterceptors?: HttpInterceptorFn[];  // Interceptors applied to all requests
+  baseUrl?: string;                          // Prepended to relative request URLs
 }
 ```
 

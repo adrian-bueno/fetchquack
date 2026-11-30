@@ -23,6 +23,18 @@ export interface HttpClientOptions {
    * ```
    */
   globalInterceptors?: Array<HttpInterceptorFn>;
+
+  /**
+   * Base URL for relative request URLs. Absolute URLs (`https://…`, `//host/…`) ignore it.
+   * Exactly one `/` joins the two parts, so trailing and leading slashes don't matter.
+   *
+   * @example
+   * ```typescript
+   * const client = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
+   * await client.fetch({ method: 'GET', url: '/users' }); // https://api.example.com/v1/users
+   * ```
+   */
+  baseUrl?: string;
 }
 
 
@@ -68,6 +80,7 @@ export interface HttpClientOptions {
 export class HttpClient {
 
   private readonly globalInterceptors: Array<HttpInterceptorFn>;
+  private readonly baseUrl: string | undefined;
 
   /**
    * Creates a new HttpClient instance.
@@ -90,6 +103,7 @@ export class HttpClient {
    */
   constructor(options?: HttpClientOptions) {
     this.globalInterceptors = options?.globalInterceptors || [];
+    this.baseUrl = options?.baseUrl;
   }
 
   /**
@@ -181,7 +195,7 @@ export class HttpClient {
    * @throws {HttpJsonParseError} When JSON parsing fails
    */
   async fetch<T = any>(request: HttpRequest): Promise<T | string | Uint8Array> {
-    return fetchHttp<T>(request, { globalInterceptors: this.globalInterceptors });
+    return fetchHttp<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 
   /**
@@ -224,7 +238,7 @@ export class HttpClient {
    * ```
    */
   fetchStream(request: HttpStreamRequest): void {
-    fetchHttpStream(request, { globalInterceptors: this.globalInterceptors });
+    fetchHttpStream(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 
   /**
@@ -281,7 +295,7 @@ export class HttpClient {
    * ```
    */
   sse<T = any>(request: HttpSseRequest): void {
-    fetchSse<T>(request, { globalInterceptors: this.globalInterceptors });
+    fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 
 }

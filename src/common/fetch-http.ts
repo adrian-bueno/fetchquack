@@ -22,6 +22,8 @@ import {
 export interface FetchHttpOptions {
   /** Interceptors applied to all requests made through this function */
   globalInterceptors?: Array<HttpInterceptorFn>;
+  /** Base URL prepended to relative request URLs */
+  baseUrl?: string;
 }
 
 
@@ -70,7 +72,7 @@ export async function fetchHttp<T = any>(
   const decodeToString = request.decodeToString ?? true;
   // Build the request context that will be passed through interceptors
   // (metadata can be used by interceptors to pass data)
-  const context = createRequestContext(request, {});
+  const context = createRequestContext(request, {}, options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).

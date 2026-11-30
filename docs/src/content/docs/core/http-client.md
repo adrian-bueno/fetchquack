@@ -39,6 +39,14 @@ The `HttpClient` constructor accepts an optional configuration object:
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `globalInterceptors` | `HttpInterceptorFn[]` | `[]` | Array of interceptors applied to all requests made with this client |
+| `baseUrl` | `string` | — | Prepended to relative request URLs. Absolute URLs (`https://…`, `//host/…`) ignore it. Exactly one `/` joins both parts. |
+
+```typescript
+const api = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
+
+await api.fetch({ method: 'GET', url: '/users', query: { page: 2 } });
+// GET https://api.example.com/v1/users?page=2
+```
 
 ## Methods
 
