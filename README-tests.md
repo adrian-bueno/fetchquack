@@ -12,6 +12,9 @@ bun run test:node      # Node.js (Vitest)
 bun run test:bun       # Bun (bun:test)
 bun run test:deno      # Deno (@std/testing/bdd + @std/expect)
 bun run test:browser   # browsers (Vitest browser mode + Playwright)
+bun run test:angular   # Angular apps (one per major) + Playwright e2e
+
+ANGULAR_VERSIONS=19,22 bun run test:angular   # limit Angular majors
 
 TEST_BROWSERS=chromium bun run test:browser   # limit browsers
 ```
@@ -40,6 +43,11 @@ test/
 │   ├── vitest/test-api.ts    # Node.js and browsers
 │   ├── bun/test-api.ts
 │   └── deno/test-api.ts
+├── angular/
+│   ├── app/                  # shared Angular app source (harness + component), identical for every major
+│   ├── vNN/                  # per-major package.json, bun.lock and src/change-detection.ts (zone.js or zoneless)
+│   ├── e2e/                  # shared Playwright suite (*.e2e.ts) + config
+│   └── .work/                # generated: assembled apps, node_modules, builds (git-ignored)
 └── mock-server/
     ├── server.ts             # mock HTTP/SSE server (Bun)
     ├── static-server.ts      # static files for manual browser testing
@@ -65,6 +73,24 @@ Rules for specs:
 - Use only the common API: `describe`, `it(name, fn, timeout?)`, `expect` (Jest-compatible matchers), `beforeEach` and `afterEach`.
 - Use web-standard globals only (`fetch`, `AbortController`, `TextEncoder`, …). If a test really depends on the runtime, branch on the exported `runtime`.
 - Clean up everything (abort controllers, readers, timers). Deno fails tests that leak resources.
+
+## Angular apps
+
+`fetchquack/ngx` is tested in a real Angular app for every supported major. Each `test/angular/vNN` folder only holds what differs:
+- `package.json`: the Angular, TypeScript, RxJS and zone.js versions
+- `bun.lock`
+- `src/change-detection.ts`: zone.js for majors where it's the default, zoneless otherwise
+
+For each major, the runner does the following:
+1. Assembles `test/angular/.work/vNN` from `test/angular/app` plus the `vNN` overrides.
+2. Runs `bun install` and links `node_modules/fetchquack` → `dist/`. `preserveSymlinks` keeps `fetchquack/ngx` on the app's own `@angular/*`.
+3. Runs `ng build` and serves the build.
+4. Runs `test/angular/e2e/ngx.e2e.ts` in Chromium, Firefox and WebKit.
+
+The app exposes scenarios on `window.ngxHarness` (`test/angular/app/src/harness.ts`). The e2e tests call them and also check rendering through signals.
+
+Adding a new Angular major: copy the latest `vNN` folder, bump the versions in its `package.json` (check the peer ranges of `@angular/compiler-cli` for TypeScript),
+adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular`. Add the major to the CI matrix too.
 
 ## Mock server
 

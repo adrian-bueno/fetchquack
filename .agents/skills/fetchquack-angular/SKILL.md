@@ -34,7 +34,8 @@ then deletes the generated `package.json`/`README.md`. The `./ngx` export is def
 - When the core `onComplete` isn't fired (SSE without autoReconnect), the Observable never completes.
 
 ## Tests
-Angular test apps per major (`test/angular/v18` … `vNN`) share one harness and one Playwright e2e suite (see `fetchquack-add-test`).
+Angular test apps per major (`test/angular/vNN`) share one harness and one Playwright e2e suite (see `fetchquack-add-test`).
+Run them with `bun run test:angular`.
 Cover at least these, on every supported major:
 - `fetch` in Promise and Observable mode
 - unsubscribe → abort

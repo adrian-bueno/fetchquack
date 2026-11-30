@@ -1,0 +1,101 @@
+import { Injector, inject } from '@angular/core';
+import { NgxHttpClient } from 'fetchquack/ngx';
+import type { HttpInterceptorFn } from 'fetchquack';
+import { firstValueFrom, lastValueFrom, take, toArray } from 'rxjs';
+
+import { API_URL } from './app.config';
+
+/**
+ * Exposes NgxHttpClient scenarios on `window.ngxHarness` so the Playwright
+ * e2e suite (test/angular/e2e) can run the same checks on every Angular major.
+ * Every function returns a JSON-serializable result.
+ */
+export function installHarness(injector: Injector, angularVersion: string): void {
+  const http = injector.get(NgxHttpClient);
+  const api = injector.get(API_URL);
+
+  const harness = {
+    angularVersion,
+
+    async fetchPromise() {
+      return http.fetch<{ message: string }>({ method: 'GET', url: `${api}/json` });
+    },
+
+    async fetchObservable() {
+      return firstValueFrom(http.fetch<{ message: string }>({ method: 'GET', url: `${api}/json`, returnObservable: true }));
+    },
+
+    async fetchText() {
+      return http.fetch({ method: 'GET', url: `${api}/json`, parseJson: false });
+    },
+
+    async fetchPost() {
+      return http.fetch<{ hello: string }>({ method: 'POST', url: `${api}/echo`, body: { hello: 'angular' } });
+    },
+
+    async fetchError() {
+      try {
+        await http.fetch({ method: 'GET', url: `${api}/status?code=404` });
+        return { thrown: false };
+      } catch (error: any) {
+        return { thrown: true, name: error?.name, statusCode: error?.statusCode };
+      }
+    },
+
+    async globalInterceptorInject() {
+      return http.fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers` });
+    },
+
+    async requestInterceptorInject() {
+      const requestInterceptor: HttpInterceptorFn = (ctx, next) => {
+        ctx.headers['X-Request-Inject'] = inject(API_URL) === api ? 'ok' : 'wrong';
+        return next(ctx);
+      };
+      return http.fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers`, interceptors: [requestInterceptor] });
+    },
+
+    async unsubscribeAbortsFetch() {
+      let aborted = false;
+      const detectAbort: HttpInterceptorFn = async (ctx, next) => {
+        try {
+          return await next(ctx);
+        } catch (error: any) {
+          aborted = error?.name === 'AbortError';
+          throw error;
+        }
+      };
+      let emitted = false;
+      const subscription = http
+        .fetch({ method: 'GET', url: `${api}/json-delayed?delay=1000`, returnObservable: true, interceptors: [detectAbort] })
+        .subscribe({ next: () => (emitted = true), error: () => undefined });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      subscription.unsubscribe();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return { aborted, emitted };
+    },
+
+    async streamText() {
+      const chunks = await lastValueFrom(
+        http.fetchStream({ method: 'GET', url: `${api}/stream?chunks=3&delay=10`, decodeToString: true }).pipe(toArray()),
+      );
+      return chunks.join('');
+    },
+
+    async streamBinary() {
+      const chunks = await lastValueFrom(
+        http.fetchStream({ method: 'GET', url: `${api}/stream-binary?chunks=3&delay=10` }).pipe(toArray()),
+      );
+      return chunks.map((chunk) => Array.from(chunk as Uint8Array));
+    },
+
+    async sseEvents() {
+      const events = await lastValueFrom(
+        http.sse<{ message: string }>({ method: 'GET', url: `${api}/sse?count=3&delay=10&includeId=true`, parseJson: true }).pipe(take(3), toArray()),
+      );
+      return events.map((event) => ({ id: event.id, data: event.data }));
+    },
+  };
+
+  (window as any).ngxHarness = harness;
+  (window as any).ngxHarnessReady = true;
+}

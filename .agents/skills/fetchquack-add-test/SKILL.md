@@ -47,11 +47,16 @@ Write each test once. It runs on every runtime:
   `/sse-custom-events`, `/sse-retry`, `/upload`, `/download`, `/auth`, `/cors`, `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/openai-stream`.
 - When adding an endpoint, keep it deterministic and parametrize it through query params (`count`, `delay`, `retry`, …). Use small delays.
 
-## Angular test apps (planned, `test/angular/`)
-- One minimal app per Angular major (`v18` … `v22`). Each consumes `dist/` (including `fetchquack/ngx`).
-- A shared harness (`test/angular/shared/harness`) is copied into each app.
-- One shared Playwright e2e suite (`test/angular/e2e`) runs against every app's production build in Chromium, Firefox and WebKit.
-- Adding a new Angular major means generating an app with `bunx @angular/cli@<major> new --minimal`, wiring the harness, and adding the version to the runner and the CI matrix.
+## Angular test apps (`test/angular/`)
+- There's one app per Angular major in `test/angular/vNN`. Each folder holds only `package.json`, `bun.lock` and `src/change-detection.ts`.
+  Everything else comes from the shared source in `test/angular/app`.
+- The harness (`app/src/harness.ts`) exposes `window.ngxHarness.<scenario>()`. The single Playwright suite `angular/e2e/ngx.e2e.ts` calls those scenarios
+  in Chromium, Firefox and WebKit, and checks change detection through the `#start-sse` button and the `#sse-count` text.
+- Run it with `bun run test:angular` (all majors) or `ANGULAR_VERSIONS=19,22 TEST_BROWSERS=chromium bun run test:angular`.
+  Builds happen in `test/angular/.work/` (git-ignored, node_modules cached).
+- To add a scenario, add a function to `harness.ts` and a test to `ngx.e2e.ts`. It then runs on every major automatically.
+- To add a new major, copy the latest `vNN`, bump the versions (TypeScript range from the `@angular/compiler-cli` peer), pick zone.js or zoneless,
+  run the suite, and add it to the CI matrix.
 
 ## CI matrix (planned)
 Build once, then fan out over:

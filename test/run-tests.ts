@@ -8,6 +8,8 @@
  *   - bun      → bun:test
  *   - deno     → deno test (@std/testing/bdd + @std/expect)
  *   - browser  → Vitest browser mode (Playwright: chromium, firefox, webkit)
+ *   - angular  → one app per Angular major (test/angular/vNN) built from the shared source in
+ *                test/angular/app, checked by the shared Playwright suite in test/angular/e2e
  *
  * Each runtime gets its own mock server port so runs never interfere.
  * The suite consumes the built package: test/node_modules/fetchquack is a symlink to dist/.
@@ -16,6 +18,7 @@
  *   bun test/run-tests.ts                    # all runtimes
  *   bun test/run-tests.ts node deno          # selected runtimes
  *   TEST_BROWSERS=chromium bun test/run-tests.ts browser
+ *   ANGULAR_VERSIONS=19,22 bun test/run-tests.ts angular
  */
 
 import { spawn, type Subprocess } from 'bun';
@@ -26,6 +29,9 @@ const TEST_DIR = import.meta.dir;
 const ROOT_DIR = path.resolve(TEST_DIR, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const VITEST = ['node', path.join(TEST_DIR, 'node_modules/vitest/vitest.mjs')];
+const PLAYWRIGHT = ['node', path.join(TEST_DIR, 'node_modules/@playwright/test/cli.js')];
+const ANGULAR_DIR = path.join(TEST_DIR, 'angular');
+const ANGULAR_WORK_DIR = path.join(ANGULAR_DIR, '.work');
 
 interface RuntimeConfig {
   name: string;
@@ -35,8 +41,13 @@ interface RuntimeConfig {
   requires: string;
   /** Optional preparation step (e.g. installing browsers). */
   prepare?: string[];
-  command: string[];
+  /** Test command, run with MOCK_SERVER_URL set. */
+  command?: string[];
+  /** Custom runner used instead of `command` (receives the mock server URL). */
+  runWith?: (mockServerUrl: string) => Promise<boolean>;
 }
+
+const installBrowsers = ['bun', 'x', 'playwright', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browserList()];
 
 const RUNTIMES: Record<string, RuntimeConfig> = {
   node: {
@@ -65,8 +76,16 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     displayName: 'Browser',
     port: 3004,
     requires: 'node',
-    prepare: ['bun', 'x', 'playwright', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browserList()],
+    prepare: installBrowsers,
     command: [...VITEST, 'run', '--project', 'browser'],
+  },
+  angular: {
+    name: 'angular',
+    displayName: 'Angular',
+    port: 3005,
+    requires: 'node',
+    prepare: installBrowsers,
+    runWith: runAngularApps,
   },
 };
 
@@ -212,13 +231,134 @@ async function runRuntime(config: RuntimeConfig): Promise<boolean> {
   if (!server) return false;
 
   try {
-    logStep(`Running: ${config.command.join(' ')}`);
-    const ok = await run(config.command, { env: { MOCK_SERVER_URL: `http://localhost:${config.port}` } });
+    const mockServerUrl = `http://localhost:${config.port}`;
+    let ok: boolean;
+    if (config.runWith) {
+      ok = await config.runWith(mockServerUrl);
+    } else {
+      logStep(`Running: ${config.command!.join(' ')}`);
+      ok = await run(config.command!, { env: { MOCK_SERVER_URL: mockServerUrl } });
+    }
     ok ? logSuccess(`${config.displayName} tests passed`) : logError(`${config.displayName} tests failed`);
     return ok;
   } finally {
     await stopMockServer(server);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Angular apps
+// ---------------------------------------------------------------------------
+
+/** Angular majors to test: ANGULAR_VERSIONS=19,22 or every test/angular/vNN folder. */
+function angularVersions(): string[] {
+  const available = fs
+    .readdirSync(ANGULAR_DIR)
+    .filter((name) => /^v\d+$/.test(name))
+    .map((name) => name.slice(1))
+    .sort((a, b) => Number(a) - Number(b));
+  const requested = process.env.ANGULAR_VERSIONS?.split(',').map((v) => v.trim().replace(/^v/, '')).filter(Boolean);
+  return requested ?? available;
+}
+
+/** Copies a directory tree (files overwrite existing ones). */
+function copyTree(from: string, to: string) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const target = path.join(to, entry.name);
+    if (entry.isDirectory()) copyTree(source, target);
+    else fs.copyFileSync(source, target);
+  }
+}
+
+/** Serves a built Angular app (SPA fallback to index.html). */
+function serveStatic(root: string, port: number) {
+  return Bun.serve({
+    port,
+    async fetch(request) {
+      const pathname = decodeURIComponent(new URL(request.url).pathname);
+      const file = path.join(root, pathname);
+      if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+        return new Response(Bun.file(file));
+      }
+      return new Response(Bun.file(path.join(root, 'index.html')));
+    },
+  });
+}
+
+/**
+ * Builds and tests one Angular app per major:
+ *   1. assemble test/angular/.work/vNN from test/angular/app + test/angular/vNN overrides
+ *   2. bun install (lockfile kept in test/angular/vNN/bun.lock) and link node_modules/fetchquack → dist/
+ *   3. ng build (preserveSymlinks keeps fetchquack/ngx on the app's own @angular/* copy)
+ *   4. serve the build and run the shared Playwright suite
+ */
+async function runAngularApps(mockServerUrl: string): Promise<boolean> {
+  const versions = angularVersions();
+  const results: Array<[string, boolean]> = [];
+
+  for (const [index, version] of versions.entries()) {
+    const versionDir = path.join(ANGULAR_DIR, `v${version}`);
+    const workDir = path.join(ANGULAR_WORK_DIR, `v${version}`);
+    log(`\n— Angular ${version} —`, 'bright');
+
+    if (!fs.existsSync(versionDir)) {
+      logError(`test/angular/v${version} does not exist`);
+      results.push([version, false]);
+      continue;
+    }
+
+    // 1. Assemble the app (keeps node_modules between runs)
+    fs.rmSync(path.join(workDir, 'src'), { recursive: true, force: true });
+    fs.rmSync(path.join(workDir, 'dist'), { recursive: true, force: true });
+    copyTree(path.join(ANGULAR_DIR, 'app'), workDir);
+    copyTree(versionDir, workDir);
+
+    // 2. Install dependencies and link the built package
+    const lockfile = path.join(versionDir, 'bun.lock');
+    const installArgs = ['bun', 'install', ...(process.env.CI && fs.existsSync(lockfile) ? ['--frozen-lockfile'] : [])];
+    logStep(`Installing Angular ${version} dependencies...`);
+    if (!(await run(installArgs, { cwd: workDir }))) {
+      results.push([version, false]);
+      continue;
+    }
+    fs.copyFileSync(path.join(workDir, 'bun.lock'), lockfile);
+    const link = path.join(workDir, 'node_modules', 'fetchquack');
+    fs.rmSync(link, { recursive: true, force: true });
+    fs.symlinkSync(path.relative(path.dirname(link), DIST_DIR), link, 'dir');
+
+    // 3. Build
+    logStep(`Building the Angular ${version} app...`);
+    const ng = ['node', path.join(workDir, 'node_modules/@angular/cli/bin/ng.js')];
+    if (!(await run([...ng, 'build'], { cwd: workDir, env: { NG_CLI_ANALYTICS: 'false' } }))) {
+      logError(`Angular ${version}: build failed`);
+      results.push([version, false]);
+      continue;
+    }
+
+    // 4. Serve and run the e2e suite
+    const appPort = 4200 + index;
+    const server = serveStatic(path.join(workDir, 'dist', 'browser'), appPort);
+    try {
+      logStep(`Running e2e tests for Angular ${version}...`);
+      const ok = await run([...PLAYWRIGHT, 'test', '--config', path.join(ANGULAR_DIR, 'e2e/playwright.config.ts')], {
+        env: {
+          APP_URL: `http://localhost:${appPort}`,
+          MOCK_SERVER_URL: mockServerUrl,
+          ANGULAR_MAJOR: version,
+        },
+      });
+      results.push([version, ok]);
+    } finally {
+      server.stop(true);
+    }
+  }
+
+  for (const [version, ok] of results) {
+    ok ? logSuccess(`Angular ${version}: passed`) : logError(`Angular ${version}: failed`);
+  }
+  return results.length > 0 && results.every(([, ok]) => ok);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,20 @@
+{
+  "name": "fetchquack-angular-21",
+  "private": true,
+  "type": "module",
+  "description": "Angular 21 test app for fetchquack/ngx (shared source in ../app, run by test/run-tests.ts)",
+  "dependencies": {
+    "@angular/common": "21.2.26",
+    "@angular/compiler": "21.2.26",
+    "@angular/core": "21.2.26",
+    "@angular/platform-browser": "21.2.26",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "21.2.31",
+    "@angular/cli": "21.2.31",
+    "@angular/compiler-cli": "21.2.26",
+    "typescript": "5.9.3"
+  }
+}
