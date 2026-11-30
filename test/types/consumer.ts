@@ -81,7 +81,10 @@ function streaming(controller: AbortController) {
   client.fetchStream(textStream);
   client.fetchStream({ method: 'GET', url: '/bin', onData: (chunk: Uint8Array) => chunk.byteLength });
 
-  const retryPolicy: RetryPolicyConfig = { maxRetries: 3, initialInterval: 1000, jitter: 100 };
+  const retryPolicy: RetryPolicyConfig = { maxRetries: 3, initialInterval: 1000, jitterRatio: 0.5 };
+  // Deprecated, but still accepted in 1.x
+  const legacyPolicy: RetryPolicyConfig = { jitter: 100 };
+  void legacyPolicy;
   const sse: HttpSseRequest = {
     method: 'GET',
     url: '/events',

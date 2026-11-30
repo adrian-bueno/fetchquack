@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `retryPolicy.jitterRatio` (0–1): proportional reconnect jitter. Each delay gets a random extra of up to `delay × jitterRatio`, so the spread grows
+  with the backoff (with `0.5`, a 3 s delay becomes 3–4.5 s and a 30 s delay 30–45 s). It takes precedence over `jitter`.
 - Low-level building blocks are exported: `fetchHttp`, `fetchHttpStream`, `fetchSse` (with `FetchHttpOptions`, `FetchHttpStreamOptions`, `FetchSseOptions`),
   `SseParser` (`SseParserOptions`), `RetryPolicy`, `RETRY_DEFAULTS` and `DEFAULT_MAX_EVENT_SIZE`.
 - Native fetch options on every request kind: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy` and `integrity`
@@ -23,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
 ### Deprecated
+- `retryPolicy.jitter` (fixed milliseconds) and `RETRY_DEFAULTS.JITTER`: use `jitterRatio`. They keep working in 1.x and will be removed in 2.0,
+  where the default becomes `jitterRatio: 0.5`.
 - `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
 
 ### Fixed

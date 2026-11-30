@@ -90,7 +90,7 @@ client.sse({
     initialInterval: 1000,    // Start with 1s delay
     maxInterval: 30000,       // Cap at 30s
     backoffMultiplier: 2,     // Double delay each retry
-    jitter: 1000              // Add 0-1s random jitter
+    jitterRatio: 0.5          // Add up to 50% of each delay
   },
   onEvent: (event) => {
     console.log('Received:', event.data);

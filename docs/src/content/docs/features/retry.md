@@ -15,7 +15,9 @@ interface RetryPolicyConfig {
   initialInterval?: number;    // Initial delay in ms. Default: 3000
   maxInterval?: number;        // Maximum delay cap in ms. Default: 30000
   backoffMultiplier?: number;  // Exponential backoff multiplier. Default: 2
-  jitter?: number;             // Random jitter range in ms. Default: 1000
+  jitterRatio?: number;        // Proportional jitter, 0–1 (e.g. 0.5 = up to +50% of each delay)
+  /** @deprecated Use jitterRatio. Removed in 2.0. */
+  jitter?: number;             // Fixed random jitter range in ms. Default: 1000 (ignored when jitterRatio is set)
 }
 ```
 
@@ -29,7 +31,8 @@ The default retry policy:
 | `initialInterval` | `3000` | 3 second initial delay |
 | `maxInterval` | `30000` | 30 second maximum delay |
 | `backoffMultiplier` | `2` | Double the delay each retry |
-| `jitter` | `1000` | 0-1 second random jitter |
+| `jitterRatio` | not set | Proportional jitter. When set, it replaces `jitter` |
+| `jitter` (deprecated) | `1000` | 0-1 second random jitter, used while `jitterRatio` isn't set |
 
 ## SSE with Retry Policy
 
@@ -46,7 +49,7 @@ client.sse({
     initialInterval: 1000,    // Start with 1 second
     maxInterval: 30000,       // Max 30 seconds
     backoffMultiplier: 2,     // Double delay each retry
-    jitter: 1000              // Add 0-1s randomness
+    jitterRatio: 0.5          // Add up to 50% of each delay
   },
   onEvent: (event) => {
     console.log('Event:', event.data);
@@ -77,19 +80,35 @@ client.sse({
 Retry delays are calculated using this formula:
 
 ```
-delay = min(initialInterval * backoffMultiplier^retryCount, maxInterval) + random(0, jitter)
+base  = min(initialInterval * backoffMultiplier^retryCount, maxInterval)
+delay = base + random(0, base * jitterRatio)   // jitterRatio set
+delay = base + random(0, jitter)               // otherwise (deprecated fixed jitter, default 1000 ms)
 ```
 
-Example with `initialInterval: 1000, backoffMultiplier: 2, maxInterval: 30000, jitter: 1000`:
+Example with `initialInterval: 1000, backoffMultiplier: 2, maxInterval: 30000, jitterRatio: 0.5`:
 
 ```
-Attempt 1: min(1000 * 2^0, 30000) + random(0-1000) = ~1000-2000ms
-Attempt 2: min(1000 * 2^1, 30000) + random(0-1000) = ~2000-3000ms
-Attempt 3: min(1000 * 2^2, 30000) + random(0-1000) = ~4000-5000ms
-Attempt 4: min(1000 * 2^3, 30000) + random(0-1000) = ~8000-9000ms
-Attempt 5: min(1000 * 2^4, 30000) + random(0-1000) = ~16000-17000ms
-Attempt 6: min(1000 * 2^5, 30000) + random(0-1000) = ~30000-31000ms (capped)
+Attempt 1: 1000ms  + up to 50% = 1000-1500ms
+Attempt 2: 2000ms  + up to 50% = 2000-3000ms
+Attempt 3: 4000ms  + up to 50% = 4000-6000ms
+Attempt 4: 8000ms  + up to 50% = 8000-12000ms
+Attempt 5: 16000ms + up to 50% = 16000-24000ms
+Attempt 6: 30000ms + up to 50% = 30000-45000ms (capped)
 ```
+
+## Jitter
+
+Jitter adds a random delay so clients dropped at the same moment (e.g. by a server restart) don't all reconnect at once.
+
+Use `jitterRatio` (0–1): the random part is proportional to the delay, so it keeps spreading clients as the backoff grows.
+With `jitterRatio: 0.5`, a 3 s delay becomes 3–4.5 s and a 30 s delay 30–45 s. `jitterRatio: 0` disables jitter.
+The delay never drops below the backoff (or the server's `retry:` value).
+
+:::note[Deprecated: `jitter`]
+The fixed `jitter` (milliseconds, default 1000) is deprecated: a 1 s window barely spreads 30 s reconnects. It still works in 1.x and is ignored
+when `jitterRatio` is set. In 2.0 it will be removed and the default will become `jitterRatio: 0.5`.
+To migrate, replace `jitter: N` with roughly `jitterRatio: N / initialInterval`.
+:::
 
 ## Unlimited Retries
 
@@ -106,7 +125,7 @@ client.sse({
     initialInterval: 2000,
     maxInterval: 60000,       // Max 1 minute between retries
     backoffMultiplier: 1.5,
-    jitter: 500
+    jitterRatio: 0.3
   },
   onEvent: (event) => processCriticalEvent(event),
   onError: (error) => logRetryAttempt(error)
@@ -128,7 +147,7 @@ client.sse({
     initialInterval: 500,       // Start fast
     maxInterval: 5000,          // Cap at 5 seconds
     backoffMultiplier: 1.5,     // Slower growth
-    jitter: 200
+    jitterRatio: 0.3
   },
   onEvent: (event) => processEvent(event)
 });
@@ -147,7 +166,7 @@ client.sse({
   retryPolicy: {
     initialInterval: 5000,
     backoffMultiplier: 1,     // No exponential growth
-    jitter: 500
+    jitterRatio: 0.2
   },
   onEvent: (event) => processEvent(event)
 });
@@ -224,7 +243,7 @@ client.sse({
     initialInterval: 1000,
     maxInterval: 30000,
     backoffMultiplier: 2,
-    jitter: 1000
+    jitterRatio: 0.5
   },
   onEvent: (event) => {
     if (retryCount > 0) {
@@ -251,14 +270,14 @@ client.sse({
 Jitter prevents the "thundering herd" problem where all clients retry at the same time:
 
 ```typescript
-// Good - with jitter
+// Good - proportional jitter
 retryPolicy: {
-  jitter: 500  // Spreads out retry attempts
+  jitterRatio: 0.5  // Spreads out retry attempts, also after long backoffs
 }
 
 // Avoid - no jitter
 retryPolicy: {
-  jitter: 0    // All clients retry simultaneously
+  jitterRatio: 0    // All clients retry simultaneously
 }
 ```
 

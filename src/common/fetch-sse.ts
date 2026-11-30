@@ -8,7 +8,7 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
+import { RetryPolicy } from './retry-policy';
 import { SseParser } from './sse-parser';
 import { deleteHeader, findHeaderName, hasHeader } from './headers';
 import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types';
@@ -93,13 +93,8 @@ export function fetchSse<T = any>(
 
   // Initialize retry policy with exponential backoff
   // Uses jitter to prevent thundering herd when many clients reconnect simultaneously
-  const retryPolicy = new RetryPolicy({
-    maxRetries: request.retryPolicy?.maxRetries ?? 0,  // 0 = unlimited
-    initialInterval: request.retryPolicy?.initialInterval ?? RETRY_DEFAULTS.INITIAL_INTERVAL,
-    maxInterval: request.retryPolicy?.maxInterval ?? RETRY_DEFAULTS.MAX_INTERVAL,
-    backoffMultiplier: request.retryPolicy?.backoffMultiplier ?? RETRY_DEFAULTS.BACKOFF_MULTIPLIER,
-    jitter: request.retryPolicy?.jitter ?? RETRY_DEFAULTS.JITTER,
-  });
+  // (RetryPolicy applies the RETRY_DEFAULTS for missing options)
+  const retryPolicy = new RetryPolicy(request.retryPolicy);
 
   // An already-aborted signal means there is nothing to do
   if (request.signal?.aborted) return;

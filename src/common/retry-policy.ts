@@ -16,7 +16,10 @@ export const RETRY_DEFAULTS = {
   MAX_INTERVAL: 30000,
   /** Multiplier for exponential backoff (doubles each retry) */
   BACKOFF_MULTIPLIER: 2,
-  /** Random jitter range to prevent thundering herd (1 second) */
+  /**
+   * Random jitter range to prevent thundering herd (1 second).
+   * @deprecated The fixed-ms `jitter` is deprecated in favor of `jitterRatio`. Removed in 2.0.
+   */
   JITTER: 1000,
   /** Maximum retry attempts (0 = unlimited) */
   MAX_RETRIES: 0,
@@ -32,7 +35,9 @@ export const RETRY_DEFAULTS = {
  *
  * **Backoff formula:**
  * ```
- * delay = min(initialInterval × multiplier^retryCount, maxInterval) + random(0, jitter)
+ * base  = min(initialInterval × multiplier^retryCount, maxInterval)
+ * delay = base + base × jitterRatio × random()   // when jitterRatio is set
+ * delay = base + jitter × random()               // otherwise (deprecated fixed jitter, default 1000 ms)
  * ```
  *
  * @example
@@ -41,7 +46,7 @@ export const RETRY_DEFAULTS = {
  *   initialInterval: 1000,
  *   maxInterval: 30000,
  *   backoffMultiplier: 2,
- *   jitter: 500,
+ *   jitterRatio: 0.5,
  *   maxRetries: 10
  * });
  *
@@ -64,6 +69,7 @@ export class RetryPolicy {
   private readonly maxInterval: number;
   private readonly backoffMultiplier: number;
   private readonly jitter: number;
+  private readonly jitterRatio: number | undefined;
 
   private retryCount: number = 0;
   /** Interval the backoff starts from: initialInterval, or the server's `retry:` value once received */
@@ -76,6 +82,7 @@ export class RetryPolicy {
     this.maxInterval = config.maxInterval ?? RETRY_DEFAULTS.MAX_INTERVAL;
     this.backoffMultiplier = config.backoffMultiplier ?? RETRY_DEFAULTS.BACKOFF_MULTIPLIER;
     this.jitter = config.jitter ?? RETRY_DEFAULTS.JITTER;
+    this.jitterRatio = config.jitterRatio === undefined ? undefined : Math.min(Math.max(config.jitterRatio, 0), 1);
     this.baseInterval = this.initialInterval;
     this.currentInterval = this.baseInterval;
   }
@@ -143,7 +150,9 @@ export class RetryPolicy {
    * @internal
    */
   private addJitter(interval: number): number {
-    if (this.jitter === 0) return interval;
-    return interval + Math.random() * this.jitter;
+    // Proportional jitter takes precedence: the spread grows with the delay
+    const range = this.jitterRatio !== undefined ? interval * this.jitterRatio : this.jitter;
+    if (range === 0) return interval;
+    return interval + Math.random() * range;
   }
 }

@@ -327,4 +327,29 @@ describe('HttpClient - SSE Retry Policy', () => {
             Math.random = originalRandom;
         }
     });
+
+    it('passes jitterRatio to the reconnect delay (overriding the default jitter)', async () => {
+        // jitterRatio: 0 disables jitter: the reconnect follows the server's retry: 50 instead of adding up to 1000ms
+        const times: number[] = [];
+        const controller = new AbortController();
+        await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('no reconnect')), 3000);
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/sse-drop?retry=50`,
+                signal: controller.signal,
+                autoReconnect: true,
+                retryPolicy: { jitter: 5000, jitterRatio: 0 },
+                onEvent: () => {
+                    times.push(Date.now());
+                    if (times.length === 2) {
+                        clearTimeout(timeout);
+                        resolve();
+                    }
+                }
+            });
+        });
+        controller.abort();
+        expect(times[1] - times[0]).toBeLessThan(450);
+    });
 });

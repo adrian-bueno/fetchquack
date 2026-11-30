@@ -229,11 +229,13 @@ interface RetryPolicyConfig {
   initialInterval?: number;    // Initial delay in ms. Default: 3000
   maxInterval?: number;        // Maximum delay cap in ms. Default: 30000
   backoffMultiplier?: number;  // Exponential backoff multiplier. Default: 2
-  jitter?: number;             // Random jitter range in ms. Default: 1000
+  jitterRatio?: number;        // Proportional jitter (0–1). Takes precedence over jitter
+  /** @deprecated Use jitterRatio. Removed in 2.0. */
+  jitter?: number;             // Fixed random jitter range in ms. Default: 1000
 }
 ```
 
-**Backoff formula:** `delay = min(initialInterval * backoffMultiplier^retryCount, maxInterval) + random(0, jitter)`
+**Backoff formula:** `base = min(initialInterval * backoffMultiplier^retryCount, maxInterval)`, then `delay = base + random(0, base * jitterRatio)` when `jitterRatio` is set, otherwise `delay = base + random(0, jitter)`.
 
 ## Interceptor Types
 
@@ -433,7 +435,7 @@ class RetryPolicy {
   setCustomInterval(interval: number): void; // Server `retry:` value
 }
 
-const RETRY_DEFAULTS: { INITIAL_INTERVAL: 3000; MAX_INTERVAL: 30000; BACKOFF_MULTIPLIER: 2; JITTER: 1000; MAX_RETRIES: 0 };
+const RETRY_DEFAULTS: { INITIAL_INTERVAL: 3000; MAX_INTERVAL: 30000; BACKOFF_MULTIPLIER: 2; JITTER: 1000 /* deprecated */; MAX_RETRIES: 0 };
 const DEFAULT_MAX_EVENT_SIZE: number;   // 16 MiB (characters)
 ```
 

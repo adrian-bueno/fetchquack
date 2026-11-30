@@ -100,4 +100,40 @@ describe('RetryPolicy', () => {
     policy.reset();
     expect(policy.getNextInterval()).toBe(700);
   });
+
+  describe('jitterRatio (proportional jitter)', () => {
+    it('adds delay × jitterRatio × random() to every delay', () => {
+      stubRandom(0.5);
+      const policy = new RetryPolicy({ initialInterval: 3000, backoffMultiplier: 2, maxInterval: 30000, jitterRatio: 0.5 });
+      // 3000 + 3000 × 0.5 × 0.5, then 6000 + 6000 × 0.5 × 0.5
+      expect(policy.getNextInterval()).toBe(3750);
+      expect(policy.getNextInterval()).toBe(7500);
+    });
+
+    it('spreads a delay over [delay, delay × (1 + jitterRatio))', () => {
+      stubRandom(0);
+      expect(new RetryPolicy({ initialInterval: 1000, jitterRatio: 0.5 }).getNextInterval()).toBe(1000);
+      stubRandom(0.999999);
+      expect(new RetryPolicy({ initialInterval: 1000, jitterRatio: 0.5 }).getNextInterval()).toBeLessThan(1500);
+    });
+
+    it('takes precedence over the fixed jitter', () => {
+      stubRandom(0.5);
+      expect(new RetryPolicy({ initialInterval: 1000, jitter: 5000, jitterRatio: 0.2 }).getNextInterval()).toBe(1100);
+      expect(new RetryPolicy({ initialInterval: 1000, jitter: 5000, jitterRatio: 0 }).getNextInterval()).toBe(1000);
+    });
+
+    it('applies to a server-provided retry interval', () => {
+      stubRandom(0.5);
+      const policy = new RetryPolicy({ initialInterval: 1000, jitterRatio: 1 });
+      policy.setCustomInterval(200);
+      expect(policy.getNextInterval()).toBe(300);
+    });
+
+    it('clamps jitterRatio to [0, 1]', () => {
+      stubRandom(0.5);
+      expect(new RetryPolicy({ initialInterval: 1000, jitterRatio: 3 }).getNextInterval()).toBe(1500);
+      expect(new RetryPolicy({ initialInterval: 1000, jitterRatio: -1 }).getNextInterval()).toBe(1000);
+    });
+  });
 });
