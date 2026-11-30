@@ -61,6 +61,9 @@ Write each test once. It runs on every runtime:
   run the suite, and add it to the CI matrix.
 
 ## TypeScript consumers (`test/types/`)
+`bun run test:coverage` runs the Node.js project against the sources (`TEST_COVERAGE=1` aliases `fetchquack` to `src/` in `vitest.config.ts`)
+with v8 coverage, and fails if `src/common` drops under 90% lines. New code in `src/common` needs tests that keep it there.
+
 `bun run test:package` checks the tarball npm would publish: `publint --strict`, `attw` (except `./ngx`), and smoke tests that import it
 (ESM and CJS on Node.js, Bun and Deno, plus esbuild bundles for node and browser that must keep the progress-strategy registration).
 Scratch files go to `test/.work/package/`. Run it after changing `scripts/build.mts`, `exports` or entry points.

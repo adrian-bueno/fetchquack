@@ -58,7 +58,7 @@ interface Image {
 interface Job {
   id: string;
   group: string;
-  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types' | 'package';
+  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types' | 'package' | 'coverage';
   image: Image;
   env: Record<string, string>;
   /** Install test/ deps with the latest Bun first (older Bun can't read bun.lock). */
@@ -137,6 +137,7 @@ function buildJobs(): { jobs: Job[]; skipped: string[] } {
   }
   jobs.push({ id: 'types', group: 'types', target: 'types', image: { baseImage: 'node:24-bookworm' }, env: {} });
   jobs.push({ id: 'package', group: 'package', target: 'package', image: { baseImage: 'node:24-bookworm' }, env: {} });
+  jobs.push({ id: 'coverage', group: 'coverage', target: 'coverage', image: { baseImage: 'node:24-bookworm' }, env: {} });
   return { jobs, skipped };
 }
 

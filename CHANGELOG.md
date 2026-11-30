@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
 ### Changed
+- CI measures test coverage of the sources and requires at least 90% of the lines in `src/common` (`bun run test:coverage`).
 - CI lints the code with Biome and type-checks `src/`, `test/` and `ngx/` (`bun run lint`, `bun run typecheck`).
 - `package.json` declares `engines.node` `>=20` (npm only warns on older versions). Node.js 18 has reached end of life and was never tested;
   the tested versions are 22, 24 and 26.

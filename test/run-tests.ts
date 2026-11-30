@@ -10,6 +10,7 @@
  *   - browser  → Vitest browser mode (Playwright: chromium, firefox, webkit)
  *   - types    → type-checks a consumer of dist/*.d.ts with several TypeScript versions
  *                (TS_VERSIONS=5.5.4,7.0.2 to limit; bundler and NodeNext resolution, plus node10 on 5.x)
+ *   - coverage → the Node.js suite against src/ with v8 coverage (fails under 90% lines in src/common)
  *   - package  → checks the packed tarball: publint, attw, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno
  *   - angular  → one app per Angular major (test/angular/vNN) built from the shared source in
  *                test/angular/app, checked by the shared Playwright suite in test/angular/e2e
@@ -105,6 +106,14 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     requires: 'node',
     prepare: installBrowsers,
     command: [...VITEST, 'run', '--project', 'browser'],
+  },
+  coverage: {
+    name: 'coverage',
+    displayName: 'Coverage (Node.js, src/)',
+    port: 3006,
+    requires: 'node',
+    runWith: (mockServerUrl) =>
+      run([...VITEST, 'run', '--project', 'node', '--coverage'], { env: { MOCK_SERVER_URL: mockServerUrl, TEST_COVERAGE: '1' } }),
   },
   types: {
     name: 'types',
