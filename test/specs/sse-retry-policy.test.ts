@@ -293,4 +293,37 @@ describe('HttpClient - SSE Retry Policy', () => {
         expect(events.length).toBe(3);
         expect(events[2].data).toBe('Success after 2 retries');
     });
+
+    it('uses a default jitter of 100ms for SSE reconnects', async () => {
+        // Worst case jitter: Math.random() ~ 1. The server asks for retry: 50.
+        const originalRandom = Math.random;
+        Math.random = () => 0.999;
+        try {
+            const times: number[] = [];
+            const controller = new AbortController();
+            await new Promise<void>((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('no reconnect')), 3000);
+                client.sse({
+                    method: 'GET',
+                    url: `${baseUrl}/sse-drop?retry=50`,
+                    signal: controller.signal,
+                    autoReconnect: true,
+                    onEvent: () => {
+                        times.push(Date.now());
+                        if (times.length === 2) {
+                            clearTimeout(timeout);
+                            resolve();
+                        }
+                    }
+                });
+            });
+            controller.abort();
+            const delay = times[1] - times[0];
+            // 50ms (server retry) + ~100ms jitter; a 1000ms default jitter would exceed 1000ms
+            expect(delay).toBeGreaterThanOrEqual(140);
+            expect(delay).toBeLessThan(600);
+        } finally {
+            Math.random = originalRandom;
+        }
+    });
 });

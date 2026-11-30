@@ -41,7 +41,7 @@ Follows the WHATWG "event stream interpretation" rules:
 - `maxRetries = 0` means unlimited.
 - `setCustomInterval()` (server `retry:`) sets the backoff base, which survives `reset()`.
 - `RETRY_DEFAULTS`: initial 3000, max 30000, multiplier 2, jitter 1000, maxRetries 0.
-- **Note:** `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is 100 ms, while the docs say 1000.
+- `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is **100 ms** (documented; pinned by a test). `RETRY_DEFAULTS.JITTER` (1000) only applies to a bare `RetryPolicy`.
 
 ## Known issues (see the maintainer's roadmap)
 - The parser buffer is unbounded.

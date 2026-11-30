@@ -188,7 +188,7 @@ interface RetryPolicyConfig {
   initialInterval?: number;    // Initial delay in ms. Default: 3000
   maxInterval?: number;        // Maximum delay cap in ms. Default: 30000
   backoffMultiplier?: number;  // Exponential backoff multiplier. Default: 2
-  jitter?: number;             // Random jitter range in ms. Default: 1000
+  jitter?: number;             // Random jitter range in ms. Default: 100
 }
 ```
 
