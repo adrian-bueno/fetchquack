@@ -371,11 +371,19 @@ import { loggingInterceptor } from 'fetchquack/interceptors/logging';
 
 function loggingInterceptor(options?: {
   prefix?: string;                  // Default: '[HTTP]'
-  secretHeaders?: string[];         // Default: ['Authorization']
+  secretHeaders?: string[];         // Default: DEFAULT_SECRET_HEADERS (Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-API-Key, X-XSRF-TOKEN, X-CSRF-Token)
   sanitizeBody?: boolean;           // Default: false
-  colorizeRequestId?: boolean;      // Default: true
+  redactUrl?: (url: string) => string;
+  redactBody?: (body: unknown, direction: 'request' | 'response') => unknown;
+  colors?: boolean | 'auto';        // Default: 'auto' (terminal only; NO_COLOR / FORCE_COLOR)
+  colorPalette?: readonly string[]; // Default: DEFAULT_COLOR_PALETTE
+  maxBodyLogLength?: number;        // Default: 10000 characters
+  /** @deprecated Use colors. Removed in 2.0. */
+  colorizeRequestId?: boolean;
   shouldSkipLogging?: (ctx: HttpInterceptorContext) => boolean;  // Default: () => false
 }): HttpInterceptorFn;
+
+// Also exported: DEFAULT_SECRET_HEADERS, DEFAULT_COLOR_PALETTE, DEFAULT_MAX_BODY_LOG_LENGTH
 ```
 
 ### headerInterceptor

@@ -2,6 +2,7 @@
  * Built-in interceptors (fetchquack/interceptors/*), imported through the package exports.
  */
 import { describe, it, expect, baseUrl, runtime } from '#test-api';
+import { waitFor } from './support/wait-for';
 import { HttpClient, type HttpInterceptorFn } from 'fetchquack';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
@@ -108,22 +109,25 @@ describe('loggingInterceptor', () => {
     options: Parameters<typeof loggingInterceptor>[0],
     request: { url: string; headers?: Record<string, string>; body?: unknown },
     responseHeaders: Record<string, string> = {},
-  ): Promise<{ req: any; res: any }> {
+    responseBody = '{"password":"hunter2"}',
+  ): Promise<{ req: any; res: any; prefixes: string[] }> {
     const entries: any[] = [];
     const originalLog = console.log;
     console.log = (...args: unknown[]) => entries.push(args);
+    const find = (tag: string) => entries.find((args) => String(args[0]).includes(tag));
     try {
       const respond: HttpInterceptorFn = async () => {
         const headers = new Headers({ 'Content-Type': 'application/json', ...responseHeaders });
-        return { status: 200, statusText: 'OK', headers, ok: true, response: new Response('{"password":"hunter2"}', { status: 200, headers }) };
+        return { status: 200, statusText: 'OK', headers, ok: true, response: new Response(responseBody, { status: 200, headers }) };
       };
-      const client = new HttpClient({ globalInterceptors: [loggingInterceptor({ colorizeRequestId: false, ...options }), respond] });
-      await client.fetch({ method: 'POST', url: request.url, headers: request.headers, body: request.body ?? { password: 'hunter2' } });
+      const client = new HttpClient({ globalInterceptors: [loggingInterceptor({ colors: false, ...options }), respond] });
+      await client.fetch({ method: 'POST', url: request.url, headers: request.headers, body: request.body ?? { password: 'hunter2' }, parseJson: false });
+      // The [RES] line is logged once the (cloned) body has been read
+      await waitFor(() => find('[RES]') !== undefined);
     } finally {
       console.log = originalLog;
     }
-    const find = (tag: string) => entries.find((args) => String(args[0]).includes(tag))?.[1];
-    return { req: find('[REQ]'), res: find('[RES]') };
+    return { req: find('[REQ]')?.[1], res: find('[RES]')?.[1], prefixes: entries.map((args) => String(args[0])) };
   }
 
   it('redacts common credential headers by default', async () => {
@@ -163,5 +167,101 @@ describe('loggingInterceptor', () => {
     );
     expect(req.body).toEqual({ password: '<secret>' });
     expect(res.body).toEqual({ password: '<secret>' });
+  });
+
+  const ESC = '\x1b[';
+
+  it('does not color request IDs when colors is false', async () => {
+    const { prefixes } = await logged({ colors: false }, { url: 'https://api.example/items' });
+    expect(prefixes.some((prefix) => prefix.includes(ESC))).toBe(false);
+  });
+
+  it('colors request IDs when colors is true, with a custom palette', async () => {
+    const { prefixes } = await logged({ colors: true, colorPalette: ['\x1b[36m'] }, { url: 'https://api.example/items' });
+    expect(prefixes.every((prefix) => prefix.includes('\x1b[36m['))).toBe(true);
+  });
+
+  it('keeps honoring the deprecated colorizeRequestId when colors is not set', async () => {
+    const { prefixes } = await logged({ colors: undefined, colorizeRequestId: true }, { url: 'https://api.example/items' });
+    expect(prefixes.every((prefix) => prefix.includes(ESC))).toBe(true);
+  });
+
+  if (runtime === 'browser') {
+    it("never colors in browsers with colors: 'auto' (the default)", async () => {
+      const { prefixes } = await logged({ colors: undefined }, { url: 'https://api.example/items' });
+      expect(prefixes.some((prefix) => prefix.includes(ESC))).toBe(false);
+    });
+  } else {
+    it("follows NO_COLOR and FORCE_COLOR with colors: 'auto' (the default)", async () => {
+      const env = (globalThis as any).process.env as Record<string, string | undefined>;
+      const saved = { NO_COLOR: env.NO_COLOR, FORCE_COLOR: env.FORCE_COLOR };
+      try {
+        delete env.NO_COLOR;
+        env.FORCE_COLOR = '1';
+        const forced = await logged({ colors: undefined }, { url: 'https://api.example/items' });
+        expect(forced.prefixes.every((prefix) => prefix.includes(ESC))).toBe(true);
+
+        env.NO_COLOR = '1';
+        const disabled = await logged({ colors: undefined }, { url: 'https://api.example/items' });
+        expect(disabled.prefixes.some((prefix) => prefix.includes(ESC))).toBe(false);
+      } finally {
+        for (const [name, value] of Object.entries(saved)) {
+          if (value === undefined) delete env[name];
+          else env[name] = value;
+        }
+      }
+    });
+  }
+
+  it('uses short random request IDs', async () => {
+    const { prefixes } = await logged({}, { url: 'https://api.example/items' });
+    expect(prefixes[0]).toMatch(/^\[HTTP\] \[[0-9a-z]{8}\] \[REQ\]$/);
+  });
+
+  it('truncates long bodies after redaction', async () => {
+    const { req, res } = await logged(
+      { maxBodyLogLength: 20, redactBody: (body: any) => (typeof body === 'string' ? body.replace(/secret/g, '<x>') : body) },
+      { url: 'https://api.example/items', body: 'secret '.repeat(10) },
+      { 'Content-Type': 'text/plain' },
+      'y'.repeat(100),
+    );
+    expect(req.body).toBe('<x> <x> <x> <x> <x> … <20 more characters>');
+    expect(res.body).toBe(`${'y'.repeat(20)}… <80 more characters>`);
+  });
+
+  it('returns the response without waiting for the logged body', async () => {
+    let releaseBody!: () => void;
+    const bodyReleased = new Promise<void>((resolve) => (releaseBody = resolve));
+    // The response body only completes when the test releases it
+    const respond: HttpInterceptorFn = async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"a":'));
+          await bodyReleased;
+          controller.enqueue(new TextEncoder().encode('1}'));
+          controller.close();
+        },
+      });
+      const headers = new Headers({ 'Content-Type': 'application/json' });
+      return { status: 200, statusText: 'OK', headers, ok: true, response: new Response(stream, { status: 200, headers }) };
+    };
+    let responseReturned = false;
+    const observe: HttpInterceptorFn = async (ctx, next) => {
+      const response = await next(ctx);
+      responseReturned = true;
+      return response;
+    };
+    const originalLog = console.log;
+    console.log = () => {};
+    try {
+      const client = new HttpClient({ globalInterceptors: [observe, loggingInterceptor({ colors: false }), respond] });
+      const result = client.fetch({ method: 'GET', url: 'https://api.example/slow' });
+      await waitFor(() => responseReturned, { timeout: 1000 });
+      releaseBody();
+      expect(await result).toEqual({ a: 1 });
+    } finally {
+      releaseBody();
+      console.log = originalLog;
+    }
   });
 });

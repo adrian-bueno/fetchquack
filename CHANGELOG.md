@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `loggingInterceptor`: `colors` (`true`, `false` or `'auto'`, the default), `colorPalette` and `maxBodyLogLength` (default 10000 characters) options,
+  plus the `DEFAULT_COLOR_PALETTE` and `DEFAULT_MAX_BODY_LOG_LENGTH` exports.
 - The IIFE build (`browser/index.iife.js`, for `<script>` tags and CDNs) defines a `fetchquack` global.
 - `FetchquackClient` and `FetchquackClientOptions`: aliases of `HttpClient` and `HttpClientOptions`, for code that also imports Angular's `HttpClient`.
 - `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
@@ -28,7 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HttpAbortError` (extends `HttpError`, `statusCode` 0): `fetch()` rejects with it when the request is cancelled through `signal`, on every code path.
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
+### Changed
+- `loggingInterceptor` colors request IDs only in terminals by default (`colors: 'auto'`), so browser consoles and log files no longer get raw
+  ANSI escape codes. Setting `colorizeRequestId: true` keeps the previous output. Request IDs are now 8 random characters (`crypto.randomUUID()` where available).
+- `loggingInterceptor` returns the response without waiting for the whole body: for `fetch()` requests the `[RES]` line is logged once the body
+  has arrived. Logged bodies longer than `maxBodyLogLength` are truncated, after `redactBody`.
+
 ### Deprecated
+- `loggingInterceptor`'s `colorizeRequestId`: use `colors`. It's still honored when `colors` isn't set and will be removed in 2.0.
 - The `FetchStreamSSE` global of the IIFE build: use `fetchquack`. It still points to the same object and will be removed in 2.0.
 - `retryPolicy.jitter` (fixed milliseconds) and `RETRY_DEFAULTS.JITTER`: use `jitterRatio`. They keep working in 1.x and will be removed in 2.0,
   where the default becomes `jitterRatio: 0.5`.

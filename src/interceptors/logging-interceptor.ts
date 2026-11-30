@@ -1,11 +1,10 @@
 import { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from '../common';
 
 /**
- * ANSI color codes for terminal output.
- * Used to colorize request IDs for easier visual tracking.
- * @internal
+ * ANSI color codes used for request IDs by default.
+ * Each request gets the next color, so concurrent requests are easy to tell apart.
  */
-const COLORS = [
+export const DEFAULT_COLOR_PALETTE: readonly string[] = [
   '\x1b[36m',   // Cyan
   '\x1b[35m',   // Magenta
   '\x1b[33m',   // Yellow
@@ -29,13 +28,78 @@ const COLORS = [
 ];
 const RESET = '\x1b[0m';
 
+/** Default maximum logged length (characters) of a request or response body. */
+export const DEFAULT_MAX_BODY_LOG_LENGTH = 10_000;
+
 let colorIndex = 0;
 
 /** @internal */
-function getNextColor(): string {
-  const color = COLORS[colorIndex];
-  colorIndex = (colorIndex + 1) % COLORS.length;
+function getNextColor(palette: readonly string[]): string {
+  const color = palette[colorIndex % palette.length];
+  colorIndex = (colorIndex + 1) % palette.length;
   return color;
+}
+
+/**
+ * Reads an environment variable on Node.js, Bun and Deno (`undefined` in browsers or without permission).
+ * @internal
+ */
+function readEnv(name: string): string | undefined {
+  try {
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+    return env?.[name];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Decides whether `colors: 'auto'` uses ANSI colors: never in browsers; `NO_COLOR` disables and
+ * `FORCE_COLOR` enables them; otherwise only when stdout is a terminal.
+ * @internal
+ */
+function supportsColor(): boolean {
+  const g = globalThis as {
+    document?: unknown;
+    process?: { stdout?: { isTTY?: boolean } };
+    Deno?: { stdout?: { isTerminal?: () => boolean }; noColor?: boolean };
+  };
+  // Browser consoles don't render ANSI escape codes
+  if (typeof g.document !== 'undefined') return false;
+  const noColor = readEnv('NO_COLOR');
+  if (noColor !== undefined && noColor !== '') return false;
+  const forceColor = readEnv('FORCE_COLOR');
+  if (forceColor !== undefined) return forceColor !== '0' && forceColor !== 'false';
+  try {
+    if (g.Deno?.stdout?.isTerminal) return !g.Deno.noColor && g.Deno.stdout.isTerminal();
+    return g.process?.stdout?.isTTY === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Short unique request ID (crypto.randomUUID where available; it needs a secure context in browsers).
+ * @internal
+ */
+function createRequestId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof cryptoApi?.randomUUID === 'function') {
+    try {
+      return cryptoApi.randomUUID().slice(0, 8);
+    } catch {
+      // Not a secure context: fall through
+    }
+  }
+  return Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+}
+
+/**
+ * Truncates long strings for logging.
+ * @internal
+ */
+function truncateForLog(text: string, maxLength: number): string {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}… <${text.length - maxLength} more characters>` : text;
 }
 
 /**
@@ -56,10 +120,32 @@ export interface LoggingInterceptorOptions {
   shouldSkipLogging?: (context: HttpInterceptorContext) => boolean;
 
   /**
-   * Whether to colorize request IDs for easier visual identification
-   * @default true
+   * ANSI colors for request IDs (each request gets the next color of `colorPalette`):
+   * - `'auto'` (default): only when the output is a terminal (stdout is a TTY), never in browsers.
+   *   `NO_COLOR` disables colors and `FORCE_COLOR` enables them.
+   * - `true`: always; `false`: never.
+   * @default 'auto'
+   */
+  colors?: boolean | 'auto';
+
+  /**
+   * ANSI escape codes used for request IDs, in order.
+   * @default DEFAULT_COLOR_PALETTE
+   * @example ['\x1b[36m', '\x1b[35m'] // cyan, magenta
+   */
+  colorPalette?: readonly string[];
+
+  /**
+   * Whether to colorize request IDs. Used when `colors` isn't set.
+   * @deprecated Use `colors` (`true`/`false`/`'auto'`). `colorizeRequestId` will be removed in 2.0.
    */
   colorizeRequestId?: boolean;
+
+  /**
+   * Maximum logged length (characters) of a request or response body; longer bodies are truncated.
+   * @default 10000
+   */
+  maxBodyLogLength?: number;
 
   /**
    * Whether to sanitize/hide request and response bodies in logs.
@@ -97,11 +183,12 @@ export const DEFAULT_SECRET_HEADERS: readonly string[] = [
  * Creates a logging interceptor for debugging and monitoring HTTP traffic.
  *
  * Features:
- * - Unique colorized request IDs for easy tracking
+ * - Unique request IDs (colorized in terminals) for easy tracking
  * - Automatic masking of sensitive headers
  * - Request/response timing
  * - Body sanitization option for security
  * - Smart handling of streaming responses
+ * - The response is returned right away: the response body is logged once it has been read
  *
  * @param options - Configuration for logging behavior
  * @returns Configured interceptor function
@@ -128,8 +215,8 @@ export const DEFAULT_SECRET_HEADERS: readonly string[] = [
  *
  * **Log output example:**
  * ```
- * [HTTP] [abc123] [REQ] { method: 'POST', url: '/api/users', ... }
- * [HTTP] [abc123] [RES] { status: 201, duration: '45ms', ... }
+ * [HTTP] [1f2e3d4c] [REQ] { method: 'POST', url: '/api/users', ... }
+ * [HTTP] [1f2e3d4c] [RES] { status: 201, duration: '45ms', ... }
  * ```
  */
 export function loggingInterceptor(options: LoggingInterceptorOptions = {}): HttpInterceptorFn {
@@ -138,8 +225,24 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
   const redactUrl = options.redactUrl ?? ((url: string) => url);
   const redactBody = options.redactBody ?? ((body: unknown) => body);
   const shouldSkipLogging = options.shouldSkipLogging || (() => false);
-  const colorizeRequestId = options.colorizeRequestId ?? true;
+  const colorMode = options.colors ?? options.colorizeRequestId ?? 'auto';
+  const useColors = colorMode === 'auto' ? supportsColor() : colorMode;
+  const palette = options.colorPalette && options.colorPalette.length > 0 ? options.colorPalette : DEFAULT_COLOR_PALETTE;
   const sanitizeBody = options.sanitizeBody ?? false;
+  const maxBodyLogLength = options.maxBodyLogLength ?? DEFAULT_MAX_BODY_LOG_LENGTH;
+  // Caps the logged size (after redaction): long strings are truncated, large objects are logged as truncated JSON
+  const logBody = (body: unknown): unknown => {
+    if (typeof body === 'string') return truncateForLog(body, maxBodyLogLength);
+    if (Array.isArray(body) || (body !== null && typeof body === 'object' && body.constructor === Object)) {
+      try {
+        const json = JSON.stringify(body);
+        if (json.length > maxBodyLogLength) return truncateForLog(json, maxBodyLogLength);
+      } catch {
+        // Not serializable (e.g. circular): log as-is
+      }
+    }
+    return body;
+  };
 
   // Normalize secret headers to lowercase for case-insensitive comparison
   const normalizedSecretHeaders = secretHeaders.map(h => h.toLowerCase());
@@ -150,9 +253,9 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
     }
 
     // Generate a unique request ID for tracking and assign a color
-    const requestId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const color = colorizeRequestId ? getNextColor() : '';
-    const reset = colorizeRequestId ? RESET : '';
+    const requestId = createRequestId();
+    const color = useColors ? getNextColor(palette) : '';
+    const reset = useColors ? RESET : '';
     const coloredRequestId = `${color}[${requestId}]${reset}`;
     const startTime = Date.now();
 
@@ -169,7 +272,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
       method: context.method,
       url: redactUrl(context.url),
       headers: maskHeaders(Object.entries(context.headers)),
-      body: sanitizeBody ? '<sanitized>' : redactBody(context.body, 'request')
+      body: sanitizeBody ? '<sanitized>' : logBody(redactBody(context.body, 'request'))
     });
 
     try {
@@ -179,41 +282,47 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
       // Check if this is a streaming request (fetchStream/sse)
       const isStreaming = context.metadata?.streaming === true;
 
-      let responseBody: any = undefined;
-      if (response.response && response.response.body) {
-        if (sanitizeBody) {
-          responseBody = '<sanitized>';
-        } else if (isStreaming) {
-          // Don't read streaming responses to avoid consuming the stream
-          responseBody = '<stream>';
-        } else {
-          // For regular fetch requests, try to read and log the body
-          try {
-            const clonedResponse = response.response.clone();
-            const contentType = response.headers.get('content-type') || '';
+      const logResponse = (body: unknown) => {
+        console.log(`${prefix} ${coloredRequestId} [RES]`, {
+          status: response.status,
+          statusText: response.statusText,
+          duration: `${duration}ms`,
+          ok: response.ok,
+          headers: maskHeaders(response.headers as unknown as Iterable<[string, string]>),
+          body
+        });
+      };
 
-            if (contentType.includes('application/json')) {
-              responseBody = redactBody(await clonedResponse.json(), 'response');
-            } else if (contentType.includes('text/')) {
-              responseBody = redactBody(await clonedResponse.text(), 'response');
-            } else {
-              responseBody = '<binary>';
-            }
-          } catch (err) {
-            // If we can't read the body, that's okay
-            responseBody = '<unreadable>';
-          }
+      if (!response.response?.body) {
+        logResponse(undefined);
+      } else if (sanitizeBody) {
+        logResponse('<sanitized>');
+      } else if (isStreaming) {
+        // Don't read streaming responses to avoid consuming the stream
+        logResponse('<stream>');
+      } else {
+        // Read a clone in the background: the response is returned right away instead of
+        // waiting for the whole body, and the [RES] line is logged once the body has arrived
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json') || contentType.includes('text/')) {
+          response.response.clone().text().then(
+            (text) => {
+              let body: unknown = text;
+              if (contentType.includes('application/json')) {
+                try {
+                  body = JSON.parse(text);
+                } catch {
+                  // Not valid JSON: log the text
+                }
+              }
+              logResponse(logBody(redactBody(body, 'response')));
+            },
+            () => logResponse('<unreadable>')
+          );
+        } else {
+          logResponse('<binary>');
         }
       }
-
-      console.log(`${prefix} ${coloredRequestId} [RES]`, {
-        status: response.status,
-        statusText: response.statusText,
-        duration: `${duration}ms`,
-        ok: response.ok,
-        headers: maskHeaders(response.headers as unknown as Iterable<[string, string]>),
-        body: responseBody
-      });
 
       return response;
     } catch (error) {

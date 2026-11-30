@@ -22,7 +22,7 @@ Key things to know:
 - Native bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is and the runtime sets `Content-Type`. Plain objects/arrays, numbers and booleans are JSON-stringified
 - `csrfInterceptor` only adds the token to same-origin and relative URLs; other origins must be listed in its `allowedOrigins` option
 - `authInterceptor` adds the token to every request unless `allowedOrigins` is set (recommended); same-origin and relative URLs are always allowed
-- `loggingInterceptor` masks credential headers in requests and responses by default; `redactUrl` and `redactBody` hide tokens in URLs and bodies
+- `loggingInterceptor` masks credential headers in requests and responses by default; `redactUrl` and `redactBody` hide tokens in URLs and bodies; `colors: 'auto'` (default) only colors in terminals; `maxBodyLogLength` (10000) truncates bodies; `colorizeRequestId` is deprecated
 - `sse()` calls `onComplete` once when the connection ends for good (not on abort). `maxEventSize` (default 16 MiB characters) caps a line or an event's data; larger → `onError`
 - `NgxHttpClient.sse()` with `autoReconnect: true` only errors the Observable on terminal failures (max retries, wrong Content-Type)
 - `signal` cancels every request kind, including `fetch()` with `onUploadProgress`/`onDownloadProgress`

@@ -121,9 +121,12 @@ const client = new HttpClient({
 });
 
 // Console output:
-// [API] [abc123] [REQ] { method: 'GET', url: '/api/users', headers: {...} }
-// [API] [abc123] [RES] { status: 200, duration: '45ms' }
+// [API] [1f2e3d4c] [REQ] { method: 'GET', url: '/api/users', headers: {...} }
+// [API] [1f2e3d4c] [RES] { status: 200, duration: '45ms' }
 ```
+
+The response is returned to your code right away. For `fetch()` requests, the `[RES]` line is logged once the response body has arrived
+(it reads a clone). Streaming and SSE bodies are never read (logged as `'<stream>'`).
 
 **Options:**
 
@@ -134,7 +137,10 @@ const client = new HttpClient({
 | `sanitizeBody` | `boolean` | `false` | Hide request/response bodies in logs |
 | `redactUrl` | `(url: string) => string` | — | Transform the logged URL, e.g. `(url) => url.replace(/token=[^&]+/, 'token=<secret>')` |
 | `redactBody` | `(body: unknown, direction: 'request' \| 'response') => unknown` | — | Transform logged bodies, e.g. mask password fields (must not mutate its input) |
-| `colorizeRequestId` | `boolean` | `true` | Use ANSI colors for request IDs |
+| `colors` | `boolean \| 'auto'` | `'auto'` | ANSI colors for request IDs. `'auto'`: only when stdout is a terminal, never in browsers; `NO_COLOR` disables and `FORCE_COLOR` enables them |
+| `colorPalette` | `string[]` | `DEFAULT_COLOR_PALETTE` | ANSI escape codes cycled through for request IDs, e.g. `['\x1b[36m', '\x1b[35m']` |
+| `maxBodyLogLength` | `number` | `10000` | Longer bodies are truncated in logs (after `redactBody`) |
+| `colorizeRequestId` | `boolean` | — | **Deprecated**, use `colors`. Used only when `colors` isn't set; removed in 2.0 |
 | `shouldSkipLogging` | `(ctx: HttpInterceptorContext) => boolean` | `() => false` | Return `true` to skip logging for certain requests |
 
 ### Header Interceptor
