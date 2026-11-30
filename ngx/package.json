@@ -2,7 +2,7 @@
   "name": "ngx",
   "private": true,
   "type": "module",
-  "description": "Build workspace for fetchquack/ngx (the name 'ngx' sets the bundle file name: fesm2022/ngx.mjs). Compiled with the Angular 18 toolchain in partial mode so the published package links in Angular 18+ apps. Installed and used by scripts/build.mts.",
+  "description": "Build workspace for fetchquack/ngx (the name 'ngx' sets the bundle file name: fesm2022/ngx.mjs). Compiled with the Angular 18 toolchain in partial mode so the published package links in Angular 17+ apps. Installed and used by scripts/build.mts.",
   "devDependencies": {
     "@angular/common": "18.2.14",
     "@angular/compiler": "18.2.14",

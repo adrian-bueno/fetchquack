@@ -381,7 +381,7 @@ Streaming works on all platforms:
 | Platform | Implementation |
 |----------|----------------|
 | **Browser** | ReadableStream API |
-| **Node.js** | Native ReadableStream (Node.js 18+) |
+| **Node.js** | Native ReadableStream (Node.js 22+) |
 | **Bun** | Optimized ReadableStream |
 | **Deno** | Native ReadableStream |
 

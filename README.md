@@ -79,12 +79,15 @@ client.sse({
 
 ## Runtime Compatibility
 
+Every release is tested on these versions:
+
 | Runtime | Version |
 |---------|---------|
-| Browser | Modern browsers |
-| Node.js | 18.0+ |
-| Bun | 1.0+ |
-| Deno | 1.11+ |
+| Browsers | Evergreen Chromium (Chrome, Edge), Firefox and Safari/WebKit |
+| Node.js | 22, 24, 26 (maintained LTS) |
+| Bun | 1.2+ |
+| Deno | 2.x |
+| Angular (`fetchquack/ngx`) | 17–22, with zone.js or zoneless |
 
 ## Testing
 
