@@ -61,6 +61,10 @@ Write each test once. It runs on every runtime:
   run the suite, and add it to the CI matrix.
 
 ## TypeScript consumers (`test/types/`)
+`bun run test:package` checks the tarball npm would publish: `publint --strict`, `attw` (except `./ngx`), and smoke tests that import it
+(ESM and CJS on Node.js, Bun and Deno, plus esbuild bundles for node and browser that must keep the progress-strategy registration).
+Scratch files go to `test/.work/package/`. Run it after changing `scripts/build.mts`, `exports` or entry points.
+
 `consumer.ts` uses the public API the way an application would. `bun run test:types` type-checks it against `dist/*.d.ts` with TypeScript 5.5 → 7.x
 (`TS_VERSIONS` to limit), in bundler and NodeNext resolution (plus node10 on TypeScript 5.x), with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 

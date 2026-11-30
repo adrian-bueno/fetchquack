@@ -38,6 +38,7 @@
     "test:browser": "bun test/run-tests.ts browser",
     "test:angular": "bun test/run-tests.ts angular",
     "test:types": "bun test/run-tests.ts types",
+    "test:package": "bun test/run-tests.ts package",
     "test:matrix": "bun test/docker/run-matrix.ts"
   },
   "type": "module",

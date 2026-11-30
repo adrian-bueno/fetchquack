@@ -5,7 +5,7 @@
  * Usage (from the repo root):
  *   bun run test:matrix                          # everything (the "full" set)
  *   bun run test:matrix node bun:1.2 deno:2.0    # groups or single entries
- *   bun run test:matrix angular:17,22 browser:firefox types
+ *   bun run test:matrix angular:17,22 browser:firefox types package
  *   bun run test:matrix --pr                     # the reduced pull-request set
  *   bun run test:matrix --parallel 2             # containers at once (default: 1, one after another)
  *   bun run test:matrix --memory 8g --cpus 4     # limits per container (default: 6g, half the CPUs)
@@ -43,7 +43,7 @@ interface Image { baseImage: string; nodeImage?: string; replaceNode?: boolean; 
 interface Job {
   id: string;
   group: string;
-  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types';
+  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types' | 'package';
   image: Image;
   env: Record<string, string>;
   /** Install test/ deps with the latest Bun first (older Bun can't read bun.lock). */
@@ -113,6 +113,7 @@ function buildJobs(): { jobs: Job[]; skipped: string[] } {
     });
   }
   jobs.push({ id: 'types', group: 'types', target: 'types', image: { baseImage: 'node:24-bookworm' }, env: {} });
+  jobs.push({ id: 'package', group: 'package', target: 'package', image: { baseImage: 'node:24-bookworm' }, env: {} });
   return { jobs, skipped };
 }
 

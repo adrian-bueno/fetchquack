@@ -14,6 +14,7 @@ bun run test:deno      # Deno (@std/testing/bdd + @std/expect)
 bun run test:browser   # browsers (Vitest browser mode + Playwright)
 bun run test:angular   # Angular apps (one per major) + Playwright e2e
 bun run test:types     # type-check a consumer of dist/*.d.ts with TypeScript 5.5, 5.9, 6.0, 7.0
+bun run test:package   # the packed tarball: publint, attw, ESM/CJS/bundle smoke tests (Node.js, Bun, Deno)
 
 ANGULAR_VERSIONS=17,22 bun run test:angular   # limit Angular majors
 
@@ -119,6 +120,7 @@ The versions live in `test/matrix.json`, the single source of truth for CI and f
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
 | Angular | 17, 18, 19, 20, 21, 22 on Node.js 26, three browsers [Chromium] |
 | TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext (+ node10 on 5.x) |
+| Package | publint, attw, ESM/CJS/bundle smoke tests of the packed tarball (Node.js 24, Bun, Deno 2.x) |
 
 ## Running the whole matrix locally (Docker)
 

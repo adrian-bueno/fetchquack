@@ -10,6 +10,7 @@
  *   - browser  → Vitest browser mode (Playwright: chromium, firefox, webkit)
  *   - types    → type-checks a consumer of dist/*.d.ts with several TypeScript versions
  *                (TS_VERSIONS=5.5.4,7.0.2 to limit; bundler and NodeNext resolution, plus node10 on 5.x)
+ *   - package  → checks the packed tarball: publint, attw, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno
  *   - angular  → one app per Angular major (test/angular/vNN) built from the shared source in
  *                test/angular/app, checked by the shared Playwright suite in test/angular/e2e
  *
@@ -100,6 +101,13 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     port: 0, // no mock server needed
     requires: 'bun',
     runWith: runTypeChecks,
+  },
+  package: {
+    name: 'package',
+    displayName: 'Package',
+    port: 0, // no mock server needed
+    requires: 'npm',
+    runWith: runPackageChecks,
   },
   angular: {
     name: 'angular',
@@ -300,6 +308,122 @@ async function runTypeChecks(): Promise<boolean> {
       results.push([label, ok]);
     }
   }
+  for (const [label, ok] of results) {
+    ok ? logSuccess(`${label}: ok`) : logError(`${label}: failed`);
+  }
+  return results.every(([, ok]) => ok);
+}
+
+// ---------------------------------------------------------------------------
+// Package checks (the tarball that npm publishes)
+// ---------------------------------------------------------------------------
+
+const PACKAGE_WORK_DIR = path.join(TEST_DIR, '.work', 'package');
+const BIN_DIR = path.join(TEST_DIR, 'node_modules', '.bin');
+
+/** Data URL answered by fetch without a network: the smoke tests need no mock server. */
+const SMOKE_URL = `data:application/json,${encodeURIComponent('{"ok":true}')}`;
+
+/** Smoke test: core + interceptors import, and a fetch() with progress (needs the registered progress transport). */
+const SMOKE_ESM = `
+import { HttpClient, HttpError } from 'fetchquack';
+import { authInterceptor } from 'fetchquack/interceptors/auth';
+const client = new HttpClient({ globalInterceptors: [authInterceptor({ getToken: () => 't' })] });
+const data = await client.fetch({ method: 'GET', url: ${JSON.stringify(SMOKE_URL)}, onDownloadProgress: () => {} });
+if (typeof HttpError !== 'function' || data.ok !== true) throw new Error('unexpected result: ' + JSON.stringify(data));
+console.log('ok');
+`;
+
+const SMOKE_CJS = `
+const { HttpClient, HttpError } = require('fetchquack');
+const { authInterceptor } = require('fetchquack/interceptors/auth');
+const client = new HttpClient({ globalInterceptors: [authInterceptor({ getToken: () => 't' })] });
+client.fetch({ method: 'GET', url: ${JSON.stringify(SMOKE_URL)}, onDownloadProgress: () => {} }).then((data) => {
+  if (typeof HttpError !== 'function' || data.ok !== true) throw new Error('unexpected result: ' + JSON.stringify(data));
+  console.log('ok');
+}).catch((error) => { console.error(error); process.exit(1); });
+`;
+
+/**
+ * Browser bundle smoke test, run in a JS runtime without XMLHttpRequest: the progress request must fail
+ * because XMLHttpRequest is missing, not because the bundler dropped the strategy registration.
+ */
+const SMOKE_BROWSER = `
+import { HttpClient } from 'fetchquack';
+const message = await new HttpClient()
+  .fetch({ method: 'GET', url: '/x', onDownloadProgress: () => {} })
+  .then(() => 'resolved', (error) => String(error && error.message));
+if (/No fetch strategy registered/.test(message)) throw new Error('the progress strategy registration was tree-shaken: ' + message);
+console.log('ok');
+`;
+
+async function runPackageChecks(): Promise<boolean> {
+  fs.rmSync(PACKAGE_WORK_DIR, { recursive: true, force: true });
+  fs.mkdirSync(PACKAGE_WORK_DIR, { recursive: true });
+  const results: Array<[string, boolean]> = [];
+  const check = async (label: string, command: string[], options: { cwd?: string } = {}) => {
+    logStep(label);
+    results.push([label, await run(command, options)]);
+  };
+
+  await check('publint (strict)', [path.join(BIN_DIR, 'publint'), DIST_DIR, '--strict']);
+
+  // The tarball npm would publish
+  logStep('npm pack');
+  if (!(await run(['npm', 'pack', '--silent', '--pack-destination', PACKAGE_WORK_DIR], { cwd: DIST_DIR }))) return false;
+  const tarball = fs.readdirSync(PACKAGE_WORK_DIR).find((file) => file.endsWith('.tgz'));
+  if (!tarball) {
+    logError('npm pack did not produce a tarball');
+    return false;
+  }
+  const tarballPath = path.join(PACKAGE_WORK_DIR, tarball);
+
+  // fetchquack/ngx is checked by the Angular apps: its types import the (absent) Angular peers and it is ESM-only
+  await check('arethetypeswrong', [path.join(BIN_DIR, 'attw'), tarballPath, '--exclude-entrypoints', './ngx']);
+
+  // Smoke project with the tarball installed as node_modules/fetchquack (no registry access needed)
+  const smokeDir = path.join(PACKAGE_WORK_DIR, 'smoke');
+  const installDir = path.join(smokeDir, 'node_modules', 'fetchquack');
+  fs.mkdirSync(installDir, { recursive: true });
+  if (!(await run(['tar', '-xzf', tarballPath, '-C', installDir, '--strip-components=1']))) return false;
+  fs.writeFileSync(path.join(smokeDir, 'package.json'), JSON.stringify({ name: 'smoke', private: true, type: 'module' }));
+  fs.writeFileSync(path.join(smokeDir, 'esm.mjs'), SMOKE_ESM);
+  fs.writeFileSync(path.join(smokeDir, 'cjs.cjs'), SMOKE_CJS);
+  fs.writeFileSync(path.join(smokeDir, 'browser-entry.mjs'), SMOKE_BROWSER);
+
+  // Bundles built with the package's "exports" conditions and "sideEffects" (as an app bundler would)
+  const esbuild = await import('esbuild');
+  for (const platform of ['node', 'browser'] as const) {
+    logStep(`esbuild bundle (${platform})`);
+    try {
+      await esbuild.build({
+        absWorkingDir: smokeDir,
+        entryPoints: [platform === 'node' ? 'esm.mjs' : 'browser-entry.mjs'],
+        outfile: `bundle-${platform}.mjs`,
+        bundle: true,
+        minify: true,
+        treeShaking: true,
+        format: 'esm',
+        platform,
+        target: 'es2022',
+        logLevel: 'error',
+      });
+      results.push([`esbuild bundle (${platform})`, true]);
+    } catch {
+      results.push([`esbuild bundle (${platform})`, false]);
+    }
+  }
+
+  await check('Node.js ESM import', ['node', 'esm.mjs'], { cwd: smokeDir });
+  await check('Node.js CJS require', ['node', 'cjs.cjs'], { cwd: smokeDir });
+  await check('Bun ESM import', ['bun', 'esm.mjs'], { cwd: smokeDir });
+  await check('Bun CJS require', ['bun', 'cjs.cjs'], { cwd: smokeDir });
+  if (commandExists('deno')) {
+    await check('Deno ESM import', ['deno', 'run', '--allow-read', '--allow-env', 'esm.mjs'], { cwd: smokeDir });
+  }
+  await check('Node.js bundle (node)', ['node', 'bundle-node.mjs'], { cwd: smokeDir });
+  await check('Node.js bundle (browser)', ['node', 'bundle-browser.mjs'], { cwd: smokeDir });
+
   for (const [label, ok] of results) {
     ok ? logSuccess(`${label}: ok`) : logError(`${label}: failed`);
   }
