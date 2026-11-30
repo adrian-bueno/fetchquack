@@ -127,6 +127,9 @@ function readStream(
     .read()
     .then(({ done, value }) => {
       if (done) {
+        // Flush the decoder: an incomplete trailing UTF-8 sequence becomes U+FFFD instead of being lost
+        const tail = decoder?.decode();
+        if (tail) invokeCallback(onData, onError, tail);
         invokeCallback(onComplete, onError);
         return;
       }

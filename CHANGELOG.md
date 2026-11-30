@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- `fetchStream()` with `decodeToString: true` flushes its text decoder when the stream ends. An incomplete trailing UTF-8 sequence is now emitted as U+FFFD instead of being dropped.
 - `sse()` no longer connects when it receives an already-aborted `signal`, and it removes its abort listener once the connection is finished.
 - Exceptions thrown by `onData` (`fetchStream`) or `onEvent`/`onComplete` (`sse`) are passed unchanged to `onError`, and the stream continues.
   Previously they were reported as `HttpError('Stream read failed')`, cancelled the stream, and made `sse()` reconnect.

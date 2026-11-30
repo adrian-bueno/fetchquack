@@ -737,3 +737,30 @@ describe('HttpClient - Edge Cases', () => {
     expect(response['content-type']).toBe('application/x-custom');
   });
 });
+
+describe('HttpClient - Streaming text decoding', () => {
+  function streamText(chunks: string): Promise<string> {
+    const client = new HttpClient();
+    return new Promise<string>((resolve, reject) => {
+      let text = '';
+      client.fetchStream({
+        method: 'GET',
+        url: `${baseUrl}/stream-raw?chunks=${encodeURIComponent(chunks)}`,
+        decodeToString: true,
+        onData: (chunk) => (text += chunk),
+        onError: reject,
+        onComplete: () => resolve(text),
+      });
+    });
+  }
+
+  it('decodes multi-byte characters split across chunks', async () => {
+    // "€" is E2 82 AC, split between two chunks
+    expect(await streamText('97,226|130,172,98')).toBe('a€b');
+  });
+
+  it('flushes an incomplete trailing UTF-8 sequence as U+FFFD instead of dropping it', async () => {
+    // "abc" followed by the first two bytes of "€" at the very end of the stream
+    expect(await streamText('97,98,99|226,130')).toBe('abc�');
+  });
+});

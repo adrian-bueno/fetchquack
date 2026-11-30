@@ -251,6 +251,23 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // Streams raw bytes: ?chunks=97,98|99 sends [97,98] then [99] (one enqueue per '|' group)
+      if (path === '/stream-raw') {
+        const groups = (url.searchParams.get('chunks') || '').split('|').filter(Boolean);
+        const stream = new ReadableStream({
+          async start(controller) {
+            for (const group of groups) {
+              controller.enqueue(new Uint8Array(group.split(',').map(Number)));
+              await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            controller.close();
+          }
+        });
+        return new Response(stream, {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', ...corsHeaders }
+        });
+      }
+
       // Binary stream endpoint
       if (path === '/stream-binary') {
         const chunks = parseInt(url.searchParams.get('chunks') || '5');
