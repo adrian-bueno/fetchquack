@@ -5,6 +5,7 @@
  */
 import {
   HttpClient,
+  FetchquackClient,
   HttpError,
   HttpJsonParseError,
   HttpAbortError,
@@ -141,5 +142,9 @@ function lowLevel() {
   void delay;
   return fetchHttp<User>({ method: 'GET', url: '/user' }, { baseUrl: 'https://api.example' });
 }
+
+const aliased: FetchquackClient = new FetchquackClient({ baseUrl: '/api' });
+const sameClass: HttpClient = aliased;
+void sameClass;
 
 export { requests, streaming, errors, lowLevel };

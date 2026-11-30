@@ -9,6 +9,7 @@ Key things to know:
 - `HttpError` has `statusCode`, `message`, and `error?` properties only (no `statusText` or `response`)
 - `new HttpClient({ baseUrl })` resolves relative URLs; `query: { page: 2, tag: ['a','b'] }` appends query parameters (null/undefined skipped, arrays repeat the key). Interceptors see the resolved URL
 - Native fetch options pass through on any request: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy`, `integrity` (interceptors see `ctx.fetchOptions`)
+- `FetchquackClient` / `FetchquackClientOptions` are aliases of `HttpClient` / `HttpClientOptions` (avoids the clash with Angular's `HttpClient`)
 - Low-level exports: `fetchHttp`, `fetchHttpStream`, `fetchSse` (take `{ globalInterceptors, baseUrl }`), `SseParser`, `RetryPolicy`, `RETRY_DEFAULTS`, `DEFAULT_MAX_EVENT_SIZE`
 - An empty 2xx body (204) with JSON parsing rejects with `HttpJsonParseError` unless `emptyBody: 'undefined'` (then it resolves `undefined`; the default in 2.0)
 - `timeout` (ms) on any request: `fetch()` covers the whole call; `fetchStream()`/`sse()` only the wait for the response headers. Expiry → `HttpTimeoutError`

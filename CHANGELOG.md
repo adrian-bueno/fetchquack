@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `FetchquackClient` and `FetchquackClientOptions`: aliases of `HttpClient` and `HttpClientOptions`, for code that also imports Angular's `HttpClient`.
 - `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
   `HttpJsonParseError`. The default (`'error'`) is unchanged in 1.x and becomes `'undefined'` in 2.0.
 - `retryPolicy.jitterRatio` (0–1): proportional reconnect jitter. Each delay gets a random extra of up to `delay × jitterRatio`, so the spread grows

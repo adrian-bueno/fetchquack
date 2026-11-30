@@ -3,6 +3,9 @@
  */
 import { describe, it, expect, baseUrl } from '#test-api';
 import {
+  HttpClient,
+  FetchquackClient,
+  type FetchquackClientOptions,
   fetchHttp,
   fetchHttpStream,
   fetchSse,
@@ -59,5 +62,13 @@ describe('Low-level exports', () => {
     expect([policy.getNextInterval(), policy.getNextInterval(), policy.getNextInterval()]).toEqual([100, 200, 400]);
     expect(policy.shouldRetry()).toBe(false);
     expect(RETRY_DEFAULTS.INITIAL_INTERVAL).toBe(3000);
+  });
+
+  it('FetchquackClient is an alias of HttpClient', async () => {
+    const options: FetchquackClientOptions = { baseUrl };
+    const client: FetchquackClient = new FetchquackClient(options);
+    expect(client).toBeInstanceOf(HttpClient);
+    expect(FetchquackClient).toBe(HttpClient);
+    expect(await client.fetch({ method: 'GET', url: '/json' })).toHaveProperty('message');
   });
 });

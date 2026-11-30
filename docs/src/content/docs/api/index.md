@@ -9,7 +9,7 @@ Complete reference documentation for all fetchquack APIs.
 
 ### HttpClient
 
-Main client class for making HTTP requests.
+Main client class for making HTTP requests. Also exported as `FetchquackClient` (with `FetchquackClientOptions`), to avoid clashing with Angular's `HttpClient`.
 
 ```typescript
 import { HttpClient } from 'fetchquack';

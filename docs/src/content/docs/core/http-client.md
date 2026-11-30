@@ -15,6 +15,18 @@ import { HttpClient } from 'fetchquack';
 const client = new HttpClient();
 ```
 
+### FetchquackClient alias
+
+`FetchquackClient` is the same class as `HttpClient` (and `FetchquackClientOptions` the same as `HttpClientOptions`).
+Use it when another `HttpClient` is in scope, such as Angular's:
+
+```typescript
+import { HttpClient } from '@angular/common/http';
+import { FetchquackClient } from 'fetchquack';
+
+const client = new FetchquackClient({ baseUrl: '/api' });
+```
+
 ### With Global Interceptors
 
 ```typescript
