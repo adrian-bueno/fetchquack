@@ -20,7 +20,14 @@ ANGULAR_VERSIONS=17,22 bun run test:angular   # limit Angular majors
 TEST_BROWSERS=chromium bun run test:browser   # limit browsers
 TEST_BROWSERS=chromium TEST_BROWSER_CHANNEL=chrome bun run test:browser   # installed Chrome/Edge (chrome, msedge)
 TS_VERSIONS=5.5.4,7.0.2 bun run test:types
+
+TEST_SKIP_INSTALL=1 bun run test:bun   # skip `bun install` in test/ (deps already installed)
+TEST_DENO_NO_LOCK=1 bun run test:deno  # run Deno without test/deno.lock (for Deno versions that can't read it)
 ```
+
+On CI, `TEST_BROWSER_CHANNEL` also reinstalls that branded browser at its current stable version.
+Old runtime versions can't read lockfiles written by the latest ones. CI installs the test dependencies with the latest Bun and then runs Bun 1.2/1.3 with
+`TEST_SKIP_INSTALL=1`, and runs Deno 2.0 with `TEST_DENO_NO_LOCK=1` (the `@std` packages are pinned exactly in `test/deno.json`).
 
 The runner (`test/run-tests.ts`) does the following:
 - installs the test dependencies (`bun install` in `test/`)

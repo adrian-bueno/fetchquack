@@ -69,6 +69,10 @@ Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (+ Windows/m
 WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 × supported Node.js versions, and TypeScript consumers. PRs run a reduced matrix.
 When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
 
+Lockfiles are written by the latest Bun/Deno, and older versions can't always read them. The Bun job installs `test/` deps with the latest Bun, then runs the
+matrix Bun with `TEST_SKIP_INSTALL=1`. The Deno 2.0 job uses `TEST_DENO_NO_LOCK=1`, so keep the `@std` imports in `test/deno.json` pinned to exact versions
+and update `test/deno.lock` to match. On CI, `TEST_BROWSER_CHANNEL` (chrome, msedge) reinstalls that branded browser instead of using the runner image's copy.
+
 ## Rules
 - Regression test first for every bug (see `fetchquack-fix-bug`).
 - No `.only`. Keep tests independent and runnable in any order.

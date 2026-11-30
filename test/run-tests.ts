@@ -49,7 +49,18 @@ interface RuntimeConfig {
   runWith?: (mockServerUrl: string) => Promise<boolean>;
 }
 
-const installBrowsers = ['bun', 'x', 'playwright', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browserList()];
+/**
+ * On CI, a branded channel (TEST_BROWSER_CHANNEL=chrome|msedge) is (re)installed at its current stable version,
+ * instead of relying on whatever version the runner image ships. `--force` is needed when it's already installed.
+ * Locally, the installed branded browser is used as-is (installing it needs root).
+ */
+const browserChannel = process.env.TEST_BROWSER_CHANNEL || '';
+const installBrowsers = [
+  'bun', 'x', 'playwright', 'install',
+  ...(process.env.CI ? ['--with-deps'] : []),
+  ...browserList(),
+  ...(process.env.CI && browserChannel ? ['--force', browserChannel] : []),
+];
 
 const RUNTIMES: Record<string, RuntimeConfig> = {
   node: {
@@ -64,7 +75,9 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     displayName: 'Deno',
     port: 3002,
     requires: 'deno',
-    command: ['deno', 'test', '--allow-net', '--allow-env', '--allow-read', '--no-check'],
+    // TEST_DENO_NO_LOCK=1 skips test/deno.lock for Deno versions that can't read its format (e.g. Deno 2.0).
+    // The @std versions are pinned exactly in test/deno.json, so the resolution stays the same.
+    command: ['deno', 'test', '--allow-net', '--allow-env', '--allow-read', '--no-check', ...(process.env.TEST_DENO_NO_LOCK ? ['--no-lock'] : [])],
   },
   bun: {
     name: 'bun',
@@ -193,10 +206,16 @@ function checkDist(): boolean {
  * package managers copy `file:` directories at install time, which silently tests stale code.
  */
 async function setup(): Promise<boolean> {
-  logStep('Installing test dependencies (bun install)...');
-  if (!(await run(['bun', 'install', ...(process.env.CI ? ['--frozen-lockfile'] : [])]))) {
-    logError('bun install failed');
-    return false;
+  // TEST_SKIP_INSTALL=1: dependencies were already installed (e.g. CI installs them with the latest Bun,
+  // then runs the suite on an older Bun that can't read the current bun.lock format).
+  if (process.env.TEST_SKIP_INSTALL) {
+    logStep('Skipping test dependency install (TEST_SKIP_INSTALL)');
+  } else {
+    logStep('Installing test dependencies (bun install)...');
+    if (!(await run(['bun', 'install', ...(process.env.CI ? ['--frozen-lockfile'] : [])]))) {
+      logError('bun install failed');
+      return false;
+    }
   }
   linkDist(path.join(TEST_DIR, 'node_modules', 'fetchquack'));
   logSuccess('Linked node_modules/fetchquack → dist/');

@@ -2,11 +2,11 @@
   "version": "5",
   "specifiers": {
     "jsr:@std/assert@^1.0.19": "1.0.19",
-    "jsr:@std/expect@^1.0.20": "1.0.20",
+    "jsr:@std/expect@1.0.20": "1.0.20",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/internal@^1.0.14": "1.0.14",
     "jsr:@std/path@^1.1.6": "1.1.6",
-    "jsr:@std/testing@^1.0.21": "1.0.21"
+    "jsr:@std/testing@1.0.21": "1.0.21"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -42,8 +42,8 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@std/expect@^1.0.20",
-      "jsr:@std/testing@^1.0.21"
+      "jsr:@std/expect@1.0.20",
+      "jsr:@std/testing@1.0.21"
     ],
     "packageJson": {
       "dependencies": [
