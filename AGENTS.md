@@ -67,6 +67,7 @@ bun install                 # install root dev dependencies
 bun run build               # build everything into dist/
 bun run test                # all runtimes (Node, Deno, Bun, browser) with isolated mock servers
 bun run test:node           # one target: test:node | test:bun | test:deno | test:browser | test:angular | test:types
+bun run test:matrix         # the CI version matrix (test/matrix.json) in Docker, one job at a time
 bun run mock-server         # mock server on :3000 (with static files for manual browser testing)
 bun run pack                # npm pack dist/
 ```

@@ -37,7 +37,8 @@
     "test:bun": "bun test/run-tests.ts bun",
     "test:browser": "bun test/run-tests.ts browser",
     "test:angular": "bun test/run-tests.ts angular",
-    "test:types": "bun test/run-tests.ts types"
+    "test:types": "bun test/run-tests.ts types",
+    "test:matrix": "bun test/docker/run-matrix.ts"
   },
   "type": "module",
   "peerDependencies": {

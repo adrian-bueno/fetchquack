@@ -108,7 +108,8 @@ adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular
 
 ## CI matrix
 
-`.github/workflows/ci.yml` builds once, uploads `dist/`, and runs these jobs in parallel. Pull requests run the reduced set in brackets.
+The versions live in `test/matrix.json`, the single source of truth for CI and for the local Docker runner below.
+`.github/workflows/ci.yml` builds once, uploads `dist/`, and runs these jobs in parallel. Pull requests run the reduced set in brackets (`pr` in `matrix.json`).
 
 | Job | Versions |
 |---|---|
@@ -118,6 +119,30 @@ adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
 | Angular | 17, 18, 19, 20, 21, 22 on Node.js 26, three browsers [Chromium] |
 | TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext |
+
+## Running the whole matrix locally (Docker)
+
+`bun run test:matrix` runs every CI job on Linux in Docker, each in a container built from the official image for that version
+(`node:NN`, `oven/bun:X.Y`, `denoland/deno:X.Y.Z`, and the Playwright image for browsers and Angular). Only Deno canary is CI-only.
+
+```bash
+bun run test:matrix                          # everything, one job at a time
+bun run test:matrix node bun:1.2 deno:2.0    # groups or single entries
+bun run test:matrix angular:17,22 browser:firefox types
+bun run test:matrix --pr                     # the reduced pull-request set
+bun run test:matrix --list                   # show the jobs and images
+bun run test:matrix --no-build               # reuse the current dist/
+bun run test:matrix --parallel 2             # containers at once (default: 1)
+bun run test:matrix --memory 8g --cpus 4     # limits per container (default: 6g, half the CPUs)
+```
+
+- `dist/` is built once on the host. The repo is mounted read-only and copied inside each container, so containers never write to your checkout.
+- Each container has its own network, so the mock-server ports don't collide.
+- Jobs run one at a time by default. An Angular job builds an app and runs three browsers, so running several at once can exhaust the host's memory;
+  the per-container memory cap makes Docker kill a runaway job (exit 137) instead.
+- Images are cached after the first build (`fetchquack-test:*`). The Bun package cache is kept in the `fetchquack-matrix-bun-cache` volume.
+- Logs: `test/.matrix-logs/<job>.log`. Image definition: `test/docker/Dockerfile`; runner: `test/docker/run-matrix.ts`.
+- `playwrightImage` in `matrix.json` must match the `playwright` version in `test/package.json` (the runner checks it).
 
 ## Mock server
 

@@ -252,7 +252,8 @@ async function stopMockServer(server: Subprocess | null) {
 async function runRuntime(config: RuntimeConfig): Promise<boolean> {
   logHeader(`Testing ${config.displayName}`);
 
-  if (config.prepare) {
+  // TEST_SKIP_BROWSER_INSTALL=1: the browsers are already installed (e.g. baked into the Docker image).
+  if (config.prepare && !process.env.TEST_SKIP_BROWSER_INSTALL) {
     logStep(`Preparing: ${config.prepare.join(' ')}`);
     if (!(await run(config.prepare))) {
       logError('Preparation failed');

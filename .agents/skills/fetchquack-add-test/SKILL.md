@@ -64,10 +64,15 @@ Write each test once. It runs on every runtime:
 `consumer.ts` uses the public API the way an application would. `bun run test:types` type-checks it against `dist/*.d.ts` with TypeScript 5.5 → 7.x
 (`TS_VERSIONS` to limit), in both bundler and NodeNext resolution, with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 
+## Local matrix (Docker)
+`bun run test:matrix [group|group:version,…]` runs the CI matrix on Linux in Docker, one job at a time (`--parallel N` to change it; keep it low,
+Angular jobs are heavy). Use it to reproduce a CI failure on a specific version, e.g. `bun run test:matrix bun:1.2` or `angular:17`.
+Don't run the whole matrix in parallel on a developer machine. See `README-tests.md`.
+
 ## CI matrix (`.github/workflows/ci.yml`)
 Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (Linux only), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
 WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 (each on Node.js 26), and TypeScript consumers. PRs run a reduced matrix.
-When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
+The versions live in `test/matrix.json` (shared by CI and `bun run test:matrix`). When you add a runtime/framework version, add it there and to `README-tests.md`.
 
 Lockfiles are written by the latest Bun/Deno, and older versions can't always read them. The Bun job installs `test/` deps with the latest Bun, then runs the
 matrix Bun with `TEST_SKIP_INSTALL=1`. The Deno 2.0 job uses `TEST_DENO_NO_LOCK=1`, so keep the `@std` imports in `test/deno.json` pinned to exact versions
