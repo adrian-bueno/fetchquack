@@ -359,6 +359,7 @@ function authInterceptor(options: {
   headerName?: string;       // Default: 'Authorization'
   tokenPrefix?: string;      // Default: 'Bearer '
   shouldSkipAuth?: (context: HttpInterceptorContext) => boolean;  // Default: () => false
+  allowedOrigins?: OriginMatcher[];  // (string | RegExp)[]. When set, only these origins (plus same-origin/relative URLs) get the token. Recommended
 }): HttpInterceptorFn;
 ```
 
@@ -410,6 +411,7 @@ function csrfInterceptor(options?: {
   cookieName?: string;         // Default: 'XSRF-TOKEN'
   headerName?: string;         // Default: 'X-XSRF-TOKEN'
   protectedMethods?: string[]; // Default: ['POST', 'PUT', 'PATCH', 'DELETE']
+  allowedOrigins?: OriginMatcher[]; // Default: []. Other origins that get the token (same-origin/relative URLs always do)
 }): HttpInterceptorFn;
 ```
 
@@ -468,7 +470,7 @@ function provideNgxHttpClient(
 ): EnvironmentProviders;
 ```
 
-`ProvideNgxHttpClientOptions` extends `HttpClientOptions`.
+`ProvideNgxHttpClientOptions` extends `HttpClientOptions` (`globalInterceptors`, `baseUrl`).
 
 **Usage in `app.config.ts`:**
 
