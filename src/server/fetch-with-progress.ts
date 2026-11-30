@@ -116,40 +116,37 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     };
   }
 
-  /** Creates a ReadableStream that wraps the request body and reports upload progress in chunks. */
-  private createProgressStream(encoded: Uint8Array, onUploadProgress: (progress: HttpProgressEvent) => void): ReadableStream {
+  /**
+   * Creates a ReadableStream that wraps the encoded request body and reports upload progress.
+   * Chunks are produced on demand (pull-based, highWaterMark 0), so progress follows what fetch
+   * actually reads and sends instead of jumping to 100% before the request starts.
+   */
+  private createProgressStream(encoded: Uint8Array, onUploadProgress: (progress: HttpProgressEvent) => void): ReadableStream<Uint8Array> {
     const total = encoded.length;
-    let loaded = 0;
+    const chunkSize = 64 * 1024; // 64KB chunks
+    let offset = 0;
 
-    return new ReadableStream({
-      start(controller) {
-        const chunkSize = 1024 * 64; // 64KB chunks
-        let offset = 0;
-
-        function push() {
-          if (offset >= encoded.length) {
+    return new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (offset >= total) {
             controller.close();
             return;
           }
 
-          const end = Math.min(offset + chunkSize, encoded.length);
-          const chunk = encoded.slice(offset, end);
-          controller.enqueue(chunk);
-
-          loaded += chunk.length;
-          onUploadProgress({
-            loaded,
-            total,
-            percentage: Math.round((loaded / total) * 100)
-          });
-
+          const end = Math.min(offset + chunkSize, total);
+          controller.enqueue(encoded.slice(offset, end));
           offset = end;
-          push();
-        }
 
-        push();
-      }
-    });
+          onUploadProgress({
+            loaded: offset,
+            total,
+            percentage: total > 0 ? Math.round((offset / total) * 100) : 100,
+          });
+        },
+      },
+      { highWaterMark: 0 }
+    );
   }
 
   /** Reads the response body via ReadableStream, reporting download progress, then parses the result. */
