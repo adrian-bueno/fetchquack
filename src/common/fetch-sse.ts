@@ -208,7 +208,7 @@ export function fetchSse<T = any>(
         currentReader = response.response.body.getReader();
 
         // Start parsing SSE events from the stream
-        readSseStream<T>(
+        void readSseStream<T>(
           currentReader,
           { parseJson, stripOptionalSpace, maxEventSize },
           (event) => {
@@ -263,40 +263,34 @@ export function fetchSse<T = any>(
  * @param onError - Called on stream read errors
  * @param onComplete - Called when stream ends
  */
-function readSseStream<T>(
+async function readSseStream<T>(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   config: { parseJson: boolean; stripOptionalSpace: boolean; maxEventSize?: number },
   onEvent: (event: SseEvent<T>) => void,
   onError: (error: Error) => void,
   onComplete: () => void
-): void {
+): Promise<void> {
   const parser = new SseParser<T>(config);
   parser.onEvent = onEvent;
 
-  /**
-   * Recursively reads chunks from the stream and feeds them to the parser.
-   * Each chunk may contain partial events, complete events, or multiple events.
-   */
-  function read() {
-    reader
-      .read()
-      .then(({ done, value }) => {
-        if (done) {
-          // Stream ended - flush any remaining buffered data
-          parser.finish();
-          onComplete();
-          return;
-        }
-        // Feed bytes to parser - it will emit events via onEvent callback
-        parser.feedBytes(value);
-        read();  // Continue reading
-      })
-      .catch((error) => {
-        // Stop downloading (e.g. after exceeding maxEventSize) and release the connection
-        reader.cancel().catch(() => {});
-        onError(error instanceof HttpError ? error : new HttpError(0, 'Stream read failed', error));
-      });
+  // Each chunk may contain partial events, complete events, or multiple events
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        // Stream ended - flush any remaining buffered data
+        parser.finish();
+        break;
+      }
+      // Feed bytes to parser - it will emit events via onEvent callback
+      parser.feedBytes(value);
+    }
+  } catch (error) {
+    // Stop downloading (e.g. after exceeding maxEventSize) and release the connection
+    reader.cancel().catch(() => {});
+    onError(error instanceof HttpError ? error : new HttpError(0, 'Stream read failed', error as Error));
+    return;
   }
 
-  read();
+  onComplete();
 }

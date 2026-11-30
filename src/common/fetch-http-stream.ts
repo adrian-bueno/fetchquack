@@ -77,8 +77,8 @@ export function fetchHttpStream(
       const reader = response.response.body.getReader();
       const decoder = request.decodeToString ? new TextDecoder() : null;
 
-      // Start recursive chunk reading
-      readStream(reader, decoder, request.onData as any, request.onError, request.onComplete);
+      // Read chunks until the stream ends
+      void readStream(reader, decoder, request.onData as any, request.onError, request.onComplete);
     })
     .catch((error) => {
       // AbortError is expected when user cancels - don't report as error
@@ -92,10 +92,7 @@ export function fetchHttpStream(
 
 
 /**
- * Recursively reads chunks from a ReadableStream.
- *
- * This function reads one chunk at a time and calls itself to continue reading.
- * Recursion is safe here because each iteration is async and doesn't grow the call stack.
+ * Reads a ReadableStream chunk by chunk until it ends, passing each chunk to `onData`.
  *
  * @param reader - The stream reader to read from
  * @param decoder - TextDecoder for string output, or null for binary
@@ -103,23 +100,17 @@ export function fetchHttpStream(
  * @param onError - Callback for errors
  * @param onComplete - Callback when stream ends
  */
-function readStream(
+async function readStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   decoder: TextDecoder | null,
   onData?: (chunk: Uint8Array | string) => void,
   onError?: (error: Error) => void,
   onComplete?: () => void
-): void {
-  reader
-    .read()
-    .then(({ done, value }) => {
-      if (done) {
-        // Flush the decoder: an incomplete trailing UTF-8 sequence becomes U+FFFD instead of being lost
-        const tail = decoder?.decode();
-        if (tail) invokeCallback(onData, onError, tail);
-        invokeCallback(onComplete, onError);
-        return;
-      }
+): Promise<void> {
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
       // User callbacks are isolated: their exceptions go to onError without stopping the stream
       if (decoder) {
@@ -127,11 +118,15 @@ function readStream(
       } else {
         invokeCallback(onData, onError, value);
       }
+    }
+  } catch (error) {
+    reader.cancel().catch(() => {}); // Prevent resource leaks
+    onError?.(new HttpError(0, 'Stream read failed', error as Error));
+    return;
+  }
 
-      readStream(reader, decoder, onData, onError, onComplete);
-    })
-    .catch((error) => {
-      reader.cancel().catch(() => {}); // Prevent resource leaks
-      onError?.(new HttpError(0, 'Stream read failed', error));
-    });
+  // Flush the decoder: an incomplete trailing UTF-8 sequence becomes U+FFFD instead of being lost
+  const tail = decoder?.decode();
+  if (tail) invokeCallback(onData, onError, tail);
+  invokeCallback(onComplete, onError);
 }
