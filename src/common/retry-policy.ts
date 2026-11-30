@@ -61,6 +61,8 @@ export class RetryPolicy {
   private readonly jitter: number;
 
   private retryCount: number = 0;
+  /** Interval the backoff starts from: initialInterval, or the server's `retry:` value once received */
+  private baseInterval: number;
   private currentInterval: number;
 
   constructor(config: RetryPolicyConfig = {}) {
@@ -69,7 +71,8 @@ export class RetryPolicy {
     this.maxInterval = config.maxInterval ?? RETRY_DEFAULTS.MAX_INTERVAL;
     this.backoffMultiplier = config.backoffMultiplier ?? RETRY_DEFAULTS.BACKOFF_MULTIPLIER;
     this.jitter = config.jitter ?? RETRY_DEFAULTS.JITTER;
-    this.currentInterval = this.initialInterval;
+    this.baseInterval = this.initialInterval;
+    this.currentInterval = this.baseInterval;
   }
 
   /**
@@ -104,11 +107,13 @@ export class RetryPolicy {
   }
 
   /**
-   * Resets policy to initial state (call on successful connection).
+   * Resets the retry count and backoff (call on successful connection).
+   * A server-provided interval (see {@link setCustomInterval}) is kept, as the SSE
+   * reconnection time persists for the lifetime of the connection.
    */
   reset(): void {
     this.retryCount = 0;
-    this.currentInterval = this.initialInterval;
+    this.currentInterval = this.baseInterval;
   }
 
   /**
@@ -120,11 +125,12 @@ export class RetryPolicy {
 
   /**
    * Sets custom interval (e.g., from SSE retry: field).
-   * Capped at maxInterval.
+   * Capped at maxInterval. It becomes the new base of the backoff and survives {@link reset}.
    * @param interval - Server-suggested interval in milliseconds
    */
   setCustomInterval(interval: number): void {
-    this.currentInterval = Math.min(interval, this.maxInterval);
+    this.baseInterval = Math.min(interval, this.maxInterval);
+    this.currentInterval = this.baseInterval;
   }
 
   /**

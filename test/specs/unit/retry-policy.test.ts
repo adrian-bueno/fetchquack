@@ -89,4 +89,15 @@ describe('RetryPolicy', () => {
     capped.setCustomInterval(5000);
     expect(capped.getNextInterval()).toBe(1000);
   });
+
+  it('keeps the server-provided interval after reset() (SSE reconnection time persists)', () => {
+    const policy = new RetryPolicy({ initialInterval: 100, maxInterval: 10_000, backoffMultiplier: 2, jitter: 0 });
+    policy.setCustomInterval(700);
+    expect(policy.getNextInterval()).toBe(700);
+    expect(policy.getNextInterval()).toBe(1400);
+
+    // A successful reconnection resets the backoff, but not the server's retry value
+    policy.reset();
+    expect(policy.getNextInterval()).toBe(700);
+  });
 });

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- SSE: the reconnection interval sent by the server (`retry:`) now persists after a successful reconnection. Previously it fell back to `initialInterval`.
 - `fetchStream()` releases the body of non-2xx responses (as `fetch()` and `sse()` already did), so connections and resources aren't leaked.
 - `fetchStream()` with `decodeToString: true` flushes its text decoder when the stream ends. An incomplete trailing UTF-8 sequence is now emitted as U+FFFD instead of being dropped.
 - `sse()` no longer connects when it receives an already-aborted `signal`, and it removes its abort listener once the connection is finished.
