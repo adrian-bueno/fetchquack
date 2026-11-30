@@ -7,6 +7,11 @@
     "@std/testing/bdd": "jsr:@std/testing@^1.0.21/bdd"
   },
   "test": {
-    "include": ["specs/"]
-  }
+    "include": [
+      "specs/"
+    ]
+  },
+  "unstable": [
+    "sloppy-imports"
+  ]
 }

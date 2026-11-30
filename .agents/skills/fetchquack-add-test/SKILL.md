@@ -36,6 +36,9 @@ Write each test once. It runs on every runtime:
 - `#test-api` is a package.json subpath import with `bun`/`deno`/`default` conditions (Deno maps it in `test/deno.json`).
   It exports `describe`, `it(name, fn, timeout?)`, `expect`, `beforeEach`, `afterEach`, `baseUrl` and `runtime`.
 - Use Jest-compatible matchers only, and web-standard globals only. Branch on `runtime` only when behavior legitimately differs.
+- **Unit tests** live in `test/specs/unit/` and import internals straight from `src/` (e.g. `../../../src/common/sse-parser`).
+  Use them for pure logic (`SseParser`, `RetryPolicy`, helpers). Make randomness deterministic by stubbing `Math.random`.
+  Use `fast-check` properties for parsers (e.g. "any chunking yields the same events").
 - Browser tests run **cross-origin**: the page is served by Vite, the mock server is on its port. Anything the browser must read needs CORS on the mock server.
 
 ## Mock server (`test/mock-server/server.ts`)

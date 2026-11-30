@@ -34,7 +34,8 @@ test/
 │   ├── http-client.test.ts
 │   ├── sse-retry-policy.test.ts
 │   ├── sse-reconnect.test.ts
-│   └── gen-ai-compatibility.test.ts
+│   ├── gen-ai-compatibility.test.ts
+│   └── unit/                 # pure-logic unit tests importing from src/ (SseParser, RetryPolicy, helpers; fast-check properties)
 ├── runtimes/                 # "#test-api" adapters: describe/it/expect/beforeEach/afterEach + baseUrl + runtime
 │   ├── vitest/test-api.ts    # Node.js and browsers
 │   ├── bun/test-api.ts
@@ -80,7 +81,8 @@ To run it by hand: `bun run mock-server` (port 3000, with the static test pages)
 
 ## Adding a test
 
-1. Add it to the right file in `test/specs/`. It runs on every runtime automatically.
+1. Add it to the right file in `test/specs/` (integration, against `dist/`) or `test/specs/unit/` (pure logic, imported from `src/`).
+   Either way it runs on every runtime automatically. Deno resolves the extensionless `src/` imports through `"unstable": ["sloppy-imports"]` in `test/deno.json`.
 2. If needed, add an endpoint to `test/mock-server/server.ts`.
 3. Run `bun run build && bun run test`.
 
