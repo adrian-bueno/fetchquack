@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, baseUrl } from '#test-api';
 import { HttpClient } from 'fetchquack';
+import { waitFor } from './support/wait-for';
 
 
 describe('HttpClient - SSE Retry Policy', () => {
@@ -37,8 +38,8 @@ describe('HttpClient - SSE Retry Policy', () => {
             }
         });
 
-        // Wait for reconnections: 100ms + 200ms + 400ms + jitter + processing = ~850ms
-        await new Promise(resolve => setTimeout(resolve, 900));
+        // Wait for the 3 reconnections (~100ms + 200ms + 400ms + jitter), however fast the runtime is
+        await waitFor(() => events.length >= 4);
 
         abortController.abort();
 
