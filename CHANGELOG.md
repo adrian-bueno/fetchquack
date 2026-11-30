@@ -7,64 +7,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0]
+
 ### Added
-- `loggingInterceptor`: `colors` (`true`, `false` or `'auto'`, the default), `colorPalette` and `maxBodyLogLength` (default 10000 characters) options,
-  plus the `DEFAULT_COLOR_PALETTE` and `DEFAULT_MAX_BODY_LOG_LENGTH` exports.
-- The IIFE build (`browser/index.iife.js`, for `<script>` tags and CDNs) defines a `fetchquack` global.
-- `FetchquackClient` and `FetchquackClientOptions`: aliases of `HttpClient` and `HttpClientOptions`, for code that also imports Angular's `HttpClient`.
-- `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
-  `HttpJsonParseError`. The default (`'error'`) is unchanged in 1.x and becomes `'undefined'` in 2.0.
-- `retryPolicy.jitterRatio` (0–1): proportional reconnect jitter. Each delay gets a random extra of up to `delay × jitterRatio`, so the spread grows
-  with the backoff (with `0.5`, a 3 s delay becomes 3–4.5 s and a 30 s delay 30–45 s). It takes precedence over `jitter`.
-- Low-level building blocks are exported: `fetchHttp`, `fetchHttpStream`, `fetchSse` (with `FetchHttpOptions`, `FetchHttpStreamOptions`, `FetchSseOptions`),
-  `SseParser` (`SseParserOptions`), `RetryPolicy`, `RETRY_DEFAULTS` and `DEFAULT_MAX_EVENT_SIZE`.
+- `HttpAbortError` (extends `HttpError`, `statusCode` 0): `fetch()` rejects with it when the request is cancelled through `signal`, on every code path.
+  Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
+- `HttpError` describes the failed request: `url` (after interceptors), `method`, `statusText`, response `headers`, and for `fetch()` status errors
+  the response body as `responseBody` (truncated to 500 characters). The underlying error is available as the standard `cause`.
+- `timeout` option (milliseconds) for every request kind. It rejects with the new `HttpTimeoutError` (extends `HttpError`, `statusCode` 0).
+  For `fetch()` it covers the whole call; for `fetchStream()` and `sse()` the wait for the response headers (each connection attempt for SSE).
+- `query` request option: query parameters appended to the URL (`null`/`undefined` skipped, arrays repeat the key). New `HttpQueryParams` type.
+- `baseUrl` client option (also in `provideNgxHttpClient()`): relative request URLs are resolved against it. Absolute URLs ignore it.
 - Native fetch options on every request kind: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy` and `integrity`
   (new `HttpFetchOptions` type). Interceptors see and can change them in `ctx.fetchOptions`. With progress callbacks in browsers (`XMLHttpRequest`),
   only `credentials: 'include'` applies.
-- `baseUrl` client option (also in `provideNgxHttpClient()`): relative request URLs are resolved against it. Absolute URLs ignore it.
-- `query` request option: query parameters appended to the URL (`null`/`undefined` skipped, arrays repeat the key). New `HttpQueryParams` type.
-- `timeout` option (milliseconds) for every request kind. It rejects with the new `HttpTimeoutError` (extends `HttpError`, `statusCode` 0).
-  For `fetch()` it covers the whole call; for `fetchStream()` and `sse()` the wait for the response headers (each connection attempt for SSE).
-- `HttpError` describes the failed request: `url` (after interceptors), `method`, `statusText`, response `headers`, and for `fetch()` status errors
-  the response body as `responseBody` (truncated to 500 characters). The underlying error is available as the standard `cause`.
-- `HttpAbortError` (extends `HttpError`, `statusCode` 0): `fetch()` rejects with it when the request is cancelled through `signal`, on every code path.
-  Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
+- Low-level building blocks are exported: `fetchHttp`, `fetchHttpStream`, `fetchSse` (with `FetchHttpOptions`, `FetchHttpStreamOptions`, `FetchSseOptions`),
+  `SseParser` (`SseParserOptions`), `RetryPolicy`, `RETRY_DEFAULTS` and `DEFAULT_MAX_EVENT_SIZE`.
+- `retryPolicy.jitterRatio` (0–1): proportional reconnect jitter. Each delay gets a random extra of up to `delay × jitterRatio`, so the spread grows
+  with the backoff (with `0.5`, a 3 s delay becomes 3–4.5 s and a 30 s delay 30–45 s). It takes precedence over `jitter`.
+- `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
+  `HttpJsonParseError`. The default (`'error'`) is unchanged in 1.x and becomes `'undefined'` in 2.0.
+- `FetchquackClient` and `FetchquackClientOptions`: aliases of `HttpClient` and `HttpClientOptions`, for code that also imports Angular's `HttpClient`.
+- The IIFE build (`browser/index.iife.js`, for `<script>` tags and CDNs) defines a `fetchquack` global.
+- `loggingInterceptor`: `colors` (`true`, `false` or `'auto'`, the default), `colorPalette` and `maxBodyLogLength` (default 10000 characters) options,
+  plus the `DEFAULT_COLOR_PALETTE` and `DEFAULT_MAX_BODY_LOG_LENGTH` exports.
 
 ### Changed
-- CI measures test coverage of the sources and requires at least 90% of the lines in `src/common` (`bun run test:coverage`).
-- CI lints the code with Biome and type-checks `src/`, `test/` and `ngx/` (`bun run lint`, `bun run typecheck`).
-- `package.json` declares `engines.node` `>=20` (npm only warns on older versions). Node.js 18 has reached end of life and was never tested;
-  the tested versions are 22, 24 and 26.
-- `package.json` `sideEffects` lists the core entry files, which register the platform's progress transport when they load, instead of `false`.
-  Bundlers keep tree-shaking everything else.
-- CI also checks the tarball npm publishes: `publint`, `arethetypeswrong`, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno (`bun run test:package`).
 - `loggingInterceptor` colors request IDs only in terminals by default (`colors: 'auto'`), so browser consoles and log files no longer get raw
   ANSI escape codes. Setting `colorizeRequestId: true` keeps the previous output. Request IDs are now 8 random characters (`crypto.randomUUID()` where available).
 - `loggingInterceptor` returns the response without waiting for the whole body: for `fetch()` requests the `[RES]` line is logged once the body
   has arrived. Logged bodies longer than `maxBodyLogLength` are truncated, after `redactBody`.
+- `package.json` declares `engines.node` `>=20` (npm only warns on older versions). Node.js 18 has reached end of life and was never tested;
+  the tested versions are 22, 24 and 26.
+- `package.json` `sideEffects` lists the core entry files, which register the platform's progress transport when they load, instead of `false`.
+  Bundlers keep tree-shaking everything else.
+- CI measures test coverage of the sources and requires at least 90% of the lines in `src/common` (`bun run test:coverage`).
+- CI lints the code with Biome and type-checks `src/`, `test/` and `ngx/` (`bun run lint`, `bun run typecheck`).
+- CI also checks the tarball npm publishes: `publint`, `arethetypeswrong`, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno (`bun run test:package`).
 
 ### Deprecated
-- `loggingInterceptor`'s `colorizeRequestId`: use `colors`. It's still honored when `colors` isn't set and will be removed in 2.0.
-- The `FetchStreamSSE` global of the IIFE build: use `fetchquack`. It still points to the same object and will be removed in 2.0.
+- `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
 - `retryPolicy.jitter` (fixed milliseconds) and `RETRY_DEFAULTS.JITTER`: use `jitterRatio`. They keep working in 1.x and will be removed in 2.0,
   where the default becomes `jitterRatio: 0.5`.
-- `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
+- The `FetchStreamSSE` global of the IIFE build: use `fetchquack`. It still points to the same object and will be removed in 2.0.
+- `loggingInterceptor`'s `colorizeRequestId`: use `colors`. It's still honored when `colors` isn't set and will be removed in 2.0.
 
 ### Fixed
-- TypeScript projects using `moduleResolution: "node"` (`node10`) can resolve `fetchquack` and its subpaths: the package now has `types`, `main`
-  and `typesVersions` fallbacks next to `exports`. Previously every import failed with TS2307.
-- Types: `sse<T>()` types the events passed to `onEvent` as `SseEvent<T>`, as documented. `HttpSseRequest` (and `NgxHttpSseRequest`) take the type parameter;
-  it defaults to `any`, so existing code compiles unchanged. Previously `onEvent` always received `SseEvent<any>`.
-- `sse()` closes without reconnecting when the server replies `204 No Content`, as documented. Previously it reported `No response body` and reconnected.
+- The library no longer calls `console.warn` when a progress request's `Content-Type` doesn't match `parseJson`/`decodeToString`.
+- Header names are matched ignoring case, so headers are no longer sent twice: the automatic `Content-Type` and SSE `Accept` respect a user header in any casing
+  (e.g. `CONTENT-TYPE`), `authInterceptor` and `headerInterceptor` replace a header written in another casing, and `csrfInterceptor` keeps it.
+- Number and boolean bodies are sent as JSON with `Content-Type: application/json`, including `0` and `false`. Previously falsy values were passed
+  to `fetch` unserialized and without `Content-Type` (and sent empty with progress callbacks on Node.js, Bun and Deno).
+- `fetch()` with progress callbacks parses the response once. Previously JSON was parsed, serialized again and parsed a second time.
 - `fetch()` with `onUploadProgress`/`onDownloadProgress` passes error responses (`4xx`/`5xx`) through the interceptors, like requests without progress callbacks.
   Previously the request failed inside the transport, so interceptors never saw the response (e.g. "refresh the token on 401 and retry" didn't work).
   On Node.js, Bun and Deno a response without a body is now parsed like on the other paths (with `parseJson` it rejects with `HttpJsonParseError` instead of resolving `null`).
-- `fetch()` with progress callbacks parses the response once. Previously JSON was parsed, serialized again and parsed a second time.
-- Number and boolean bodies are sent as JSON with `Content-Type: application/json`, including `0` and `false`. Previously falsy values were passed
-  to `fetch` unserialized and without `Content-Type` (and sent empty with progress callbacks on Node.js, Bun and Deno).
-- Header names are matched ignoring case, so headers are no longer sent twice: the automatic `Content-Type` and SSE `Accept` respect a user header in any casing
-  (e.g. `CONTENT-TYPE`), `authInterceptor` and `headerInterceptor` replace a header written in another casing, and `csrfInterceptor` keeps it.
-- The library no longer calls `console.warn` when a progress request's `Content-Type` doesn't match `parseJson`/`decodeToString`.
+- `sse()` closes without reconnecting when the server replies `204 No Content`, as documented. Previously it reported `No response body` and reconnected.
+- Types: `sse<T>()` types the events passed to `onEvent` as `SseEvent<T>`, as documented. `HttpSseRequest` (and `NgxHttpSseRequest`) take the type parameter;
+  it defaults to `any`, so existing code compiles unchanged. Previously `onEvent` always received `SseEvent<any>`.
+- TypeScript projects using `moduleResolution: "node"` (`node10`) can resolve `fetchquack` and its subpaths: the package now has `types`, `main`
+  and `typesVersions` fallbacks next to `exports`. Previously every import failed with TS2307.
 
 ## [1.0.2]
 
@@ -161,7 +163,8 @@ First stable release.
 - Angular wrapper `fetchquack/ngx`: `NgxHttpClient` (Promise or Observable results, Observable streams and SSE)
   and `provideNgxHttpClient()` with interceptors running in the Angular injection context.
 
-[Unreleased]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/adrian-bueno/fetchquack/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/adrian-bueno/fetchquack/releases/tag/v1.0.0
