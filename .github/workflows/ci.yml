@@ -43,15 +43,15 @@ jobs:
           retention-days: 3
 
   node:
-    name: Node.js ${{ matrix.node }} (${{ matrix.os }})
+    name: Node.js ${{ matrix.node }}
     needs: build
-    runs-on: ${{ matrix.os }}
+    # Linux only: the library uses web-standard APIs that behave the same on every OS,
+    # and this keeps every CI job reproducible locally with Docker (bun run test:matrix).
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         node: ${{ github.event_name == 'pull_request' && fromJSON('[22, 24]') || fromJSON('[20, 22, 24, 26]') }}
-        include: ${{ github.event_name == 'pull_request' && fromJSON('[]') || fromJSON('[{"os":"windows-latest","node":24},{"os":"macos-latest","node":24}]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

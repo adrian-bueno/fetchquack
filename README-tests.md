@@ -112,7 +112,7 @@ adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular
 
 | Job | Versions |
 |---|---|
-| Node.js | 20, 22, 24, 26 on Ubuntu, plus 24 on Windows and macOS [22, 24] |
+| Node.js | 20, 22, 24, 26 on Ubuntu [22, 24] |
 | Bun | 1.2, 1.3, latest [latest] |
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |

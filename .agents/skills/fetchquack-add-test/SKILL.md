@@ -65,7 +65,7 @@ Write each test once. It runs on every runtime:
 (`TS_VERSIONS` to limit), in both bundler and NodeNext resolution, with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 
 ## CI matrix (`.github/workflows/ci.yml`)
-Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (+ Windows/macOS), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
+Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (Linux only), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
 WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 × supported Node.js versions, and TypeScript consumers. PRs run a reduced matrix.
 When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
 
