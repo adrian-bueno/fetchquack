@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `llms.txt` for LLM-friendly documentation discovery.
 
+### Security
+- Releases are published only after the full CI matrix passes, from the exact build that was tested, after checking that the tag matches the package version.
+- GitHub Actions are pinned by commit SHA and run with least-privilege permissions. Lockfiles are frozen in CI. Dependabot, CodeQL and dependency review are enabled.
+
 ### Changed
 - Brand name written in lowercase ("fetchquack") throughout the docs.
 - CI no longer runs on pushes to `develop`; it runs on `main` and pull requests to `main`.

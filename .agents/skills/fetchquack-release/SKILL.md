@@ -39,5 +39,15 @@ The guide also lists the deprecations that are already available in the previous
 Update `docs/public/llms.txt` as well.
 
 ## Publishing (maintainer)
-Pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml` (build + `npm publish --provenance` from `dist/`) and `release.yml` (GitHub release).
+Pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml`, which runs these steps in order:
+1. The full CI matrix (it reuses `ci.yml` via `workflow_call`).
+2. A check that the tag matches `dist/package.json`'s version.
+3. `npm publish --provenance` of the **exact `dist/` artifact CI tested**.
+4. The GitHub release, with generated notes.
+
 The root package is private. Only `dist/` is published.
+
+Workflow hygiene:
+- Third-party actions are pinned by commit SHA, with the version in a comment. Dependabot proposes the updates.
+- Every workflow declares least-privilege `permissions`.
+- CI installs use frozen lockfiles.

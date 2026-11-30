@@ -1,0 +1,45 @@
+# Dependency updates. Angular test apps pin one major each on purpose, so only
+# minor/patch updates are proposed for them; new majors are added as new apps.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: bun
+    directories:
+      - /
+      - /test
+    schedule:
+      interval: weekly
+    groups:
+      dev-dependencies:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: bun
+    directories:
+      - /test/angular/v19
+      - /test/angular/v20
+      - /test/angular/v21
+      - /test/angular/v22
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+    groups:
+      angular:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: monthly
+    groups:
+      docs:
+        patterns: ['*']

@@ -194,7 +194,7 @@ function checkDist(): boolean {
  */
 async function setup(): Promise<boolean> {
   logStep('Installing test dependencies (bun install)...');
-  if (!(await run(['bun', 'install']))) {
+  if (!(await run(['bun', 'install', ...(process.env.CI ? ['--frozen-lockfile'] : [])]))) {
     logError('bun install failed');
     return false;
   }
