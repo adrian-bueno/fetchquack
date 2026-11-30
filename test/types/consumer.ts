@@ -16,6 +16,7 @@ import {
   type SseEvent,
   type RetryPolicyConfig,
   type HttpQueryParams,
+  type HttpFetchOptions,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
@@ -47,6 +48,8 @@ interface User {
 }
 
 async function requests() {
+  const options: HttpFetchOptions = { credentials: 'include', redirect: 'error', priority: 'high' };
+  void (await client.fetch({ method: 'GET', url: '/me', ...options }));
   const query: HttpQueryParams = { page: 2, tags: ['a', 'b'], draft: undefined };
   const user: User = await client.fetch<User>({ method: 'GET', url: '/user', timeout: 5000, query });
   const text: string = await client.fetch({ method: 'GET', url: '/page', parseJson: false });

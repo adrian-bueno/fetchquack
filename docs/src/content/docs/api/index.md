@@ -148,6 +148,26 @@ interface HttpSseRequest {
 }
 ```
 
+### HttpFetchOptions
+
+Native `fetch` options, accepted by every request type (`HttpRequest`, `HttpStreamRequest`, `HttpSseRequest`) and passed through unchanged.
+
+```typescript
+interface HttpFetchOptions {
+  credentials?: RequestCredentials;   // 'omit' | 'same-origin' | 'include'
+  mode?: RequestMode;                 // 'cors' | 'no-cors' | 'same-origin' | ...
+  cache?: RequestCache;               // 'no-store' | 'reload' | 'no-cache' | ...
+  redirect?: RequestRedirect;         // 'follow' | 'error' | 'manual'
+  keepalive?: boolean;
+  priority?: 'high' | 'low' | 'auto';
+  referrer?: string;
+  referrerPolicy?: ReferrerPolicy;
+  integrity?: string;
+}
+```
+
+In browsers, requests with progress callbacks use `XMLHttpRequest`, which only supports `credentials: 'include'` (`withCredentials`).
+
 ### HttpQueryParams
 
 Query parameters for the `query` request option. `null`/`undefined` values are skipped, arrays repeat the key.
@@ -246,6 +266,7 @@ interface HttpInterceptorContext {
   url: string;                             // Request URL
   body?: string | object | null;           // Request body
   headers: Record<string, string>;         // HTTP headers (mutable)
+  fetchOptions?: HttpFetchOptions;         // Native fetch options set on the request (mutable)
   metadata?: Record<string, any>;          // Custom data between interceptors
 }
 ```

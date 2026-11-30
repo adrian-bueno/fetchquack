@@ -53,6 +53,25 @@ const results = await client.fetch({
 Query parameters are appended to any query string already in `url`. Interceptors receive the resolved URL.
 Both options work for `fetch()`, `fetchStream()` and `sse()`.
 
+### Fetch Options
+
+Native `fetch` options are passed through: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy` and `integrity`.
+They work with `fetch()`, `fetchStream()` and `sse()`:
+
+```typescript
+// Send cookies to another origin (the server must allow credentials in CORS)
+await client.fetch({ method: 'GET', url: 'https://api.example.com/me', credentials: 'include' });
+
+// Fail instead of following redirects
+await client.fetch({ method: 'GET', url: '/api/data', redirect: 'error' });
+
+// Let an analytics request finish after the page closes
+client.fetch({ method: 'POST', url: '/analytics', body: event, keepalive: true });
+```
+
+Interceptors see the options in `ctx.fetchOptions` and can change them. In browsers, requests with progress callbacks use `XMLHttpRequest`,
+which only supports `credentials: 'include'`; the other options are ignored there.
+
 ### Request Body
 
 #### JSON Body (Automatic)

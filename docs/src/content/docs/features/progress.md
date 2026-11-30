@@ -207,6 +207,7 @@ Progress tracking uses platform-optimized implementations:
 On the server (Node.js/Bun/Deno), the body is encoded first (so `total` is the real byte size, including multipart `FormData`) and then sent in 64KB chunks through a `ReadableStream`. Progress is reported as `fetch` actually reads each chunk, so it reaches 100% only once the whole body has been handed to the network. If the runtime rejects streamed request bodies before sending anything, the request is sent once with a buffered body and a fallback emits 0% and 100% events. Requests that fail after sending started are never re-sent.
 
 In browsers, a `ReadableStream` body is read into a `Blob` first, because `XMLHttpRequest` can't send streams.
+Of the native fetch options, `XMLHttpRequest` only supports `credentials: 'include'` (as `withCredentials`); the others are ignored on this path.
 
 ## Interceptors and Errors
 

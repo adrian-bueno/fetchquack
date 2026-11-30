@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Native fetch options on every request kind: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy` and `integrity`
+  (new `HttpFetchOptions` type). Interceptors see and can change them in `ctx.fetchOptions`. With progress callbacks in browsers (`XMLHttpRequest`),
+  only `credentials: 'include'` applies.
 - `baseUrl` client option (also in `provideNgxHttpClient()`): relative request URLs are resolved against it. Absolute URLs ignore it.
 - `query` request option: query parameters appended to the URL (`null`/`undefined` skipped, arrays repeat the key). New `HttpQueryParams` type.
 - `timeout` option (milliseconds) for every request kind. It rejects with the new `HttpTimeoutError` (extends `HttpError`, `statusCode` 0).

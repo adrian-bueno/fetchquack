@@ -48,7 +48,8 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       }
     }
 
-    const fetchOptions: RequestInit & { duplex?: string } = {
+    const fetchOptions: RequestInit & { duplex?: string; priority?: string } = {
+      ...context.fetchOptions,
       method: context.method,
       headers,
       body: requestBody,

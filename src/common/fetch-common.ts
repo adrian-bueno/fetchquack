@@ -8,6 +8,7 @@ import {
   HttpError,
   HttpAbortError,
   HttpTimeoutError,
+  HttpFetchOptions,
 } from "./types";
 import { hasHeader } from "./headers";
 import { buildUrl } from "./url";
@@ -146,7 +147,8 @@ export function executeFetch(
         ? signalOrController.signal
         : signalOrController;
 
-    const init: RequestInit & { duplex?: 'half' } = {
+    const init: RequestInit & { duplex?: 'half'; priority?: string } = {
+        ...context.fetchOptions,
         method: context.method,
         headers: context.headers,
         body: requestBody,
@@ -241,13 +243,44 @@ export function createRequestContext(
 ): HttpInterceptorContext {
     const body = request.body ?? null;
     ensureContentType(headers, body);
-    return {
+    const context: HttpInterceptorContext = {
         method: request.method.toUpperCase(),
         url: buildUrl(baseUrl, request.url, request.query),
         body,
         headers,
         metadata,
     };
+    const fetchOptions = pickFetchOptions(request);
+    if (fetchOptions) context.fetchOptions = fetchOptions;
+    return context;
+}
+
+/** Names of the {@link HttpFetchOptions} fields. @internal */
+const FETCH_OPTION_NAMES = [
+    'credentials',
+    'mode',
+    'cache',
+    'redirect',
+    'keepalive',
+    'priority',
+    'referrer',
+    'referrerPolicy',
+    'integrity',
+] as const satisfies ReadonlyArray<keyof HttpFetchOptions>;
+
+/**
+ * Copies the native fetch options set on a request, or returns `undefined` when there are none.
+ * @internal
+ */
+export function pickFetchOptions(request: HttpFetchOptions): HttpFetchOptions | undefined {
+    let options: HttpFetchOptions | undefined;
+    for (const name of FETCH_OPTION_NAMES) {
+        if (request[name] !== undefined) {
+            options ??= {};
+            (options as Record<string, unknown>)[name] = request[name];
+        }
+    }
+    return options;
 }
 
 /**

@@ -336,6 +336,7 @@ interface HttpInterceptorContext {
   url: string;                             // Request URL
   body?: string | object | null;           // Request body
   headers: Record<string, string>;         // HTTP headers (mutable)
+  fetchOptions?: HttpFetchOptions;         // Native fetch options set on the request (credentials, redirect, ...), mutable
   metadata?: Record<string, any>;          // Custom metadata for passing data between interceptors
 }
 ```

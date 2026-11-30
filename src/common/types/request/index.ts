@@ -6,3 +6,4 @@ export * from "./http-progress-event";
 export * from "./retry-policy-config";
 export * from "./sse-event";
 export * from "./http-query-params";
+export * from "./http-fetch-options";

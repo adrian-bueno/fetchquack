@@ -1,3 +1,5 @@
+import type { HttpFetchOptions } from "../request/http-fetch-options";
+
 /**
  * Request context passed through the interceptor chain.
  *
@@ -32,6 +34,12 @@ export interface HttpInterceptorContext {
 
   /** HTTP headers as key-value pairs */
   headers: Record<string, string>;
+
+  /**
+   * Native fetch options of the request (`credentials`, `mode`, `cache`, `redirect`, `keepalive`...).
+   * Only the options set on the request are present. Interceptors can change them.
+   */
+  fetchOptions?: HttpFetchOptions;
 
   /**
    * Custom metadata for passing data between interceptors.

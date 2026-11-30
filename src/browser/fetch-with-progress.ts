@@ -34,6 +34,8 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
       xhr.addEventListener('loadend', () => signal?.removeEventListener('abort', onAbort));
 
       xhr.open(context.method, context.url, true);
+      // XMLHttpRequest only supports the `credentials` fetch option
+      if (context.fetchOptions?.credentials === 'include') xhr.withCredentials = true;
 
       Object.entries(context.headers).forEach(([key, value]) => {
         xhr.setRequestHeader(key, value);

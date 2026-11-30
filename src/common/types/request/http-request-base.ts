@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from "../interceptor";
 import { HttpQueryParams } from "./http-query-params";
+import { HttpFetchOptions } from "./http-fetch-options";
 
 /**
  * Base configuration shared by all HTTP request types.
@@ -21,7 +22,7 @@ import { HttpQueryParams } from "./http-query-params";
  * };
  * ```
  */
-export interface HttpRequestBase {
+export interface HttpRequestBase extends HttpFetchOptions {
   /** HTTP method: 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', etc. */
   method: string;
 
