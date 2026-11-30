@@ -4,7 +4,7 @@
  * `#test-api` resolves to the runtime adapter in test/runtimes/; `baseUrl` points at the mock server started by test/run-tests.ts.
  */
 import { describe, it, expect, baseUrl } from '#test-api';
-import { HttpClient } from 'fetchquack';
+import { HttpClient, HttpError } from 'fetchquack';
 
 
 describe('HttpClient - Basic Requests', () => {
@@ -762,5 +762,34 @@ describe('HttpClient - Streaming text decoding', () => {
   it('flushes an incomplete trailing UTF-8 sequence as U+FFFD instead of dropping it', async () => {
     // "abc" followed by the first two bytes of "€" at the very end of the stream
     expect(await streamText('97,98,99|226,130')).toBe('abc�');
+  });
+});
+
+describe('HttpClient - Streaming errors', () => {
+  it('reports HTTP errors and releases the error response body', async () => {
+    const client = new HttpClient();
+    let captured: Response | undefined;
+
+    const error = await new Promise<any>((resolve) => {
+      client.fetchStream({
+        method: 'GET',
+        url: `${baseUrl}/status?code=404`,
+        interceptors: [
+          async (ctx, next) => {
+            const response = await next(ctx);
+            captured = response.response;
+            return response;
+          },
+        ],
+        onError: resolve,
+        onComplete: () => resolve(null),
+      });
+    });
+
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error.statusCode).toBe(404);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The body must have been consumed or cancelled so the connection/resources are released
+    expect(captured?.bodyUsed).toBe(true);
   });
 });

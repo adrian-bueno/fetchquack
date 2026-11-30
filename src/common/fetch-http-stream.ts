@@ -78,6 +78,8 @@ export function fetchHttpStream(
   executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, signal))
     .then((response) => {
       if (!response.ok) {
+        // Release the error response body (keep-alive connections, Deno resource tracking)
+        response.response.body?.cancel().catch(() => {});
         request.onError?.(new HttpError(response.status, `HTTP error! status: ${response.status}`));
         return;
       }
