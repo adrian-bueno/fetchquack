@@ -53,3 +53,8 @@ Cover at least these, on every supported major:
 - `provideNgxHttpClient`
 
 When a new Angular major is released, add an app for it and add it to the CI matrix.
+
+## Docs
+Any change to the `fetchquack/ngx` public interface (`NgxHttpClient` methods, `Ngx*` request types, `provideNgxHttpClient` options) or to how its Observables
+emit, error or complete updates `docs/src/content/docs/integrations/angular.md` and `api/index.md` in the same commit. A change to the supported Angular range
+also updates `getting-started/installation.mdx`, `README.md` and `docs/public/llms.txt`. See "Documentation" in `AGENTS.md`.

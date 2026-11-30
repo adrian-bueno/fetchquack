@@ -20,13 +20,16 @@ description: Versioning and release process for fetchquack — SemVer rules, sta
 ## Commits
 - One logical change per commit (fix + its regression test, one feature, one refactor, one CI change). Use Conventional Commits.
 - Each user-visible commit adds a line under `## [Unreleased]` in `CHANGELOG.md`, in the right subsection: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`.
+- Each commit that changes the public interface or documented behavior updates the docs in the same commit (see "Documentation" in `AGENTS.md`).
 
 ## Finishing a release branch
-1. Run `bun run build && bun run test` (all runtimes, and the Angular apps once they exist). Everything must be green.
-2. Commit `chore(release): x.y.z`:
+1. Check the docs: for every `[Unreleased]` entry in `CHANGELOG.md`, confirm the affected docs pages, `api/index.md` and `docs/public/llms.txt` describe the new behavior.
+   Fix any gap in a `docs:` commit before the release commit.
+2. Run `bun run build && bun run test` (all runtimes, and the Angular apps once they exist). Everything must be green.
+3. Commit `chore(release): x.y.z`:
    - Bump `version` in the root `package.json`. `dist/package.json` is generated from it.
    - In `CHANGELOG.md`, rename `[Unreleased]` → `[x.y.z]` (never add a release date), add a fresh empty `[Unreleased]`, and update the compare links at the bottom.
-3. Stop and report to the maintainer: the branch name, the list of commits, the test results, and anything that's skipped or pending.
+4. Stop and report to the maintainer: the branch name, the list of commits, the test results, and anything that's skipped or pending.
 
 ## Majors: migration guide
 Every breaking-change commit on a major release branch must, in the same commit, add or update its entry in the v(N-1)→vN migration guide. The guide lives in

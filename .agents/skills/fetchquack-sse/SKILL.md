@@ -57,3 +57,7 @@ Mock endpoints:
 - Last-Event-ID: `/sse-last-event-id?key=&ids=5,,7` (echoes the received `Last-Event-ID`, sets ids per connection)
 - Size limits: `/sse-huge-line?size=` (a data line without a line break)
 Use small `retry`/`initialInterval` values and `jitter: 0` in tests for deterministic timing.
+
+## Docs
+Any change to `HttpSseRequest` fields, `RetryPolicyConfig` defaults, when `onEvent`/`onError`/`onComplete` fire, or reconnection behavior updates
+`docs/src/content/docs/features/sse.md`, `features/retry.md`, `api/index.md` and `docs/public/llms.txt` in the same commit. See "Documentation" in `AGENTS.md`.

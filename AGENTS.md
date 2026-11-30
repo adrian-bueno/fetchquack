@@ -126,7 +126,37 @@ Required tools: Bun, Node.js (Vitest), Deno 2.x. `test/run-tests.ts` installs `t
 - Library code must not log to the console. The logging interceptor is the only exception.
 - Public APIs get JSDoc with `@example`. Internal helpers are marked `@internal`.
 - Keep the `fetch`, `fetchStream` and `sse` code paths consistent: header handling, body serialization, error types and abort semantics must match.
-- When you change behavior, update the docs site (`docs/src/content/docs/…`) and `docs/public/llms.txt`.
+- When you change behavior, update the docs in the same commit. See "Documentation" below.
+
+## Documentation
+
+The docs must always match the code on the branch. **Any change to the public interface or to documented behavior updates the docs in the same commit as the code.**
+A commit that changes the public interface without updating its docs is incomplete. Don't leave docs for a later commit.
+
+The public interface includes:
+- everything exported from `fetchquack`, `fetchquack/interceptors/*` and `fetchquack/ngx`: classes, functions, types, and request/option fields
+- default values, thrown error types and messages users match on, callback timing (when `onComplete`/`onError` fire), and abort semantics
+- `exports` paths, the IIFE global name, and the supported runtime, browser and Angular versions
+
+What to update:
+
+| Change | Update |
+|---|---|
+| Any public type, option, default or export | JSDoc (with `@example`) on the source, `docs/src/content/docs/api/index.md`, and the feature page below |
+| `fetch()` / requests, bodies, headers, errors | `core/http-client.md`, `core/requests-responses.md` |
+| `fetchStream()` | `features/streaming.md` |
+| `sse()`, SSE parsing or reconnection | `features/sse.md`, `features/retry.md` |
+| Progress callbacks or strategies | `features/progress.md` |
+| Interceptors (built-in or the chain) | `core/interceptors.md` |
+| `fetchquack/ngx` | `integrations/angular.md` |
+| Supported versions, install, entry points | `getting-started/installation.mdx`, `getting-started/introduction.md`, `README.md` |
+| Anything in the "Key things to know" list or a new page | `docs/public/llms.txt` |
+
+All paths are under `docs/src/content/docs/` unless they're shown in full. Also:
+- Check code examples in `README.md`, `docs/src/content/docs/index.mdx` and `getting-started/quick-start.md` still compile against the new API.
+- Deprecations get `@deprecated` JSDoc plus a note on the docs page that shows the replacement.
+- Breaking changes also need their migration guide entry (see "Compatibility rules").
+- Internal refactors with no visible effect don't need docs changes. If unsure, grep `docs/` and `README.md` for the names you touched.
 
 ## Skills
 

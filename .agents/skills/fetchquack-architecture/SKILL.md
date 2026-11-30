@@ -46,5 +46,5 @@ description: Internal architecture of the fetchquack HTTP client — module resp
 
 ## Extension points
 - New request option: add it to the type in `types/request/`, then handle it in **all** relevant request functions *and* both progress strategies.
-- New interceptor: add `src/interceptors/<name>-interceptor.ts` and add the name to `INTERCEPTORS` in `scripts/build.mts`. Document it in `docs/` and `llms.txt`.
+- New interceptor: add `src/interceptors/<name>-interceptor.ts` and add the name to `INTERCEPTORS` in `scripts/build.mts`. In the same commit, document it in `core/interceptors.md`, `api/index.md` and `llms.txt` (see "Documentation" in `AGENTS.md`).
 - New platform behavior: change the strategy interface and both implementations.
