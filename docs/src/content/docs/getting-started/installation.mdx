@@ -32,6 +32,20 @@ fetchquack is available on npm and can be installed using your preferred package
   </TabItem>
 </Tabs>
 
+## Script Tag (CDN)
+
+Without a bundler, load the browser build from a CDN. It defines a `fetchquack` global:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/fetchquack@1/browser/index.iife.js"></script>
+<script>
+  const client = new fetchquack.HttpClient();
+  client.fetch({ method: 'GET', url: '/api/data' }).then(console.log);
+</script>
+```
+
+Interceptors aren't part of this file. The global was named `FetchStreamSSE` in 1.0, and that name still works but is deprecated (removed in 2.0).
+
 ## Requirements
 
 Every release is tested on the versions below. Older versions with native `fetch` may work, but they aren't tested.

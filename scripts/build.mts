@@ -144,7 +144,9 @@ async function main() {
     outfile: 'dist/browser/index.iife.js',
     minify: true,
     sourcemap: 'external',
-    globalName: 'FetchStreamSSE',
+    globalName: 'fetchquack',
+    // Deprecated global name from 1.0, removed in 2.0
+    footer: { js: 'var FetchStreamSSE=fetchquack;' },
   });
 
   // Build Angular package with its own toolchain (ngx/package.json: Angular 18 + ng-packagr 18, partial compilation)

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The IIFE build (`browser/index.iife.js`, for `<script>` tags and CDNs) defines a `fetchquack` global.
 - `FetchquackClient` and `FetchquackClientOptions`: aliases of `HttpClient` and `HttpClientOptions`, for code that also imports Angular's `HttpClient`.
 - `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
   `HttpJsonParseError`. The default (`'error'`) is unchanged in 1.x and becomes `'undefined'` in 2.0.
@@ -28,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
 ### Deprecated
+- The `FetchStreamSSE` global of the IIFE build: use `fetchquack`. It still points to the same object and will be removed in 2.0.
 - `retryPolicy.jitter` (fixed milliseconds) and `RETRY_DEFAULTS.JITTER`: use `jitterRatio`. They keep working in 1.x and will be removed in 2.0,
   where the default becomes `jitterRatio: 0.5`.
 - `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
