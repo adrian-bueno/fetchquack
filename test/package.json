@@ -13,7 +13,7 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@types/bun": "1.4.5",
-    "@vitest/browser-playwright": "4.1.12",
+    "@vitest/browser-playwright": "5.1.2",
     "fast-check": "4.11.0",
     "playwright": "1.65.1",
     "vitest": "4.1.12"
