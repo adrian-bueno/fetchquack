@@ -1,0 +1,140 @@
+# AGENTS.md — fetchquack
+
+Canonical guide for AI coding agents (and humans) working on this repository.
+`CLAUDE.md` and `.claude/skills` only point here and to `.agents/skills/`. **Edit these files, not the Claude-specific ones.**
+
+## What this is
+
+**fetchquack** is a small universal HTTP client built on the Fetch API. It is published to npm as `fetchquack`.
+
+- `HttpClient.fetch()`: Promise-based requests (JSON / text / `Uint8Array`), with optional upload/download progress.
+- `HttpClient.fetchStream()`: callback-based streaming of the response body (text or binary chunks).
+- `HttpClient.sse()`: Server-Sent Events over any HTTP method, with request bodies, auto-reconnect (exponential backoff + jitter), `retry:` and `Last-Event-ID`.
+- Interceptors (middleware chain) plus built-ins: `auth`, `csrf`, `header`, `logging`.
+- Runs in browsers, Node.js, Bun and Deno. Includes an Angular wrapper `fetchquack/ngx` (`NgxHttpClient`, `provideNgxHttpClient`).
+- No runtime dependencies. Angular and RxJS are optional peers used only by `fetchquack/ngx`.
+
+Docs site: `docs/` (Astro Starlight), published to https://adrian-bueno.github.io/fetchquack. LLM summary: `docs/public/llms.txt`.
+
+## Repository layout
+
+```
+src/
+  common/                    # runtime-agnostic core (everything public is exported from common/index.ts)
+    http-client.ts           # HttpClient: thin facade over fetchHttp / fetchHttpStream / fetchSse
+    fetch-http.ts            # fetch(): normal path (native fetch) or progress path
+    fetch-http-stream.ts     # fetchStream(): reads response.body chunk by chunk
+    fetch-sse.ts             # sse(): connection state machine, reconnect, Last-Event-ID
+    sse-parser.ts            # SseParser: W3C SSE line/field parser (incremental)
+    retry-policy.ts          # RetryPolicy + RETRY_DEFAULTS (backoff + jitter)
+    fetch-common.ts          # executeFetch, executeInterceptorChain, ensureContentType, safeJsonParse
+    fetch-with-progress.ts   # progress path: interceptor chain + platform strategy
+    fetch-with-progress-registry.ts  # registerStrategy()/getStrategy() singleton
+    types/                   # public types: request/, interceptor/, error/ (HttpError, HttpJsonParseError)
+  browser/index.ts           # entry: registers BrowserFetchWithProgress (XMLHttpRequest)
+  server/index.ts            # entry: registers ServerFetchWithProgress (fetch + ReadableStream) for Node/Bun/Deno
+  interceptors/*.ts          # each built as its own entry: fetchquack/interceptors/<name>
+ngx/                         # Angular wrapper, built with ng-packagr into dist/ngx
+  src/ngx-http-client.ts     # NgxHttpClient (Promise/Observable fetch, Observable stream/sse)
+  src/provide-ngx-http-client.ts
+  src/wrap-interceptor-ng-context.ts  # runs interceptors inside runInInjectionContext
+scripts/build.mts            # build pipeline (bunup + esbuild IIFE + ng-packagr) and dist/package.json generation
+test/                        # see "Testing"
+docs/                        # documentation website
+```
+
+### Request flow
+`HttpClient.*` → `fetchHttp` / `fetchHttpStream` / `fetchSse`:
+1. Copy the headers and auto-set `Content-Type` (`ensureContentType`).
+2. Build the `HttpInterceptorContext` `{ method, url, body, headers, metadata }`. `metadata.streaming` / `metadata.sse` flag the request kind.
+3. Merge interceptors: global first, then per-request.
+4. Run `executeInterceptorChain`, which ends in `executeFetch` (native `fetch`). If progress callbacks are set, `fetchWithProgress` runs the chain instead,
+   and it ends in the registered platform strategy.
+5. Turn non-2xx responses into `HttpError(status)`. Parse the body according to `parseJson` / `decodeToString`.
+
+Interceptor signature: `(ctx, next) => Promise<HttpInterceptorResponse>`. `HttpInterceptorResponse` wraps the raw `Response` as `.response`.
+
+### Build output (`bun run build` → `dist/`)
+- `dist/browser` (ESM + IIFE), `dist/server` (ESM + CJS), `dist/interceptors/<name>` (ESM + CJS), `dist/ngx` (FESM2022).
+- `dist/package.json` is generated from the root `package.json`, minus `private`/`scripts`/`devDependencies`, plus `exports` (conditions: `bun`, `deno`, `node`, `browser`, `default`).
+  The root package is `private`. **You publish `dist/`, never the root.**
+- The test projects depend on `file:../../dist`, so **always rebuild before running tests** after changing `src/` or `ngx/`.
+
+## Commands (Bun is the primary runtime)
+
+```bash
+bun install                 # install root dev dependencies
+bun run build               # build everything into dist/
+bun run test                # all runtimes (Node, Deno, Bun, browser) with isolated mock servers
+bun run test:node           # one runtime: test:node | test:bun | test:deno | test:browser
+bun run mock-server         # mock server on :3000 (with static files for manual browser testing)
+bun run pack                # npm pack dist/
+```
+
+Required tools: Bun, Node.js (Node tests, Playwright), Deno 2.x. `test/run-tests.ts` starts one mock server per runtime
+(ports 3001–3004), installs each test project's dependencies, runs the suite, and cleans up.
+
+## Testing
+
+- **Current layout:** the same integration suite exists per runtime in `test/{node,bun,deno,browser}/tests/`.
+  - Node uses Vitest, Bun uses `bun:test`, Deno uses `Deno.test`, and the browser uses Playwright with `page.evaluate` against `test/mock-server/test-page.*.html`.
+  - All suites run against `test/mock-server/server.ts`.
+  - A behavior change must be reflected in **every** runtime copy until the shared suite (roadmap item I1) replaces them.
+- **Mock server:** add endpoints to `test/mock-server/server.ts`. Existing endpoints include `/json`, `/echo`, `/headers`, `/status`, `/stream`, `/stream-binary`,
+  `/sse*`, `/upload`, `/download`, `/auth` and `/openai-stream`.
+- **Test-first rule (mandatory for bug fixes):**
+  1. Write a regression test that reproduces the bug.
+  2. Run it and confirm it **fails**.
+  3. Fix the code.
+  4. Rebuild, run it again and confirm it **passes**, along with the rest of the affected suites.
+
+  Commit the test and the fix together. See `.agents/skills/fetchquack-fix-bug`.
+- Avoid timing-fragile assertions. Prefer waiting on callbacks/promises or fake timers over fixed sleeps.
+
+## Compatibility rules
+
+- **Semantic Versioning is strict.** No breaking change in a patch or minor release. The only exception is a security fix, and it must be called out in the CHANGELOG.
+- Breaking changes go to the next major. Ship a deprecation (`@deprecated` JSDoc + docs note) in a minor first, and add an entry to the v1→v2 migration guide
+  (`MIGRATION.md` + docs page) in the same commit as the breaking change.
+- "Breaking" includes the public types (`.d.ts`), default values, thrown error types, callback timing contracts, `exports` paths and the IIFE global name.
+- **Angular:** `ngx/` must compile with **Angular 18** and work on Angular 18 through the latest major.
+  - Only use Angular APIs that exist in v18 (`inject`, `Injectable`, `makeEnvironmentProviders`, `runInInjectionContext`, `signal`, `DestroyRef`, …).
+  - Don't use `resource()`, `httpResource()`, `linkedSignal()` or other post-18 APIs without a major version bump.
+  - The wrapper must work both with zone.js and zoneless.
+- Supported runtimes: maintained Node.js LTS + current, Bun ≥1.2, Deno 2.x, and evergreen Chromium/Firefox/WebKit.
+
+## Git workflow
+
+- Branches:
+  - `main` holds released code.
+  - `develop` is the integration branch.
+  - Each version is developed on `release/x.y.z`. The first release branch is created from `develop`, and each following one **from the previous release branch** (stacked).
+- **Agents never merge into `develop` or `main`, and never push, tag or publish** unless the maintainer explicitly asks. The maintainer reviews and merges each release branch.
+- **One logical change per commit** (one bug fix with its test, one feature, one refactor). Use Conventional Commits: `fix(sse): …`, `feat(client): …`, `refactor: …`,
+  `test: …`, `ci: …`, `docs: …`, `chore(deps): …`, `chore(release): x.y.z`.
+- Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog format) in the same commit.
+  The `chore(release): x.y.z` commit bumps `package.json` and turns `[Unreleased]` into `[x.y.z] - YYYY-MM-DD`.
+- Never commit secrets, `dist/`, `node_modules/`, or `improvements-plan.md` (the maintainer's local roadmap, which is git-ignored).
+
+## Code conventions
+
+- TypeScript `strict`, ES2022 target, ESM sources. No runtime dependencies in `src/`.
+- `src/common` must stay platform-neutral: only web-standard globals (`fetch`, `Headers`, `Response`, `ReadableStream`, `TextDecoder`, `AbortController`).
+  Platform-specific code belongs in `src/browser` or `src/server` behind the `FetchWithProgressStrategy` interface.
+- Library code must not log to the console. The logging interceptor is the only exception.
+- Public APIs get JSDoc with `@example`. Internal helpers are marked `@internal`.
+- Keep the `fetch`, `fetchStream` and `sse` code paths consistent: header handling, body serialization, error types and abort semantics must match.
+- When you change behavior, update the docs site (`docs/src/content/docs/…`) and `docs/public/llms.txt`.
+
+## Skills
+
+Task-specific guides live in `.agents/skills/` (`.claude/skills` is a symlink to it):
+
+| Skill | Use it when |
+|---|---|
+| `fetchquack-architecture` | Understanding or changing core modules, the request flow, or the strategies |
+| `fetchquack-fix-bug` | Fixing any bug (test-first loop) |
+| `fetchquack-add-test` | Adding or changing tests, mock-server endpoints, or runtime/Angular test apps |
+| `fetchquack-sse` | Touching SSE parsing, reconnection, or retry behavior |
+| `fetchquack-angular` | Changing `ngx/` or Angular compatibility |
+| `fetchquack-release` | Preparing a release branch, versioning, changelog, or publishing |

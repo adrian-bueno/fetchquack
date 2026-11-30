@@ -1,0 +1,57 @@
+---
+name: fetchquack-sse
+description: Server-Sent Events rules in fetchquack — SseParser behavior vs the WHATWG spec, reconnection state machine, RetryPolicy backoff/jitter, Last-Event-ID and retry handling, and known deviations. Use when touching fetch-sse.ts, sse-parser.ts or retry-policy.ts.
+---
+
+# SSE in fetchquack
+
+## Parser (`src/common/sse-parser.ts`)
+Follows the WHATWG "event stream interpretation" rules:
+- **Decoding:** UTF-8 with `TextDecoder({ stream: true })`. A leading BOM (U+FEFF) is stripped once.
+- **Lines:** split on CRLF, LF or CR. A trailing `\r` is held back in case the next chunk starts with `\n`.
+- **Line types:**
+  - An empty line dispatches the event.
+  - A line starting with `:` is a comment.
+  - `field:value` strips one leading space when `stripOptionalSpace` is set (the default).
+- **Fields:**
+  - `data` lines are joined with `\n`, and the trailing `\n` is removed at dispatch.
+  - `event` sets the type.
+  - `id` is ignored if it contains NUL.
+  - `retry` is accepted only if it's all ASCII digits.
+  - Unknown fields are ignored.
+- `parseJson`: `JSON.parse(data)` with a silent fallback to the raw string.
+- `finish()` flushes the last line and emits a pending event even without a trailing blank line.
+- **Known deviation:** events with no `data` (e.g. only `retry:` or `id:`) are still emitted. Fixing this is breaking (planned for v2).
+
+## Connection state machine (`src/common/fetch-sse.ts`)
+- **Connect:** `connect()` creates a new internal `AbortController`. Headers get `Accept: text/event-stream` (unless set) and `Last-Event-ID` (when known).
+  Interceptors run on every (re)connect with `metadata = { streaming: true, sse: true }`.
+- **Response handling:**
+  - Non-2xx: `onError(HttpError(status))`, then reconnect.
+  - `204`: `onComplete`, no reconnect.
+  - Wrong `Content-Type`: `onError` + `onComplete`, no reconnect (as the spec requires).
+  - Success: `retryPolicy.reset()`, then read the stream.
+- **Per event:** `event.id` updates `lastEventId`, and `event.retry` calls `retryPolicy.setCustomInterval()`.
+- **Stream end or error:** `scheduleReconnect()`. When `autoReconnect` is false nothing is scheduled.
+- **User abort:** the `signal` triggers `cleanup()`, which sets `isAborted`, clears the timer, cancels the reader *before* aborting the controller (Deno leak), and doesn't call `onComplete`.
+- **Max retries:** `onError('Maximum retry attempts (n) reached')` + `onComplete`.
+
+## RetryPolicy (`src/common/retry-policy.ts`)
+- `delay = min(initial × multiplier^n, maxInterval) + random(0, jitter)`. The first retry uses `currentInterval` (which may come from the server).
+- `maxRetries = 0` means unlimited.
+- `RETRY_DEFAULTS`: initial 3000, max 30000, multiplier 2, jitter 1000, maxRetries 0.
+- **Note:** `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is 100 ms, while the docs say 1000.
+
+## Known issues (see the maintainer's roadmap)
+- `onComplete` isn't called when `autoReconnect` is false and the stream ends.
+- An already-aborted signal is ignored.
+- Exceptions thrown by `onEvent` are treated as stream errors and trigger a reconnect.
+- `reset()` discards the server `retry:` value.
+- An empty `id:` doesn't reset `lastEventId`.
+- The parser buffer is unbounded.
+
+When fixing one of these, follow `fetchquack-fix-bug` and update this list.
+
+## Testing SSE
+Mock endpoints: `/sse`, `/sse-text`, `/sse-multiline`, `/sse-custom-events`, `/sse-retry`, `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/openai-stream`.
+Use small `retry`/`initialInterval` values and `jitter: 0` in tests for deterministic timing.
