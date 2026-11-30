@@ -51,7 +51,14 @@ const PACKAGEJSON_INCLUDED_FIELDS = {
   main: "./server/index.cjs",
   types: "./server/index.d.ts",
   typesVersions: { "*": typesVersionsPaths },
-  sideEffects: false,
+  // The entry points register the platform's progress transport when they load (registerStrategy).
+  // Everything else (interceptors, ngx) is side-effect free.
+  sideEffects: [
+    "./browser/index.js",
+    "./browser/index.iife.js",
+    "./server/index.js",
+    "./server/index.cjs",
+  ],
   exports: {
     ".": {
       bun: {

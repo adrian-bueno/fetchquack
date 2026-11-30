@@ -46,7 +46,8 @@ description: Internal architecture of the fetchquack HTTP client — module resp
 - bunup builds `browser` (ESM, minified), `server` (ESM+CJS) and each interceptor (ESM+CJS), with `.d.ts` and external sourcemaps.
 - esbuild builds the IIFE `dist/browser/index.iife.js` (global name currently `FetchStreamSSE`).
 - ng-packagr (installed in the isolated `ngx/` workspace, Angular 18 toolchain) builds `ngx/` into `dist/ngx` in **partial** compilation mode. `ngx/tsconfig.build.json` maps `fetchquack` → `dist/browser/index.d.ts`, so the core must be built first. See `fetchquack-angular`.
-- `dist/package.json` gets `exports` with the `bun` / `deno` / `node` (import/require) / `browser` / `default` conditions, plus `./interceptors/*`, `./ngx` and `sideEffects: false`.
+- `dist/package.json` gets `exports` with the `bun` / `deno` / `node` (import/require) / `browser` / `default` conditions, plus `./interceptors/*`, `./ngx`, `sideEffects` (only the four core entry files, which call `registerStrategy()` on load),
+  and the `main`/`types`/`typesVersions` fallbacks for tools that ignore `exports` (TypeScript node10).
   Adding an entry point means adding it to both the build options and the `exports` map.
 
 ## Extension points

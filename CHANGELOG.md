@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
 ### Changed
+- `package.json` `sideEffects` lists the core entry files, which register the platform's progress transport when they load, instead of `false`.
+  Bundlers keep tree-shaking everything else.
 - CI also checks the tarball npm publishes: `publint`, `arethetypeswrong`, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno (`bun run test:package`).
 - `loggingInterceptor` colors request IDs only in terminals by default (`colors: 'auto'`), so browser consoles and log files no longer get raw
   ANSI escape codes. Setting `colorizeRequestId: true` keeps the previous output. Request IDs are now 8 random characters (`crypto.randomUUID()` where available).
