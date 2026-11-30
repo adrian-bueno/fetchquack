@@ -63,7 +63,7 @@ const client = new HttpClient({
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `getToken` | `() => string \| null \| Promise<string \| null>` | *Required* | Function to retrieve the auth token. Return `null` to skip adding the header. |
-| `headerName` | `string` | `'Authorization'` | Name of the auth header |
+| `headerName` | `string` | `'Authorization'` | Name of the auth header. It replaces a header with the same name in any casing (e.g. `authorization`). |
 | `tokenPrefix` | `string` | `'Bearer '` | Prefix before the token. Set to `''` for API keys. |
 | `shouldSkipAuth` | `(context: HttpInterceptorContext) => boolean` | `() => false` | Return `true` to skip auth for certain requests |
 | `allowedOrigins` | `(string \| RegExp)[]` | *not set* | Origins allowed to receive the token. Relative and same-origin URLs are always allowed. **Recommended.** |
@@ -161,7 +161,7 @@ const client = new HttpClient({
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `headers` | `Record<string, string>` | *Required* | Headers to add to every request |
+| `headers` | `Record<string, string>` | *Required* | Headers to add to every request. Each one replaces a header with the same name in any casing. |
 | `shouldAddHeaders` | `(context: HttpInterceptorContext) => boolean` | `() => true` | Return `false` to skip adding headers for certain requests |
 
 **Example with conditional headers:**
@@ -196,7 +196,7 @@ const client = new HttpClient({
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `cookieName` | `string` | `'XSRF-TOKEN'` | Cookie name containing the CSRF token |
-| `headerName` | `string` | `'X-XSRF-TOKEN'` | Header name to send the token in |
+| `headerName` | `string` | `'X-XSRF-TOKEN'` | Header name to send the token in. If the request already has this header (in any casing), it's left unchanged. |
 | `protectedMethods` | `string[]` | `['POST', 'PUT', 'PATCH', 'DELETE']` | HTTP methods that require CSRF protection |
 | `allowedOrigins` | `(string \| RegExp)[]` | `[]` | Other origins that may receive the token (exact origin or RegExp tested against the origin) |
 
@@ -339,6 +339,10 @@ interface HttpInterceptorContext {
   metadata?: Record<string, any>;          // Custom metadata for passing data between interceptors
 }
 ```
+
+Header names are case-insensitive in HTTP, but `headers` is a plain object, so `'Content-Type'` and `'content-type'` are two different keys.
+If both are set, the header is sent twice (joined as `a, b`). fetchquack and the built-in interceptors look headers up ignoring case;
+do the same in your own interceptors when you check or replace a header.
 
 The `metadata` field is used internally to flag streaming and SSE requests:
 - `metadata.streaming === true` for `fetchStream()` and `sse()` calls

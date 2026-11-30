@@ -1,6 +1,7 @@
 import { executeFetch, executeInterceptorChain, invokeCallback, createRequestContext, mergeInterceptors } from './fetch-common';
 import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
 import { SseParser } from './sse-parser';
+import { deleteHeader, findHeaderName, hasHeader } from './headers';
 import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types';
 
 
@@ -70,7 +71,7 @@ export function fetchSse<T = any>(
   let abortController: AbortController | null = null;
   let isAborted = false;  // True when user explicitly aborts
   // For resumable connections: seeded from a user-provided Last-Event-ID header (any casing)
-  const userLastEventIdHeader = Object.keys(request.headers ?? {}).find((name) => name.toLowerCase() === 'last-event-id');
+  const userLastEventIdHeader = findHeaderName(request.headers ?? {}, 'Last-Event-ID');
   let lastEventId = userLastEventIdHeader ? request.headers![userLastEventIdHeader] : '';
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let currentReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
@@ -156,10 +157,10 @@ export function fetchSse<T = any>(
     // Build headers with SSE-specific values
     const headers = { ...request.headers };
     // Send Last-Event-ID for resumable connections (replacing the user's header, whatever its casing)
-    if (userLastEventIdHeader) delete headers[userLastEventIdHeader];
+    deleteHeader(headers, 'Last-Event-ID');
     if (lastEventId) headers['Last-Event-ID'] = lastEventId;
     // Request SSE content type
-    if (!headers['Accept'] && !headers['accept']) headers['Accept'] = 'text/event-stream';
+    if (!hasHeader(headers, 'Accept')) headers['Accept'] = 'text/event-stream';
 
     // Flags for interceptors
     const context = createRequestContext(request, { streaming: true, sse: true }, headers);

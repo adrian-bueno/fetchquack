@@ -1,6 +1,7 @@
 import { HttpInterceptorContext, HttpProgressEvent } from '../common/types';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 import { serializeBody } from '../common/fetch-common';
+import { hasHeader } from '../common/headers';
 
 /**
  * Server implementation using Fetch API with ReadableStream
@@ -31,7 +32,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       // Read the header before consuming the body: Bun computes it lazily from the unread body
       const generatedType = encoded.headers.get('content-type');
       uploadBytes = new Uint8Array(await encoded.arrayBuffer());
-      if (generatedType && !Object.keys(headers).some((name) => name.toLowerCase() === 'content-type')) {
+      if (generatedType && !hasHeader(headers, 'Content-Type')) {
         headers['Content-Type'] = generatedType;
       }
 

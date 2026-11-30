@@ -6,6 +6,7 @@ import {
   HttpInterceptorResponse,
   HttpJsonParseError
 } from "./types";
+import { hasHeader } from "./headers";
 
 /**
  * Maximum response text length to include in error messages.
@@ -213,7 +214,7 @@ export function executeInterceptorChain(
 export function ensureContentType(headers: Record<string, string>, body: any): void {
     // No body (null/undefined) or an empty string: nothing to describe
     if (body === null || body === undefined || body === '') return;
-    if (!isNativeBody(body) && !headers['Content-Type'] && !headers['content-type']) {
+    if (!isNativeBody(body) && !hasHeader(headers, 'Content-Type')) {
         headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
     }
 }

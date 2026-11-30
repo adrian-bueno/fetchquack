@@ -5,6 +5,7 @@ import {
   HttpInterceptorResponse
 } from '../common';
 import { isSameOrigin, matchesOrigin, type OriginMatcher } from './origin';
+import { hasHeader } from '../common/headers';
 
 export type { OriginMatcher } from './origin';
 
@@ -120,7 +121,7 @@ export function csrfInterceptor(options?: CsrfInterceptorOptions): HttpIntercept
       const token = getTokenFromCookie(cookieName);
 
       // Add token if found and header not already set
-      if (token && !ctx.headers[headerName] && !ctx.headers[headerName.toLowerCase()]) {
+      if (token && !hasHeader(ctx.headers, headerName)) {
         ctx.headers[headerName] = token;
       }
     }

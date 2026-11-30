@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `fetch()` with progress callbacks parses the response once. Previously JSON was parsed, serialized again and parsed a second time.
 - Number and boolean bodies are sent as JSON with `Content-Type: application/json`, including `0` and `false`. Previously falsy values were passed
   to `fetch` unserialized and without `Content-Type` (and sent empty with progress callbacks on Node.js, Bun and Deno).
+- Header names are matched ignoring case, so headers are no longer sent twice: the automatic `Content-Type` and SSE `Accept` respect a user header in any casing
+  (e.g. `CONTENT-TYPE`), `authInterceptor` and `headerInterceptor` replace a header written in another casing, and `csrfInterceptor` keeps it.
 - The library no longer calls `console.warn` when a progress request's `Content-Type` doesn't match `parseJson`/`decodeToString`.
 
 ## [1.0.2]

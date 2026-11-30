@@ -1,4 +1,5 @@
 import { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext } from '../common';
+import { setHeader } from '../common/headers';
 
 
 /**
@@ -59,7 +60,9 @@ export function headerInterceptor(options: HeaderInterceptorOptions): HttpInterc
   return async (context: HttpInterceptorContext, next: HttpInterceptorNext) => {
     // Merge custom headers into request if filter passes
     if (shouldAddHeaders(context)) {
-      Object.assign(context.headers, options.headers);
+      for (const [name, value] of Object.entries(options.headers)) {
+        setHeader(context.headers, name, value);
+      }
     }
 
     return next(context);

@@ -1,5 +1,6 @@
 import { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext } from '../common';
 import { isSameOrigin, matchesOrigin, type OriginMatcher } from './origin';
+import { setHeader } from '../common/headers';
 
 export type { OriginMatcher } from './origin';
 
@@ -104,7 +105,7 @@ export function authInterceptor(options: AuthInterceptorOptions): HttpIntercepto
     const token = await options.getToken();
 
     if (token) {
-      context.headers[headerName] = `${tokenPrefix}${token}`;
+      setHeader(context.headers, headerName, `${tokenPrefix}${token}`);
     }
 
     return next(context);
