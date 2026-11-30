@@ -402,6 +402,47 @@ function csrfInterceptor(options?: {
 }): HttpInterceptorFn;
 ```
 
+## Low-Level API
+
+`HttpClient` is a thin facade over these functions and classes. They are exported for custom clients and tools.
+
+```typescript
+import { fetchHttp, fetchHttpStream, fetchSse, SseParser, RetryPolicy, RETRY_DEFAULTS, DEFAULT_MAX_EVENT_SIZE } from 'fetchquack';
+
+// Same as HttpClient.fetch / fetchStream / sse, with the client options passed explicitly
+function fetchHttp<T = any>(request: HttpRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): Promise<T | string | Uint8Array>;
+function fetchHttpStream(request: HttpStreamRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): void;
+function fetchSse<T = any>(request: HttpSseRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): void;
+
+// Incremental SSE parser (WHATWG event stream format)
+class SseParser<T = any> {
+  constructor(options?: { parseJson?: boolean; stripOptionalSpace?: boolean; maxEventSize?: number });
+  onEvent?: (event: SseEvent<T>) => void;
+  feedBytes(chunk: Uint8Array): void;  // UTF-8 decoded across chunk boundaries
+  feedText(text: string): void;
+  finish(): void;                       // Flush at end of stream
+}
+
+// Exponential backoff with jitter (used by sse() auto-reconnect)
+class RetryPolicy {
+  constructor(config?: RetryPolicyConfig);
+  shouldRetry(): boolean;
+  getNextInterval(): number;            // Next delay in ms (increments the retry count)
+  reset(): void;                        // After a successful connection
+  getRetryCount(): number;
+  setCustomInterval(interval: number): void; // Server `retry:` value
+}
+
+const RETRY_DEFAULTS: { INITIAL_INTERVAL: 3000; MAX_INTERVAL: 30000; BACKOFF_MULTIPLIER: 2; JITTER: 1000; MAX_RETRIES: 0 };
+const DEFAULT_MAX_EVENT_SIZE: number;   // 16 MiB (characters)
+```
+
+```typescript
+const parser = new SseParser<{ text: string }>({ parseJson: true });
+parser.onEvent = (event) => console.log(event.data.text);
+parser.feedText('data: {"text":"hi"}\n\n');
+```
+
 ## Angular Providers
 
 ### provideNgxHttpClient

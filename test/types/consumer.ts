@@ -9,6 +9,9 @@ import {
   HttpJsonParseError,
   HttpAbortError,
   HttpTimeoutError,
+  SseParser,
+  RetryPolicy,
+  fetchHttp,
   type HttpInterceptorFn,
   type HttpRequest,
   type HttpSseRequest,
@@ -104,4 +107,13 @@ function errors(error: unknown): string | undefined {
   return undefined;
 }
 
-export { requests, streaming, errors };
+function lowLevel() {
+  const parser = new SseParser<User>({ parseJson: true });
+  parser.onEvent = (event) => event.data?.name;
+  parser.feedText('data: {"id":1,"name":"a"}\n\n');
+  const delay: number = new RetryPolicy({ jitter: 0 }).getNextInterval();
+  void delay;
+  return fetchHttp<User>({ method: 'GET', url: '/user' }, { baseUrl: 'https://api.example' });
+}
+
+export { requests, streaming, errors, lowLevel };

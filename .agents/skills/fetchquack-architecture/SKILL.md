@@ -31,7 +31,8 @@ description: Internal architecture of the fetchquack HTTP client — module resp
    The entry points `src/browser/index.ts` / `src/server/index.ts` call `registerStrategy()` **as a module side effect**, and `getStrategy()` throws if nothing was registered.
 5. **Types** (`src/common/types/`): `request/` (`HttpRequest`, `HttpStreamRequest` union, `HttpSseRequest`, `SseEvent`, `RetryPolicyConfig`, `HttpProgressEvent`),
    `interceptor/` (context, fn, next, response) and `error/` (`HttpError` with `statusCode` + `error`; `HttpJsonParseError extends HttpError` with `responseText`).
-   Everything public is re-exported from `src/common/index.ts` (types + `HttpClient`). `fetchHttp`, `SseParser`, `RetryPolicy` and similar are **not** public yet.
+   Everything public is re-exported from `src/common/index.ts`: types, `HttpClient`, and the low-level `fetchHttp`, `fetchHttpStream`, `fetchSse`, `SseParser`, `RetryPolicy`,
+   `RETRY_DEFAULTS` and `DEFAULT_MAX_EVENT_SIZE` (public since 1.1.0, so their signatures follow SemVer). Helpers in `fetch-common.ts`, `headers.ts` and `url.ts` stay internal.
 6. **Interceptors** (`src/interceptors/`): factories returning `HttpInterceptorFn`. They mutate `ctx.headers` in place and call `next(ctx)`.
    Each is a separate build entry and import path (`fetchquack/interceptors/auth`, …), and they import only types from `../common`.
 

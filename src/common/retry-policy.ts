@@ -3,6 +3,11 @@ import { RetryPolicyConfig } from "./types";
 /**
  * Default values for retry policy configuration.
  * Used when options are not explicitly provided.
+ *
+ * @example
+ * ```typescript
+ * const policy = new RetryPolicy({ initialInterval: RETRY_DEFAULTS.INITIAL_INTERVAL / 2 });
+ * ```
  */
 export const RETRY_DEFAULTS = {
   /** Initial delay before first retry (3 seconds) */
@@ -51,7 +56,7 @@ export const RETRY_DEFAULTS = {
  * }
  * ```
  *
- * @internal Used by fetchSse for auto-reconnect
+ * Used by `sse()` for auto-reconnect. Exported for custom reconnection logic.
  */
 export class RetryPolicy {
   private readonly maxRetries: number;

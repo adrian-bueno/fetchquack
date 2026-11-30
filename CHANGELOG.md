@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Low-level building blocks are exported: `fetchHttp`, `fetchHttpStream`, `fetchSse` (with `FetchHttpOptions`, `FetchHttpStreamOptions`, `FetchSseOptions`),
+  `SseParser` (`SseParserOptions`), `RetryPolicy`, `RETRY_DEFAULTS` and `DEFAULT_MAX_EVENT_SIZE`.
 - Native fetch options on every request kind: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy` and `integrity`
   (new `HttpFetchOptions` type). Interceptors see and can change them in `ctx.fetchOptions`. With progress callbacks in browsers (`XMLHttpRequest`),
   only `credentials: 'include'` applies.

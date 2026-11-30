@@ -14,6 +14,9 @@ import { deleteHeader, findHeaderName, hasHeader } from './headers';
 import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types';
 
 
+/**
+ * Options for the {@link fetchSse} function.
+ */
 export interface FetchSseOptions {
   /** Interceptors applied to SSE requests made through this function */
   globalInterceptors?: Array<HttpInterceptorFn>;
