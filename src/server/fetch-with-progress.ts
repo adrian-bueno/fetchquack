@@ -25,6 +25,8 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     // Encoded request body, used to report upload progress
     let uploadBytes: Uint8Array | null = null;
     let usedStreamForUpload = false;
+    // Set once fetch starts reading the streamed body (i.e. the request is being sent)
+    const uploadState = { started: false };
 
     if (requestBody !== null && onUploadProgress) {
       // Encode any body type to bytes. This gives the total size and the Content-Type the runtime
@@ -39,7 +41,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
 
       // Try to wrap body in a ReadableStream to track upload progress
       try {
-        requestBody = this.createProgressStream(uploadBytes, onUploadProgress);
+        requestBody = this.createProgressStream(uploadBytes, onUploadProgress, uploadState);
         usedStreamForUpload = true;
       } catch (error) {
         // If streaming is not supported, fall back to regular body
@@ -66,8 +68,11 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     try {
       response = await fetch(context.url, fetchOptions);
     } catch (error) {
-      // If fetch failed and we used ReadableStream, retry with the buffered body
-      if (usedStreamForUpload && uploadBytes) {
+      // Streamed request bodies are not supported everywhere: if fetch rejected the stream before
+      // reading any of it, nothing was sent and it is safe to retry with the buffered body.
+      // Once the body started being read the request may have reached the server, so retrying
+      // could duplicate a non-idempotent request: report the error instead.
+      if (usedStreamForUpload && uploadBytes && !uploadState.started && !signal?.aborted) {
         requestBody = uploadBytes;
         fetchOptions.body = requestBody;
         delete (fetchOptions as any).duplex;
@@ -120,8 +125,13 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
    * Creates a ReadableStream that wraps the encoded request body and reports upload progress.
    * Chunks are produced on demand (pull-based, highWaterMark 0), so progress follows what fetch
    * actually reads and sends instead of jumping to 100% before the request starts.
+   * `state.started` becomes true on the first read.
    */
-  private createProgressStream(encoded: Uint8Array, onUploadProgress: (progress: HttpProgressEvent) => void): ReadableStream<Uint8Array> {
+  private createProgressStream(
+    encoded: Uint8Array,
+    onUploadProgress: (progress: HttpProgressEvent) => void,
+    state: { started: boolean } = { started: false }
+  ): ReadableStream<Uint8Array> {
     const total = encoded.length;
     const chunkSize = 64 * 1024; // 64KB chunks
     let offset = 0;
@@ -129,6 +139,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     return new ReadableStream<Uint8Array>(
       {
         pull(controller) {
+          state.started = true;
           if (offset >= total) {
             controller.close();
             return;

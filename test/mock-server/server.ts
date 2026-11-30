@@ -39,6 +39,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
   // Request counters per key for /sse-flaky
   const flakyAttempts = new Map<string, number>();
+  // Hit counters per key for /redirect-307 (read back with /hits)
+  const hits = new Map<string, number>();
 
   const server = Bun.serve({
     port,
@@ -186,6 +188,22 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/echo-binary') {
         const bytes = new Uint8Array(await request.arrayBuffer());
         return new Response(JSON.stringify({ contentType: request.headers.get('Content-Type'), bytes: Array.from(bytes) }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        });
+      }
+
+      // Counts hits per key, then redirects (307 keeps method and body) to /echo
+      if (path === '/redirect-307') {
+        const key = url.searchParams.get('key') || 'default';
+        hits.set(key, (hits.get(key) ?? 0) + 1);
+        await request.arrayBuffer();
+        return new Response(null, { status: 307, headers: { Location: '/echo', ...corsHeaders } });
+      }
+
+      // Returns how many times /redirect-307 was hit for a key
+      if (path === '/hits') {
+        const key = url.searchParams.get('key') || 'default';
+        return new Response(JSON.stringify({ hits: hits.get(key) ?? 0 }), {
           headers: { 'Content-Type': 'application/json', ...corsHeaders }
         });
       }

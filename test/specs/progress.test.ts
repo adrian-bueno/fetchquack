@@ -25,4 +25,24 @@ describe('Progress path errors', () => {
     // No synthetic "fallback" progress events (loaded: 1 / total: 1)
     expect(progress.some((event) => event.loaded === 1 && event.total === 1)).toBe(false);
   });
+
+  it('never sends a request twice when a streamed upload fails after being sent', async () => {
+    const client = new HttpClient();
+    const key = Math.random().toString(36).slice(2);
+
+    // Runtimes cannot replay a streamed body on a 307 redirect, so this upload may fail.
+    // Whatever happens, the server must not receive the POST twice.
+    await client
+      .fetch({
+        method: 'POST',
+        url: `${baseUrl}/redirect-307?key=${key}`,
+        body: 'x'.repeat(1000),
+        parseJson: false,
+        onUploadProgress: () => {},
+      })
+      .catch(() => undefined);
+
+    const { hits } = await client.fetch<{ hits: number }>({ method: 'GET', url: `${baseUrl}/hits?key=${key}` });
+    expect(hits).toBe(1);
+  });
 });

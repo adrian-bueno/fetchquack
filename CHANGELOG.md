@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- Server runtimes: a failed upload with `onUploadProgress` is retried with a buffered body only if the runtime rejected the streamed body before sending anything.
+  Previously any failure (e.g. a dropped connection or a redirect) re-sent the request, which could duplicate non-idempotent requests.
 - Server runtimes: upload progress now follows the bytes actually read by `fetch`. Previously every chunk was queued up front, so progress hit 100% before the request was sent.
 - Server runtimes: errors while reading a response with `onDownloadProgress` (invalid JSON, network errors, aborts) are reported as-is.
   Previously a fallback re-read the already-consumed body, which replaced the real error with "body already used" and emitted fake progress events.
