@@ -95,15 +95,9 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     // Handle download progress if callback provided
     if (onDownloadProgress) {
       if (response.body) {
-        try {
-          data = await this.readWithProgress<T>(response, parseJson, decodeToString, onDownloadProgress);
-        } catch (error) {
-          // If streaming is not supported, fall back to regular read
-          // Fire progress events manually: 0% at start, 100% after response
-          onDownloadProgress({ loaded: 0, total: undefined, percentage: 0 });
-          data = await this.readResponseData<T>(response, parseJson, decodeToString);
-          onDownloadProgress({ loaded: 1, total: 1, percentage: 100 });
-        }
+        // Errors (network, abort, invalid JSON) propagate as-is: the body has already been
+        // consumed, so there is nothing to fall back to
+        data = await this.readWithProgress<T>(response, parseJson, decodeToString, onDownloadProgress);
       } else {
         // No response body, just fire completion event
         onDownloadProgress({ loaded: 0, total: 0, percentage: 100 });

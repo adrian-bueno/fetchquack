@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- Server runtimes: errors while reading a response with `onDownloadProgress` (invalid JSON, network errors, aborts) are reported as-is.
+  Previously a fallback re-read the already-consumed body, which replaced the real error with "body already used" and emitted fake progress events.
 - Native request bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is. Previously they were
   JSON-stringified (e.g. a `FormData` was sent as `{}`) and labeled `application/json`. This applies to every request kind and to the progress path.
 - `NgxHttpClient.sse()` with `autoReconnect: true` no longer ends the Observable on the first transient error, which aborted the reconnect.
