@@ -25,7 +25,7 @@ description: Versioning and release process for fetchquack — SemVer rules, sta
 1. Run `bun run build && bun run test` (all runtimes, and the Angular apps once they exist). Everything must be green.
 2. Commit `chore(release): x.y.z`:
    - Bump `version` in the root `package.json`. `dist/package.json` is generated from it.
-   - In `CHANGELOG.md`, rename `[Unreleased]` → `[x.y.z] - YYYY-MM-DD`, add a fresh empty `[Unreleased]`, and update the compare links at the bottom.
+   - In `CHANGELOG.md`, rename `[Unreleased]` → `[x.y.z]` (never add a release date), add a fresh empty `[Unreleased]`, and update the compare links at the bottom.
 3. Stop and report to the maintainer: the branch name, the list of commits, the test results, and anything that's skipped or pending.
 
 ## Majors: migration guide

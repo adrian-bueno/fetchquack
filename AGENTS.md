@@ -115,7 +115,7 @@ Required tools: Bun, Node.js (Vitest), Deno 2.x. `test/run-tests.ts` installs `t
 - **One logical change per commit** (one bug fix with its test, one feature, one refactor). Use Conventional Commits: `fix(sse): …`, `feat(client): …`, `refactor: …`,
   `test: …`, `ci: …`, `docs: …`, `chore(deps): …`, `chore(release): x.y.z`.
 - Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog format) in the same commit.
-  The `chore(release): x.y.z` commit bumps `package.json` and turns `[Unreleased]` into `[x.y.z] - YYYY-MM-DD`.
+  The `chore(release): x.y.z` commit bumps `package.json` and turns `[Unreleased]` into `[x.y.z]` (no release date).
 - Never commit secrets, `dist/`, `node_modules/`, or `improvements-plan.md` (the maintainer's local roadmap, which is git-ignored).
 
 ## Code conventions
