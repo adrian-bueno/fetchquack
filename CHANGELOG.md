@@ -7,56 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- `llms.txt` for LLM-friendly documentation discovery.
+## [1.0.2]
 
 ### Fixed
-- Types: `HttpClient.fetch()` accepts a request typed as the general `HttpRequest` (boolean `parseJson`/`decodeToString`) and returns
-  `Promise<T | string | Uint8Array>`. Previously no overload matched, so wrappers that forward requests didn't compile.
-- Docs: the default SSE reconnect jitter is 100 ms (`retryPolicy.jitter`), not 1000 ms as documented.
-- `csrfInterceptor` no longer fails the request with `URIError` when the token cookie isn't valid percent-encoding. The raw value is used instead.
-- SSE: a `Last-Event-ID` header passed in any casing (e.g. `last-event-id`) now seeds the last event ID and is replaced on reconnect.
-  Previously it was ignored and sent next to the new value, producing a duplicated header.
-- SSE: an empty `id:` field resets the last event ID, as the spec requires, so `Last-Event-ID` is no longer sent on later reconnects.
-- SSE: the reconnection interval sent by the server (`retry:`) now persists after a successful reconnection. Previously it fell back to `initialInterval`.
-- `fetchStream()` releases the body of non-2xx responses (as `fetch()` and `sse()` already did), so connections and resources aren't leaked.
-- `fetchStream()` with `decodeToString: true` flushes its text decoder when the stream ends. An incomplete trailing UTF-8 sequence is now emitted as U+FFFD instead of being dropped.
-- `sse()` no longer connects when it receives an already-aborted `signal`, and it removes its abort listener once the connection is finished.
-- Exceptions thrown by `onData` (`fetchStream`) or `onEvent`/`onComplete` (`sse`) are passed unchanged to `onError`, and the stream continues.
-  Previously they were reported as `HttpError('Stream read failed')`, cancelled the stream, and made `sse()` reconnect.
-- Server runtimes: a failed upload with `onUploadProgress` is retried with a buffered body only if the runtime rejected the streamed body before sending anything.
-  Previously any failure (e.g. a dropped connection or a redirect) re-sent the request, which could duplicate non-idempotent requests.
-- Server runtimes: upload progress now follows the bytes actually read by `fetch`. Previously every chunk was queued up front, so progress hit 100% before the request was sent.
-- Server runtimes: errors while reading a response with `onDownloadProgress` (invalid JSON, network errors, aborts) are reported as-is.
-  Previously a fallback re-read the already-consumed body, which replaced the real error with "body already used" and emitted fake progress events.
-- Native request bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is. Previously they were
-  JSON-stringified (e.g. a `FormData` was sent as `{}`) and labeled `application/json`. This applies to every request kind and to the progress path.
-- `NgxHttpClient.sse()` with `autoReconnect: true` no longer ends the Observable on the first transient error, which aborted the reconnect.
-  It now errors only on terminal failures (maximum retries reached, invalid `Content-Type`).
-- `sse()` now calls `onComplete` (once) when the connection ends and `autoReconnect` is off: the server closed the stream or the request failed
-  (after `onError`). Previously it was never called, and `NgxHttpClient.sse()` Observables never completed.
-- `fetch()` with `onUploadProgress`/`onDownloadProgress` now honors `signal`: the request (XMLHttpRequest in browsers, fetch on server runtimes) is aborted,
-  and an already-aborted signal rejects immediately. Previously these requests could not be cancelled (including unsubscribing from `NgxHttpClient.fetch` Observables).
 - `fetchquack/ngx` is now published in Angular **partial compilation** mode, built with the Angular 18 toolchain. Previous releases shipped full-mode output
   compiled against Angular 19 internals, which isn't meant for publishing and only worked across versions by chance. The peer range is unchanged (`>=17`),
   and Angular 17, 18, 19, 20, 21 and 22 are now tested.
+- `fetch()` with `onUploadProgress`/`onDownloadProgress` now honors `signal`: the request (XMLHttpRequest in browsers, fetch on server runtimes) is aborted,
+  and an already-aborted signal rejects immediately. Previously these requests could not be cancelled (including unsubscribing from `NgxHttpClient.fetch` Observables).
+- `sse()` now calls `onComplete` (once) when the connection ends and `autoReconnect` is off: the server closed the stream or the request failed
+  (after `onError`). Previously it was never called, and `NgxHttpClient.sse()` Observables never completed.
+- `NgxHttpClient.sse()` with `autoReconnect: true` no longer ends the Observable on the first transient error, which aborted the reconnect.
+  It now errors only on terminal failures (maximum retries reached, invalid `Content-Type`).
+- Native request bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is. Previously they were
+  JSON-stringified (e.g. a `FormData` was sent as `{}`) and labeled `application/json`. This applies to every request kind and to the progress path.
+- Server runtimes: errors while reading a response with `onDownloadProgress` (invalid JSON, network errors, aborts) are reported as-is.
+  Previously a fallback re-read the already-consumed body, which replaced the real error with "body already used" and emitted fake progress events.
+- Server runtimes: upload progress now follows the bytes actually read by `fetch`. Previously every chunk was queued up front, so progress hit 100% before the request was sent.
+- Server runtimes: a failed upload with `onUploadProgress` is retried with a buffered body only if the runtime rejected the streamed body before sending anything.
+  Previously any failure (e.g. a dropped connection or a redirect) re-sent the request, which could duplicate non-idempotent requests.
+- Exceptions thrown by `onData` (`fetchStream`) or `onEvent`/`onComplete` (`sse`) are passed unchanged to `onError`, and the stream continues.
+  Previously they were reported as `HttpError('Stream read failed')`, cancelled the stream, and made `sse()` reconnect.
+- `sse()` no longer connects when it receives an already-aborted `signal`, and it removes its abort listener once the connection is finished.
+- `fetchStream()` with `decodeToString: true` flushes its text decoder when the stream ends. An incomplete trailing UTF-8 sequence is now emitted as U+FFFD instead of being dropped.
+- `fetchStream()` releases the body of non-2xx responses (as `fetch()` and `sse()` already did), so connections and resources aren't leaked.
+- SSE: the reconnection interval sent by the server (`retry:`) now persists after a successful reconnection. Previously it fell back to `initialInterval`.
+- SSE: an empty `id:` field resets the last event ID, as the spec requires, so `Last-Event-ID` is no longer sent on later reconnects.
+- SSE: a `Last-Event-ID` header passed in any casing (e.g. `last-event-id`) now seeds the last event ID and is replaced on reconnect.
+  Previously it was ignored and sent next to the new value, producing a duplicated header.
+- `csrfInterceptor` no longer fails the request with `URIError` when the token cookie isn't valid percent-encoding. The raw value is used instead.
+- `sse()` uses the documented default reconnect jitter of 1000 ms (`retryPolicy.jitter`). It used 100 ms, so clients dropped by the same
+  server restart reconnected almost at the same time.
+- Types: `HttpClient.fetch()` accepts a request typed as the general `HttpRequest` (boolean `parseJson`/`decodeToString`) and returns
+  `Promise<T | string | Uint8Array>`. Previously no overload matched, so wrappers that forward requests didn't compile.
 
 ### Security
-- SSE: lines and event data are capped by the new `maxEventSize` option (default 16 MiB characters). A stream that never sends a line break, or a huge event,
-  is reported through `onError` and closed instead of growing memory without limit. Long lines are also parsed in linear time (previously quadratic).
-- `loggingInterceptor` masks more credential headers by default (`Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-API-Key`, `X-XSRF-TOKEN`, `X-CSRF-Token`, plus `Authorization`)
-  and now masks **response** headers too (e.g. `Set-Cookie`). New `redactUrl` and `redactBody` options hide tokens in URLs and sensitive body fields.
-- `authInterceptor` has a new `allowedOrigins` option. When set, the token is only added to those origins (and to same-origin/relative URLs), so it can't
-  leak to third-party APIs. The default is unchanged in 1.x. Setting it is recommended.
+- GitHub Actions are pinned by commit SHA and run with least-privilege permissions. Lockfiles are frozen in CI. Dependabot, CodeQL and dependency review are enabled.
+- Releases are published only after the full CI matrix passes, from the exact build that was tested, after checking that the tag matches the package version.
 - `csrfInterceptor` only adds the token to same-origin and relative URLs by default (like Angular), so it no longer leaks to third-party origins.
   Use the new `allowedOrigins` option for APIs on other origins. **Behavior change** (allowed in a patch as a security fix): cross-origin requests
   that relied on receiving the token must list their origin in `allowedOrigins`.
-- Releases are published only after the full CI matrix passes, from the exact build that was tested, after checking that the tag matches the package version.
-- GitHub Actions are pinned by commit SHA and run with least-privilege permissions. Lockfiles are frozen in CI. Dependabot, CodeQL and dependency review are enabled.
+- `authInterceptor` has a new `allowedOrigins` option. When set, the token is only added to those origins (and to same-origin/relative URLs), so it can't
+  leak to third-party APIs. The default is unchanged in 1.x. Setting it is recommended.
+- `loggingInterceptor` masks more credential headers by default (`Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-API-Key`, `X-XSRF-TOKEN`, `X-CSRF-Token`, plus `Authorization`)
+  and now masks **response** headers too (e.g. `Set-Cookie`). New `redactUrl` and `redactBody` options hide tokens in URLs and sensitive body fields.
+- SSE: lines and event data are capped by the new `maxEventSize` option (default 16 MiB characters). A stream that never sends a line break, or a huge event,
+  is reported through `onError` and closed instead of growing memory without limit. Long lines are also parsed in linear time (previously quadratic).
+
+### Added
+- `llms.txt` for LLM-friendly documentation discovery.
+- The npm package includes `CHANGELOG.md`.
 
 ### Changed
 - Brand name written in lowercase ("fetchquack") throughout the docs.
-- CI no longer runs on pushes to `develop`; it runs on `main` and pull requests to `main`.
+- CI runs on pushes to `main`, `release/**` and `hotfix/**` branches and on pull requests to `main` (no longer on `develop`), across Node.js 22, 24 and 26,
+  Bun 1.2–latest, Deno 2.0–latest, Chromium/Firefox/WebKit (plus Chrome and Edge), Angular 17–22 and TypeScript 5.5–7.0.
+- The docs list the versions that are tested: Node.js 22+, Bun 1.2+, Deno 2.x, evergreen browsers and Angular 17+ (previously Node.js 18+, Bun 1.0+, Deno 1.x, which were never tested).
+- The docs site is deployed when a release is published, so it always describes the latest version on npm.
 
 ## [1.0.1]
 
@@ -95,6 +102,7 @@ First stable release.
 - Angular wrapper `fetchquack/ngx`: `NgxHttpClient` (Promise or Observable results, Observable streams and SSE)
   and `provideNgxHttpClient()` with interceptors running in the Angular injection context.
 
-[Unreleased]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/adrian-bueno/fetchquack/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/adrian-bueno/fetchquack/releases/tag/v1.0.0
