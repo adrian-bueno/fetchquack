@@ -45,7 +45,11 @@ export interface LoggingInterceptorOptions {
   /** Log message prefix. @default '[HTTP]' */
   prefix?: string;
 
-  /** Headers to mask in logs (values shown as '<secret>'). @default ['Authorization'] */
+  /**
+   * Request and response headers to mask in logs (values shown as '<secret>'), case-insensitive.
+   * Replaces the default list when provided.
+   * @default ['Authorization', 'Proxy-Authorization', 'Cookie', 'Set-Cookie', 'X-API-Key', 'X-XSRF-TOKEN', 'X-CSRF-Token']
+   */
   secretHeaders?: string[];
 
   /** Filter to skip logging for certain requests */
@@ -64,7 +68,30 @@ export interface LoggingInterceptorOptions {
    * @default false
    */
   sanitizeBody?: boolean;
+
+  /**
+   * Transforms the URL before it is logged, e.g. to hide tokens in query strings.
+   * @example (url) => url.replace(/token=[^&]+/, 'token=<secret>')
+   */
+  redactUrl?: (url: string) => string;
+
+  /**
+   * Transforms request and response bodies before they are logged (ignored when `sanitizeBody` is true),
+   * e.g. to mask password fields. Must not mutate its input.
+   */
+  redactBody?: (body: unknown, direction: 'request' | 'response') => unknown;
 }
+
+/** Headers masked by default: credentials and session/CSRF tokens. */
+export const DEFAULT_SECRET_HEADERS: readonly string[] = [
+  'Authorization',
+  'Proxy-Authorization',
+  'Cookie',
+  'Set-Cookie',
+  'X-API-Key',
+  'X-XSRF-TOKEN',
+  'X-CSRF-Token',
+];
 
 /**
  * Creates a logging interceptor for debugging and monitoring HTTP traffic.
@@ -107,7 +134,9 @@ export interface LoggingInterceptorOptions {
  */
 export function loggingInterceptor(options: LoggingInterceptorOptions = {}): HttpInterceptorFn {
   const prefix = options.prefix || '[HTTP]';
-  const secretHeaders = options.secretHeaders || ['Authorization'];
+  const secretHeaders = options.secretHeaders || DEFAULT_SECRET_HEADERS;
+  const redactUrl = options.redactUrl ?? ((url: string) => url);
+  const redactBody = options.redactBody ?? ((body: unknown) => body);
   const shouldSkipLogging = options.shouldSkipLogging || (() => false);
   const colorizeRequestId = options.colorizeRequestId ?? true;
   const sanitizeBody = options.sanitizeBody ?? false;
@@ -127,21 +156,20 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
     const coloredRequestId = `${color}[${requestId}]${reset}`;
     const startTime = Date.now();
 
-    // Create a sanitized copy of headers for logging
-    const sanitizedHeaders: Record<string, string> = {};
-    for (const [key, value] of Object.entries(context.headers)) {
-      if (normalizedSecretHeaders.includes(key.toLowerCase())) {
-        sanitizedHeaders[key] = '<secret>';
-      } else {
-        sanitizedHeaders[key] = value;
+    // Masks secret headers (request and response), case-insensitively
+    const maskHeaders = (entries: Iterable<[string, string]>): Record<string, string> => {
+      const masked: Record<string, string> = {};
+      for (const [key, value] of entries) {
+        masked[key] = normalizedSecretHeaders.includes(key.toLowerCase()) ? '<secret>' : value;
       }
-    }
+      return masked;
+    };
 
     console.log(`${prefix} ${coloredRequestId} [REQ]`, {
       method: context.method,
-      url: context.url,
-      headers: sanitizedHeaders,
-      body: sanitizeBody ? '<sanitized>' : context.body
+      url: redactUrl(context.url),
+      headers: maskHeaders(Object.entries(context.headers)),
+      body: sanitizeBody ? '<sanitized>' : redactBody(context.body, 'request')
     });
 
     try {
@@ -165,9 +193,9 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
             const contentType = response.headers.get('content-type') || '';
 
             if (contentType.includes('application/json')) {
-              responseBody = await clonedResponse.json();
+              responseBody = redactBody(await clonedResponse.json(), 'response');
             } else if (contentType.includes('text/')) {
-              responseBody = await clonedResponse.text();
+              responseBody = redactBody(await clonedResponse.text(), 'response');
             } else {
               responseBody = '<binary>';
             }
@@ -183,7 +211,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
         statusText: response.statusText,
         duration: `${duration}ms`,
         ok: response.ok,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: maskHeaders(response.headers as unknown as Iterable<[string, string]>),
         body: responseBody
       });
 
