@@ -76,6 +76,8 @@ export class SseParser<T = any> {
 
     /** Incomplete line buffer (data between line endings) */
     private buffer = '';
+    /** True when the buffer ends with a CR that may be followed by LF (tracked to avoid flattening the buffer) */
+    private pendingCR = false;
     /** Current event being built from parsed fields */
     private eventBuffer: Partial<SseEvent<any>> = {};
     /** Flag for BOM handling on first chunk */
@@ -116,9 +118,9 @@ export class SseParser<T = any> {
 
         // Fast path: a chunk without line breaks (and no pending CR) cannot complete a line,
         // so append it without re-scanning the whole buffer (keeps long lines linear)
-        const pendingCR = this.buffer.endsWith('\r');
+        const hadPendingCR = this.pendingCR;
         this.buffer += chunkText;
-        if (pendingCR || /[\r\n]/.test(chunkText)) {
+        if (hadPendingCR || /[\r\n]/.test(chunkText)) {
             this.processBuffer();
         }
         this.assertSize(this.buffer.length);
@@ -143,6 +145,7 @@ export class SseParser<T = any> {
         if (this.buffer.length > 0) {
             this.processLine(this.buffer);
             this.buffer = '';
+            this.pendingCR = false;
         }
 
         // Emit pending event not followed by empty line
@@ -156,6 +159,7 @@ export class SseParser<T = any> {
         this.buffer = '';
         this.eventBuffer = {};
         this.isFirstChunk = true;
+        this.pendingCR = false;
     }
 
     /**
@@ -178,6 +182,7 @@ export class SseParser<T = any> {
         // Keep incomplete last line in buffer
         const incompleteLine = lines.pop() || '';
         this.buffer = keepTrailingCR ? incompleteLine + '\r' : incompleteLine;
+        this.pendingCR = keepTrailingCR;
 
         // Process all complete lines
         for (const line of lines) {
