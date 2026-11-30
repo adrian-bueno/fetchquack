@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
 
 ### Fixed
+- `sse()` closes without reconnecting when the server replies `204 No Content`, as documented. Previously it reported `No response body` and reconnected.
 - `fetch()` with `onUploadProgress`/`onDownloadProgress` passes error responses (`4xx`/`5xx`) through the interceptors, like requests without progress callbacks.
   Previously the request failed inside the transport, so interceptors never saw the response (e.g. "refresh the token on 401 and retry" didn't work).
   On Node.js, Bun and Deno a response without a body is now parsed like on the other paths (with `parseJson` it rejects with `HttpJsonParseError` instead of resolving `null`).

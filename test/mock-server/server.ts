@@ -206,7 +206,14 @@ async function createMockServer(config: MockServerConfig): Promise<{
         return new Response(null, { status: 307, headers: { Location: '/echo', ...corsHeaders } });
       }
 
-      // Returns how many times /redirect-307 was hit for a key
+      // SSE endpoint that answers 204 No Content ("stop reconnecting"), counting hits per key
+      if (path === '/sse-no-content') {
+        const key = url.searchParams.get('key') || 'default';
+        hits.set(key, (hits.get(key) ?? 0) + 1);
+        return new Response(null, { status: 204, headers: corsHeaders });
+      }
+
+      // Returns how many times /redirect-307 or /sse-no-content was hit for a key
       if (path === '/hits') {
         const key = url.searchParams.get('key') || 'default';
         return new Response(JSON.stringify({ hits: hits.get(key) ?? 0 }), {

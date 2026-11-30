@@ -170,4 +170,32 @@ describe('HttpClient - SSE Reconnection', () => {
         });
         expect(String(error.message)).toContain('maxEventSize');
     });
+
+    it('closes without reconnecting or reporting an error when the server replies 204 No Content', async () => {
+        const client = new HttpClient();
+        const key = Math.random().toString(36).slice(2);
+        const errors: Error[] = [];
+        let completions = 0;
+
+        await new Promise<void>((resolve) => {
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/sse-no-content?key=${key}`,
+                autoReconnect: true,
+                retryPolicy: { initialInterval: 10, jitter: 0 },
+                onError: (error) => errors.push(error),
+                onComplete: () => {
+                    completions++;
+                    resolve();
+                },
+            });
+        });
+        // Leave time for a reconnect that must not happen
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(errors).toEqual([]);
+        expect(completions).toBe(1);
+        const { hits } = await client.fetch<{ hits: number }>({ method: 'GET', url: `${baseUrl}/hits?key=${key}` });
+        expect(hits).toBe(1);
+    });
 });

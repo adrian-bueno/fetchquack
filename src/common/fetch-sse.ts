@@ -188,6 +188,13 @@ export function fetchSse<T = any>(
           return;
         }
 
+        // 204 No Content = the server asks the client to stop reconnecting
+        if (response.status === 204) {
+          response.response.body?.cancel().catch(() => {});
+          finish();
+          return;
+        }
+
         // Handle HTTP errors
         if (!response.ok) {
           // Releases the body (it is not read)
