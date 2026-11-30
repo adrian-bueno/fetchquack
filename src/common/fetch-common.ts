@@ -1,5 +1,6 @@
 import {
   HttpInterceptorContext,
+  HttpRequestBase,
   HttpInterceptorFn,
   HttpInterceptorNext,
   HttpInterceptorResponse,
@@ -130,7 +131,7 @@ export function serializeBody(body: unknown): BodyInit | null {
  */
 export function executeFetch(
     context: HttpInterceptorContext,
-    signalOrController: AbortSignal | AbortController
+    signalOrController?: AbortSignal | AbortController
 ): Promise<HttpInterceptorResponse> {
     // Serialize plain objects to JSON; strings and native bodies (FormData, Blob, ...) pass through
     const requestBody = serializeBody(context.body);
@@ -213,4 +214,40 @@ export function ensureContentType(headers: Record<string, string>, body: any): v
     if (body && !isNativeBody(body) && !headers['Content-Type'] && !headers['content-type']) {
         headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
     }
+}
+
+/**
+ * Builds the interceptor context shared by `fetch`, `fetchStream` and `sse`:
+ * copies the headers, auto-sets `Content-Type` and upper-cases the method.
+ *
+ * @param request - The user's request
+ * @param metadata - Initial metadata (e.g. `{ streaming: true }`)
+ * @param headers - Headers to use instead of a copy of `request.headers`
+ * @internal
+ */
+export function createRequestContext(
+    request: HttpRequestBase,
+    metadata: Record<string, any>,
+    headers: Record<string, string> = { ...request.headers }
+): HttpInterceptorContext {
+    const body = request.body ?? null;
+    ensureContentType(headers, body);
+    return {
+        method: request.method.toUpperCase(),
+        url: request.url,
+        body,
+        headers,
+        metadata,
+    };
+}
+
+/**
+ * Merges the global (client) interceptors with the request's own interceptors. Global ones run first.
+ * @internal
+ */
+export function mergeInterceptors(
+    globalInterceptors: HttpInterceptorFn[] | undefined,
+    requestInterceptors: HttpInterceptorFn[] | undefined
+): HttpInterceptorFn[] {
+    return [...(globalInterceptors ?? []), ...(requestInterceptors ?? [])];
 }

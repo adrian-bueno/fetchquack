@@ -1,14 +1,14 @@
 import { fetchWithProgress } from './fetch-with-progress';
 import {
   executeFetch,
-  ensureContentType,
   safeJsonParse,
   executeInterceptorChain,
+  createRequestContext,
+  mergeInterceptors,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
   HttpRequest,
-  HttpInterceptorContext,
   HttpError,
 } from './types';
 
@@ -63,25 +63,10 @@ export async function fetchHttp<T = any>(
 ): Promise<T | string | Uint8Array> {
   const parseJson = request.parseJson ?? true;
   const decodeToString = request.decodeToString ?? true;
-  const headers = { ...request.headers };
-
-  // Auto-detect Content-Type based on body type if not explicitly set
-  ensureContentType(headers, request.body ?? null);
-
   // Build the request context that will be passed through interceptors
-  const context: HttpInterceptorContext = {
-    method: request.method.toUpperCase(),
-    url: request.url,
-    body: request.body ?? null,
-    headers,
-    metadata: {},  // Can be used by interceptors to pass data
-  };
-
-  // Merge global and request-specific interceptors (global first)
-  const interceptors = [
-    ...(options?.globalInterceptors ?? []),
-    ...(request.interceptors ?? []),
-  ];
+  // (metadata can be used by interceptors to pass data)
+  const context = createRequestContext(request, {});
+  const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   try {
     // Progress tracking requires a different code path (XHR in browser, streams in Node)
@@ -98,11 +83,10 @@ export async function fetchHttp<T = any>(
     }
 
     // Standard fetch path - uses native fetch API
-    const signal = request.signal ?? new AbortController().signal;
     const response = await executeInterceptorChain(
       context,
       interceptors,
-      (ctx) => executeFetch(ctx, signal)
+      (ctx) => executeFetch(ctx, request.signal)
     );
 
     if (!response.ok) {

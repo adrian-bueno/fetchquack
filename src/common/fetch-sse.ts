@@ -1,7 +1,7 @@
-import { executeFetch, ensureContentType, executeInterceptorChain, invokeCallback } from './fetch-common';
+import { executeFetch, executeInterceptorChain, invokeCallback, createRequestContext, mergeInterceptors } from './fetch-common';
 import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
 import { SseParser } from './sse-parser';
-import { HttpInterceptorFn, HttpSseRequest, HttpInterceptorContext, HttpError, SseEvent } from './types';
+import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types';
 
 
 export interface FetchSseOptions {
@@ -158,22 +158,12 @@ export function fetchSse<T = any>(
     // Send Last-Event-ID for resumable connections (replacing the user's header, whatever its casing)
     if (userLastEventIdHeader) delete headers[userLastEventIdHeader];
     if (lastEventId) headers['Last-Event-ID'] = lastEventId;
-    ensureContentType(headers, request.body ?? null);
     // Request SSE content type
     if (!headers['Accept'] && !headers['accept']) headers['Accept'] = 'text/event-stream';
 
-    const context: HttpInterceptorContext = {
-      method: request.method.toUpperCase(),
-      url: request.url,
-      body: request.body ?? null,
-      headers,
-      metadata: { streaming: true, sse: true },  // Flags for interceptors
-    };
-
-    const interceptors = [
-      ...(options?.globalInterceptors ?? []),
-      ...(request.interceptors ?? []),
-    ];
+    // Flags for interceptors
+    const context = createRequestContext(request, { streaming: true, sse: true }, headers);
+    const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
     // Execute request through interceptor chain
     executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, abortController!))

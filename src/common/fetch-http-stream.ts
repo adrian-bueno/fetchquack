@@ -1,13 +1,13 @@
 import {
   executeFetch,
-  ensureContentType,
   executeInterceptorChain,
   invokeCallback,
+  createRequestContext,
+  mergeInterceptors,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
   HttpStreamRequest,
-  HttpInterceptorContext,
   HttpError,
 } from './types';
 
@@ -55,27 +55,12 @@ export function fetchHttpStream(
   request: HttpStreamRequest,
   options?: FetchHttpStreamOptions
 ): void {
-  const headers = { ...request.headers };
-  ensureContentType(headers, request.body ?? null);
-
-  // Build request context for the interceptor chain
-  const context: HttpInterceptorContext = {
-    method: request.method.toUpperCase(),
-    url: request.url,
-    body: request.body ?? null,
-    headers,
-    metadata: { streaming: true },  // Flag for interceptors to detect streaming requests
-  };
-
-  const interceptors = [
-    ...(options?.globalInterceptors ?? []),
-    ...(request.interceptors ?? []),
-  ];
-
-  const signal = request.signal ?? new AbortController().signal;
+  // Build request context for the interceptor chain (`streaming` lets interceptors detect streaming requests)
+  const context = createRequestContext(request, { streaming: true });
+  const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response
-  executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, signal))
+  executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, request.signal))
     .then((response) => {
       if (!response.ok) {
         // Release the error response body (keep-alive connections, Deno resource tracking)
