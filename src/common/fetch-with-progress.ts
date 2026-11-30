@@ -1,7 +1,7 @@
 import { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorResponse, HttpError } from './types';
 import type { HttpProgressEvent } from './types';
 import { getStrategy } from './fetch-with-progress-registry';
-import { safeJsonParse } from './fetch-common';
+import { executeInterceptorChain, safeJsonParse } from './fetch-common';
 
 /**
  * Response from strategy execution including metadata
@@ -35,24 +35,6 @@ export interface FetchWithProgressStrategy {
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
   ): Promise<StrategyResponse<T>>;
-
-  /**
-   * Indicates whether this strategy supports upload progress tracking
-   */
-  readonly supportsUploadProgress: boolean;
-
-  /**
-   * Indicates whether this strategy supports download progress tracking
-   */
-  readonly supportsDownloadProgress: boolean;
-}
-
-/**
- * Gets the fetch with progress strategy for the current runtime
- * @deprecated Use internal registry instead
- */
-export function getFetchWithProgressStrategy(): FetchWithProgressStrategy {
-  return getStrategy();
 }
 
 /**
@@ -85,45 +67,38 @@ export async function fetchWithProgress<T = any>(
   // Default decodeToString to true if not explicitly set
   const shouldDecodeToString = decodeToString !== false;
 
-  let index = 0;
+  // Last in chain: execute the actual request with progress tracking
+  const finalHandler = async (ctx: HttpInterceptorContext): Promise<HttpInterceptorResponse> => {
+    const strategy = getStrategy();
+    const strategyResponse = await strategy.execute<T>(ctx, parseJson, shouldDecodeToString, onUploadProgress, onDownloadProgress, signal);
 
-  const next = async (ctx: HttpInterceptorContext): Promise<HttpInterceptorResponse> => {
-    if (index < interceptors.length) {
-      const interceptorFn = interceptors[index++];
-      return interceptorFn(ctx, next);
+    // Prepare response body based on data type
+    let responseBody: any;
+    if (strategyResponse.data instanceof Uint8Array) {
+      // Binary data - pass through as-is
+      responseBody = strategyResponse.data as Uint8Array;
+    } else if (typeof strategyResponse.data === 'string') {
+      // Text data - pass through as-is
+      responseBody = strategyResponse.data as string;
     } else {
-      // Last in chain: execute the actual request with progress tracking
-      const strategy = getStrategy();
-      const strategyResponse = await strategy.execute<T>(ctx, parseJson, shouldDecodeToString, onUploadProgress, onDownloadProgress, signal);
+      // Object/JSON - stringify it
+      responseBody = JSON.stringify(strategyResponse.data);
+    }
 
-      // Prepare response body based on data type
-      let responseBody: any;
-      if (strategyResponse.data instanceof Uint8Array) {
-        // Binary data - pass through as-is
-        responseBody = strategyResponse.data as Uint8Array;
-      } else if (typeof strategyResponse.data === 'string') {
-        // Text data - pass through as-is
-        responseBody = strategyResponse.data as string;
-      } else {
-        // Object/JSON - stringify it
-        responseBody = JSON.stringify(strategyResponse.data);
-      }
-
-      return {
+    return {
+      status: strategyResponse.status,
+      statusText: strategyResponse.statusText,
+      headers: strategyResponse.headers,
+      ok: strategyResponse.status >= 200 && strategyResponse.status < 300,
+      response: new Response(responseBody, {
         status: strategyResponse.status,
         statusText: strategyResponse.statusText,
-        headers: strategyResponse.headers,
-        ok: strategyResponse.status >= 200 && strategyResponse.status < 300,
-        response: new Response(responseBody, {
-          status: strategyResponse.status,
-          statusText: strategyResponse.statusText,
-          headers: strategyResponse.headers
-        })
-      };
-    }
+        headers: strategyResponse.headers
+      })
+    };
   };
 
-  const response = await next(context);
+  const response = await executeInterceptorChain(context, interceptors, finalHandler);
 
   if (!response.ok) {
     throw new HttpError(response.status, `HTTP error! status: ${response.status}`);

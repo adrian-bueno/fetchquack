@@ -8,9 +8,6 @@ import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-wit
  * Supports both upload and download progress tracking
  */
 export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
-  readonly supportsUploadProgress = true;
-  readonly supportsDownloadProgress = true;
-
   /** Executes a fetch request using XMLHttpRequest for reliable progress tracking in browsers. */
   async execute<T = any>(
     context: HttpInterceptorContext,

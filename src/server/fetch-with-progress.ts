@@ -8,9 +8,6 @@ import { safeJsonParse, serializeBody } from '../common/fetch-common';
  * Supports both upload and download progress tracking
  */
 export class ServerFetchWithProgress implements FetchWithProgressStrategy {
-  readonly supportsUploadProgress = true;
-  readonly supportsDownloadProgress = true;
-
   /** Executes a fetch request using the Fetch API with ReadableStream for progress tracking on server runtimes. */
   async execute<T = any>(
     context: HttpInterceptorContext,
