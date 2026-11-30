@@ -5,6 +5,7 @@
 import { describe, it, expect } from '#test-api';
 import fc from 'fast-check';
 import { SseParser } from '../../../src/common/sse-parser';
+import { HttpError } from '../../../src/common/types';
 import type { SseEvent } from '../../../src/common/types';
 
 const encoder = new TextEncoder();
@@ -160,5 +161,40 @@ describe('SseParser', () => {
       }),
       { numRuns: 200 },
     );
+  });
+
+  it('processes a very long line fed in many small chunks in linear time', () => {
+    const parser = new SseParser();
+    const events: SseEvent[] = [];
+    parser.onEvent = (event) => events.push(event);
+    const piece = 'x'.repeat(100);
+    const start = Date.now();
+    parser.feedText('data: ');
+    for (let i = 0; i < 8000; i++) parser.feedText(piece);
+    parser.feedText('\n\n');
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect((events[0].data as string).length).toBe(800_000);
+  });
+
+  it('throws when a line exceeds maxEventSize', () => {
+    const parser = new SseParser({ maxEventSize: 100 });
+    let caught: unknown;
+    try {
+      parser.feedText('data: ' + 'x'.repeat(200));
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(HttpError);
+    expect((caught as HttpError).message).toContain('maxEventSize');
+  });
+
+  it('throws when the data of one event exceeds maxEventSize across lines', () => {
+    const parser = new SseParser({ maxEventSize: 100 });
+    expect(() => parser.feedText(('data: ' + 'x'.repeat(60) + '\n').repeat(2))).toThrow('maxEventSize');
+  });
+
+  it('accepts events up to maxEventSize', () => {
+    const events = parse(['data: ' + 'x'.repeat(90) + '\n\n'], { maxEventSize: 100 });
+    expect((events[0].data as string).length).toBe(90);
   });
 });

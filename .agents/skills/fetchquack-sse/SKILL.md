@@ -20,6 +20,8 @@ Follows the WHATWG "event stream interpretation" rules:
   - `retry` is accepted only if it's all ASCII digits.
   - Unknown fields are ignored.
 - `parseJson`: `JSON.parse(data)` with a silent fallback to the raw string.
+- **Limits:** `maxEventSize` (default 16 MiB characters) caps one line and one event's data. Exceeding it throws `HttpError`, which `fetchSse` reports through `onError`, cancelling the reader.
+  Chunks without line breaks take a fast path (no re-scan), so long lines stay linear.
 - `finish()` flushes the last line and emits a pending event even without a trailing blank line.
 - **Known deviation:** events with no `data` (e.g. only `retry:` or `id:`) are still emitted. Fixing this is breaking (planned for v2).
 
@@ -44,7 +46,6 @@ Follows the WHATWG "event stream interpretation" rules:
 - `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is **100 ms** (documented; pinned by a test). `RETRY_DEFAULTS.JITTER` (1000) only applies to a bare `RetryPolicy`.
 
 ## Known issues (see the maintainer's roadmap)
-- The parser buffer is unbounded.
 
 When fixing one of these, follow `fetchquack-fix-bug` and update this list.
 

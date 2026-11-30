@@ -598,6 +598,14 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // SSE stream that sends one huge data line without a line break (?size=characters)
+      if (path === '/sse-huge-line') {
+        const size = parseInt(url.searchParams.get('size') || '100000');
+        return new Response('data: ' + 'x'.repeat(size), {
+          headers: { 'Content-Type': 'text/event-stream', ...corsHeaders }
+        });
+      }
+
       // SSE endpoint that always fails (for testing max retries)
       if (path === '/sse-always-fail') {
         return new Response('Server Error', {

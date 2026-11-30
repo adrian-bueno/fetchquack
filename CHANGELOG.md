@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and Angular 17, 18, 19, 20, 21 and 22 are now tested.
 
 ### Security
+- SSE: lines and event data are capped by the new `maxEventSize` option (default 16 MiB characters). A stream that never sends a line break, or a huge event,
+  is reported through `onError` and closed instead of growing memory without limit. Long lines are also parsed in linear time (previously quadratic).
 - `loggingInterceptor` masks more credential headers by default (`Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-API-Key`, `X-XSRF-TOKEN`, `X-CSRF-Token`, plus `Authorization`)
   and now masks **response** headers too (e.g. `Set-Cookie`). New `redactUrl` and `redactBody` options hide tokens in URLs and sensitive body fields.
 - `authInterceptor` has a new `allowedOrigins` option. When set, the token is only added to those origins (and to same-origin/relative URLs), so it can't

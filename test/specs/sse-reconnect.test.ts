@@ -153,4 +153,21 @@ describe('HttpClient - SSE Reconnection', () => {
     it('replaces a user-provided Last-Event-ID header (any casing) instead of duplicating it', async () => {
         expect(await collectLastEventIds('8', 2, { 'last-event-id': '7' })).toEqual(['7', '8']);
     });
+
+    it('reports an error instead of buffering an event larger than maxEventSize', async () => {
+        const client = new HttpClient();
+        const error = await new Promise<any>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('no error reported')), 3000);
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/sse-huge-line?size=50000`,
+                maxEventSize: 1000,
+                onError: (err) => {
+                    clearTimeout(timeout);
+                    resolve(err);
+                }
+            });
+        });
+        expect(String(error.message)).toContain('maxEventSize');
+    });
 });

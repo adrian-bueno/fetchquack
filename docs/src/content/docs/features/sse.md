@@ -256,6 +256,7 @@ interface HttpSseRequest {
   signal?: AbortSignal;                   // Cancellation signal
   parseJson?: boolean;                    // Parse data as JSON (default: false)
   stripOptionalSpace?: boolean;           // Strip space after colon in fields (default: true)
+  maxEventSize?: number;                  // Max characters per line / event data (default: 16 MiB); larger → onError
   autoReconnect?: boolean;                // Auto-reconnect on disconnect (default: false)
   retryPolicy?: RetryPolicyConfig;        // Reconnection policy (all fields optional)
   onEvent?: (event: SseEvent) => void;    // Event callback

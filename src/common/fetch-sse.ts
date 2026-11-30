@@ -62,6 +62,7 @@ export function fetchSse<T = any>(
   // Parse configuration with defaults
   const parseJson = request.parseJson ?? false;
   const stripOptionalSpace = request.stripOptionalSpace ?? true;
+  const maxEventSize = request.maxEventSize;
   const autoReconnect = request.autoReconnect ?? false;
 
   // === Connection State ===
@@ -219,7 +220,7 @@ export function fetchSse<T = any>(
         // Start parsing SSE events from the stream
         readSseStream<T>(
           currentReader,
-          { parseJson, stripOptionalSpace },
+          { parseJson, stripOptionalSpace, maxEventSize },
           (event) => {
             // Track event ID for resumable connections (an empty id field resets it)
             if (event.id !== undefined) lastEventId = event.id;
@@ -274,7 +275,7 @@ export function fetchSse<T = any>(
  */
 function readSseStream<T>(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  config: { parseJson: boolean; stripOptionalSpace: boolean },
+  config: { parseJson: boolean; stripOptionalSpace: boolean; maxEventSize?: number },
   onEvent: (event: SseEvent<T>) => void,
   onError: (error: Error) => void,
   onComplete: () => void
@@ -301,7 +302,9 @@ function readSseStream<T>(
         read();  // Continue reading
       })
       .catch((error) => {
-        onError(new HttpError(0, 'Stream read failed', error));
+        // Stop downloading (e.g. after exceeding maxEventSize) and release the connection
+        reader.cancel().catch(() => {});
+        onError(error instanceof HttpError ? error : new HttpError(0, 'Stream read failed', error));
       });
   }
 

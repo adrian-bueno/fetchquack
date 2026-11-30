@@ -1,4 +1,7 @@
-import { SseEvent } from './types';
+import { HttpError, SseEvent } from './types';
+
+/** Default maximum size of one SSE line or one event's data, in characters (16 MiB). */
+export const DEFAULT_MAX_EVENT_SIZE = 16 * 1024 * 1024;
 
 /** Pre-compiled regex for line splitting (performance optimization) @internal */
 const LINE_BREAK_REGEX = /\r\n|\r|\n/;
@@ -16,6 +19,13 @@ export interface SseParserOptions {
      * @default true
      */
     stripOptionalSpace?: boolean;
+
+    /**
+     * Maximum size, in characters, of a single line and of one event's accumulated data.
+     * Exceeding it throws an {@link HttpError} instead of buffering without limit.
+     * @default 16 MiB (16777216)
+     */
+    maxEventSize?: number;
 }
 
 /**
@@ -61,6 +71,7 @@ export interface SseParserOptions {
 export class SseParser<T = any> {
     private readonly parseJson: boolean;
     private readonly stripOptionalSpace: boolean;
+    private readonly maxEventSize: number;
     private readonly decoder = new TextDecoder();
 
     /** Incomplete line buffer (data between line endings) */
@@ -76,6 +87,7 @@ export class SseParser<T = any> {
     constructor(options: SseParserOptions = {}) {
         this.parseJson = options.parseJson ?? false;
         this.stripOptionalSpace = options.stripOptionalSpace ?? true;
+        this.maxEventSize = options.maxEventSize ?? DEFAULT_MAX_EVENT_SIZE;
     }
 
     /**
@@ -102,8 +114,24 @@ export class SseParser<T = any> {
             this.isFirstChunk = false;
         }
 
+        // Fast path: a chunk without line breaks (and no pending CR) cannot complete a line,
+        // so append it without re-scanning the whole buffer (keeps long lines linear)
+        const pendingCR = this.buffer.endsWith('\r');
         this.buffer += chunkText;
-        this.processBuffer();
+        if (pendingCR || /[\r\n]/.test(chunkText)) {
+            this.processBuffer();
+        }
+        this.assertSize(this.buffer.length);
+    }
+
+    /**
+     * Throws when a line or an event's data exceeds `maxEventSize`.
+     * @internal
+     */
+    private assertSize(size: number): void {
+        if (size > this.maxEventSize) {
+            throw new HttpError(0, `SSE event exceeds maxEventSize (${this.maxEventSize} characters)`);
+        }
     }
 
     /**
@@ -205,6 +233,7 @@ export class SseParser<T = any> {
             case 'data':
                 // Multiple data fields are concatenated with newlines
                 this.eventBuffer.data = (this.eventBuffer.data || '') + processedValue + '\n';
+                this.assertSize(this.eventBuffer.data.length - 1);
                 break;
 
             case 'id':

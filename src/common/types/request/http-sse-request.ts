@@ -57,6 +57,13 @@ export interface HttpSseRequest extends HttpRequestBase {
    */
   stripOptionalSpace?: boolean;
 
+  /**
+   * Maximum size, in characters, of a single SSE line and of one event's data.
+   * Larger events are reported through `onError` (and the connection is closed) instead of
+   * being buffered without limit. Default: 16 MiB (16777216 characters)
+   */
+  maxEventSize?: number;
+
   /** Enable automatic reconnection on disconnect. Default: false */
   autoReconnect?: boolean;
 
