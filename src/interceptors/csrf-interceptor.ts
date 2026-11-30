@@ -27,7 +27,12 @@ function getTokenFromCookie(cookieName: string): string | null {
     const value = trimmedCookie.slice(separatorIndex + 1);
 
     if (name === cookieName) {
-      return decodeURIComponent(value);
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        // Not valid percent-encoding: use the raw value instead of failing the request
+        return value;
+      }
     }
   }
 
