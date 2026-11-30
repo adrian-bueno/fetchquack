@@ -66,6 +66,13 @@ const client = new HttpClient({
 | `headerName` | `string` | `'Authorization'` | Name of the auth header |
 | `tokenPrefix` | `string` | `'Bearer '` | Prefix before the token. Set to `''` for API keys. |
 | `shouldSkipAuth` | `(context: HttpInterceptorContext) => boolean` | `() => false` | Return `true` to skip auth for certain requests |
+| `allowedOrigins` | `(string \| RegExp)[]` | *not set* | Origins allowed to receive the token. Relative and same-origin URLs are always allowed. **Recommended.** |
+
+:::caution
+Without `allowedOrigins`, the token is added to **every** request, including requests to third-party origins (analytics, CDNs, other APIs).
+Set `allowedOrigins` to the origins of your APIs: `authInterceptor({ getToken, allowedOrigins: ['https://api.example.com'] })`.
+In v2 the default becomes same-origin only.
+:::
 
 **Examples:**
 

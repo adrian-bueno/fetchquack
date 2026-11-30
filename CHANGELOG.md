@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and Angular 17, 18, 19, 20, 21 and 22 are now tested.
 
 ### Security
+- `authInterceptor` has a new `allowedOrigins` option. When set, the token is only added to those origins (and to same-origin/relative URLs), so it can't
+  leak to third-party APIs. The default is unchanged in 1.x. Setting it is recommended.
 - `csrfInterceptor` only adds the token to same-origin and relative URLs by default (like Angular), so it no longer leaks to third-party origins.
   Use the new `allowedOrigins` option for APIs on other origins. **Behavior change** (allowed in a patch as a security fix): cross-origin requests
   that relied on receiving the token must list their origin in `allowedOrigins`.

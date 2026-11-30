@@ -4,6 +4,7 @@
 import { describe, it, expect, baseUrl, runtime } from '#test-api';
 import { HttpClient, type HttpInterceptorFn } from 'fetchquack';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
+import { authInterceptor } from 'fetchquack/interceptors/auth';
 
 /** Returns the headers the request would be sent with (short-circuits before the network). */
 async function capturedHeaders(interceptor: HttpInterceptorFn, url: string, method = 'POST'): Promise<Record<string, string>> {
@@ -72,5 +73,30 @@ describe('csrfInterceptor', () => {
     const client = new HttpClient({ globalInterceptors: [csrfInterceptor()] });
     const headers = await client.fetch<Record<string, string>>({ method: 'POST', url: `${baseUrl}/headers`, body: {} });
     expect(headers['x-xsrf-token']).toBeUndefined();
+  });
+});
+
+describe('authInterceptor', () => {
+  const getToken = () => 'secret-token';
+
+  it('adds the token to every URL by default (1.x behavior)', async () => {
+    const interceptor = authInterceptor({ getToken });
+    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
+  });
+
+  it('only adds the token to allowed origins when allowedOrigins is set', async () => {
+    const interceptor = authInterceptor({ getToken, allowedOrigins: ['https://api.example', /^https:\/\/[a-z]+\.example\.org$/] });
+    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://eu.example.org/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET'))['Authorization']).toBeUndefined();
+    expect((await capturedHeaders(interceptor, 'https://api.example.evil.test/items', 'GET'))['Authorization']).toBeUndefined();
+  });
+
+  it('does not call getToken for requests that will not receive it', async () => {
+    let calls = 0;
+    const interceptor = authInterceptor({ getToken: () => (calls++, 'secret-token'), allowedOrigins: ['https://api.example'] });
+    await capturedHeaders(interceptor, 'https://other.example/items', 'GET');
+    expect(calls).toBe(0);
   });
 });
