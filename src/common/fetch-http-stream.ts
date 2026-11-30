@@ -2,6 +2,7 @@ import {
   executeFetch,
   ensureContentType,
   executeInterceptorChain,
+  invokeCallback,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
@@ -126,14 +127,15 @@ function readStream(
     .read()
     .then(({ done, value }) => {
       if (done) {
-        onComplete?.();
+        invokeCallback(onComplete, onError);
         return;
       }
 
+      // User callbacks are isolated: their exceptions go to onError without stopping the stream
       if (decoder) {
-        onData?.(decoder.decode(value, { stream: true }));
+        invokeCallback(onData, onError, decoder.decode(value, { stream: true }));
       } else {
-        onData?.(value);
+        invokeCallback(onData, onError, value);
       }
 
       readStream(reader, decoder, onData, onError, onComplete);

@@ -51,6 +51,42 @@ export function safeJsonParse<T>(text: string): T {
 }
 
 /**
+ * Calls a user callback (onData, onEvent, onComplete...) so that its exceptions cannot be
+ * mistaken for transport errors: the request keeps going and the exception is passed, unchanged,
+ * to `onError`. Without `onError` (or if `onError` itself throws) it is rethrown asynchronously,
+ * like an exception thrown by a DOM event listener.
+ *
+ * @internal
+ */
+export function invokeCallback<A extends unknown[]>(
+    callback: ((...args: A) => void) | undefined,
+    onError: ((error: Error) => void) | undefined,
+    ...args: A
+): void {
+    if (!callback) return;
+    try {
+        callback(...args);
+    } catch (error) {
+        reportCallbackError(error, onError);
+    }
+}
+
+/** @internal */
+function reportCallbackError(error: unknown, onError: ((error: Error) => void) | undefined): void {
+    if (onError) {
+        try {
+            onError(error as Error);
+            return;
+        } catch (onErrorFailure) {
+            error = onErrorFailure;
+        }
+    }
+    setTimeout(() => {
+        throw error;
+    }, 0);
+}
+
+/**
  * Checks whether a value is a body type that `fetch`/`XMLHttpRequest` send natively
  * (FormData, URLSearchParams, Blob/File, ArrayBuffer, typed arrays/DataView, ReadableStream).
  * Such bodies must be passed through untouched, never JSON-serialized.

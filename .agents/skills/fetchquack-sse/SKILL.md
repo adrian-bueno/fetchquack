@@ -31,7 +31,7 @@ Follows the WHATWG "event stream interpretation" rules:
   - `204`: `onComplete`, no reconnect.
   - Wrong `Content-Type`: `onError` + `onComplete`, no reconnect (as the spec requires).
   - Success: `retryPolicy.reset()`, then read the stream.
-- **Per event:** `event.id` updates `lastEventId`, and `event.retry` calls `retryPolicy.setCustomInterval()`.
+- **Per event:** `event.id` updates `lastEventId`, and `event.retry` calls `retryPolicy.setCustomInterval()`. `onEvent` runs through `invokeCallback`, so its exceptions go to `onError` and never count as stream errors.
 - **Stream end or error:** `scheduleReconnect()`. When `autoReconnect` is false, `finish()` calls `onComplete` (at most once, never after a user abort).
 - **User abort:** the `signal` triggers `cleanup()`, which sets `isAborted`, clears the timer, cancels the reader *before* aborting the controller (Deno leak), and doesn't call `onComplete`.
 - **Max retries:** `onError('Maximum retry attempts (n) reached')` + `finish()`.
@@ -44,7 +44,6 @@ Follows the WHATWG "event stream interpretation" rules:
 
 ## Known issues (see the maintainer's roadmap)
 - An already-aborted signal is ignored.
-- Exceptions thrown by `onEvent` are treated as stream errors and trigger a reconnect.
 - `reset()` discards the server `retry:` value.
 - An empty `id:` doesn't reset `lastEventId`.
 - The parser buffer is unbounded.

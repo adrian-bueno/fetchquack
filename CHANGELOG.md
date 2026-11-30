@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- Exceptions thrown by `onData` (`fetchStream`) or `onEvent`/`onComplete` (`sse`) are passed unchanged to `onError`, and the stream continues.
+  Previously they were reported as `HttpError('Stream read failed')`, cancelled the stream, and made `sse()` reconnect.
 - Server runtimes: a failed upload with `onUploadProgress` is retried with a buffered body only if the runtime rejected the streamed body before sending anything.
   Previously any failure (e.g. a dropped connection or a redirect) re-sent the request, which could duplicate non-idempotent requests.
 - Server runtimes: upload progress now follows the bytes actually read by `fetch`. Previously every chunk was queued up front, so progress hit 100% before the request was sent.

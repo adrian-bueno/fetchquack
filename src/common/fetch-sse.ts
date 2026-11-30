@@ -1,4 +1,4 @@
-import { executeFetch, ensureContentType, executeInterceptorChain } from './fetch-common';
+import { executeFetch, ensureContentType, executeInterceptorChain, invokeCallback } from './fetch-common';
 import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
 import { SseParser } from './sse-parser';
 import { HttpInterceptorFn, HttpSseRequest, HttpInterceptorContext, HttpError, SseEvent } from './types';
@@ -110,7 +110,7 @@ export function fetchSse<T = any>(
   function finish() {
     if (isFinished || isAborted) return;
     isFinished = true;
-    request.onComplete?.();
+    invokeCallback(request.onComplete, request.onError);
   }
 
   /**
@@ -218,7 +218,8 @@ export function fetchSse<T = any>(
             if (event.id) lastEventId = event.id;
             // Server can override retry interval
             if (event.retry !== undefined) retryPolicy.setCustomInterval(event.retry);
-            request.onEvent?.(event);
+            // User callback is isolated: its exceptions go to onError, the connection is not affected
+            invokeCallback(request.onEvent, request.onError, event);
           },
           (error) => {
             currentReader = null;

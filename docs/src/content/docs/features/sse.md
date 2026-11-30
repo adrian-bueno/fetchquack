@@ -12,6 +12,8 @@ fetchquack provides a complete implementation of the [SSE specification](https:/
 - `onError` -- Called on connection errors
 - `onComplete` -- Called once when the connection ends for good: the server closed the stream (or failed) and `autoReconnect` is off, the server replied `204`, the `Content-Type` is not `text/event-stream`, or the maximum number of retries was reached. Not called when you abort.
 
+If `onEvent` (or `onComplete`) throws, the exception is passed unchanged to `onError` and the connection is not affected: no reconnect, and later events keep arriving. Without `onError`, it's rethrown asynchronously, like an exception in a DOM event listener. `fetchStream()` handles `onData` the same way.
+
 Use `AbortController` to close the connection.
 
 ## Basic SSE Connection
