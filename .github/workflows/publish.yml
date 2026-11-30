@@ -2,6 +2,7 @@ name: Publish to npm
 
 # Publishes on version tags (vX.Y.Z). The full CI matrix must pass first, and the
 # exact dist/ artifact built and tested by CI is the one that gets published.
+# Once the package is published, the docs site is deployed from the same tag.
 
 on:
   push:
@@ -61,3 +62,14 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
+
+  docs:
+    name: Deploy docs
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yml
+    with:
+      ref: ${{ github.ref_name }}

@@ -1,9 +1,23 @@
 name: Deploy Docs to GitHub Pages
 
+# The live docs describe the latest release, not main. They are deployed:
+# - by publish.yml, after a release has been published to npm (from the release tag)
+# - manually, from any ref (default: the latest vX.Y.Z tag), e.g. to ship a docs-only fix between releases
+
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build the docs from
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref (tag, branch or SHA) to build the docs from. Empty = latest vX.Y.Z tag
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -20,6 +34,22 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Check out the requested ref
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -z "$REF" ]; then
+            REF=$(git tag --list 'v*.*.*' --sort=-version:refname | head -n 1)
+            if [ -z "$REF" ]; then
+              echo "::error::No vX.Y.Z tag found and no ref given"
+              exit 1
+            fi
+          fi
+          echo "Building docs from $REF"
+          git checkout --detach "$REF"
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

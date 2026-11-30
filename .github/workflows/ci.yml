@@ -1,11 +1,11 @@
 name: CI
 
 # Build once, then run the shared test suite across runtime, browser, Angular and TypeScript versions.
-# Pull requests run a reduced matrix; pushes to main and release branches run the full matrix.
+# Pull requests run a reduced matrix; pushes to main, release/** and hotfix/** branches run the full matrix.
 
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main, 'release/**', 'hotfix/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
