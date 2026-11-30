@@ -36,8 +36,10 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
    - The workspace package is named `ngx`, which makes ng-packagr emit `fesm2022/ngx.mjs`, the file the `./ngx` export points to.
 3. It deletes the generated `package.json`, `README.md`, `.npmignore` and the unbundled `esm2022/`.
 
-## Known issues
-- `sse()` maps every `onError` to `observer.error()`. That ends the Observable and aborts auto-reconnect.
+## SSE error semantics
+- Without `autoReconnect`, `onError` → `observer.error()`.
+- With `autoReconnect`, an error is terminal only if the core calls `onComplete` in the same tick (max retries, invalid Content-Type). In that case the Observable errors.
+  Otherwise the error is transient (the client reconnects) and the Observable stays open. See `ngx-http-client.ts` `sse()`.
 
 ## Tests
 Angular test apps per major (`test/angular/vNN`) share one harness and one Playwright e2e suite (see `fetchquack-add-test`).

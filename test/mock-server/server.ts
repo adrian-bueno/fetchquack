@@ -37,6 +37,9 @@ async function createMockServer(config: MockServerConfig): Promise<{
   const htmlEsmPath = path.resolve(import.meta.dir, './test-page.esm.html');
   const htmlIifePath = path.resolve(import.meta.dir, './test-page.iife.html');
 
+  // Request counters per key for /sse-flaky
+  const flakyAttempts = new Map<string, number>();
+
   const server = Bun.serve({
     port,
     hostname: host,
@@ -493,6 +496,26 @@ async function createMockServer(config: MockServerConfig): Promise<{
             'Connection': 'keep-alive',
             ...corsHeaders
           }
+        });
+      }
+
+      // SSE endpoint that fails the first `failures` requests for a given `key` (HTTP 500),
+      // then streams `count` events and closes. Used to test reconnecting after errors.
+      if (path === '/sse-flaky') {
+        const key = url.searchParams.get('key') || 'default';
+        const failures = parseInt(url.searchParams.get('failures') || '1');
+        const count = parseInt(url.searchParams.get('count') || '2');
+        const attempt = (flakyAttempts.get(key) ?? 0) + 1;
+        flakyAttempts.set(key, attempt);
+
+        if (attempt <= failures) {
+          return new Response('Temporary failure', { status: 500, headers: corsHeaders });
+        }
+
+        let body = '';
+        for (let i = 1; i <= count; i++) body += `id: ${i}\ndata: flaky ${i}\n\n`;
+        return new Response(body, {
+          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
         });
       }
 

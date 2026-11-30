@@ -202,6 +202,12 @@ export class NotificationsComponent {
 }
 ```
 
+How the `sse()` Observable ends:
+- **Without `autoReconnect`:** the Observable errors on the first error, and completes when the server closes the stream.
+- **With `autoReconnect`:** transient errors (a failed request, a dropped connection) don't end the Observable. The client reconnects and events keep flowing.
+  The Observable errors only on terminal failures: the maximum number of retries was reached, or the response isn't `text/event-stream`.
+- **Unsubscribing** closes the connection.
+
 ## Interceptors with Dependency Injection
 
 The key advantage of the Angular wrapper: interceptors can use Angular's `inject()` function to access services:

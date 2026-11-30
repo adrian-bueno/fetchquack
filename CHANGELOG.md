@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- `NgxHttpClient.sse()` with `autoReconnect: true` no longer ends the Observable on the first transient error, which aborted the reconnect.
+  It now errors only on terminal failures (maximum retries reached, invalid `Content-Type`).
 - `sse()` now calls `onComplete` (once) when the connection ends and `autoReconnect` is off: the server closed the stream or the request failed
   (after `onError`). Previously it was never called, and `NgxHttpClient.sse()` Observables never completed.
 - `fetch()` with `onUploadProgress`/`onDownloadProgress` now honors `signal`: the request (XMLHttpRequest in browsers, fetch on server runtimes) is aborted,

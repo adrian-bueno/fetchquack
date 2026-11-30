@@ -184,9 +184,13 @@ export class NgxHttpClient {
    * Automatically manages AbortController - connection is closed when
    * the Observable subscription is disposed (unsubscribed).
    *
-   * **Note:** Auto-reconnect is handled internally by the base client.
-   * The Observable will continue emitting events across reconnections
-   * until explicitly unsubscribed or max retries exceeded.
+   * **Errors:**
+   * - Without `autoReconnect`, the first error errors the Observable.
+   * - With `autoReconnect`, transient errors (failed request, dropped stream) do not end the
+   *   Observable: the base client reconnects and events keep flowing. The Observable only errors
+   *   on terminal failures (maximum retries reached, invalid Content-Type).
+   *
+   * The Observable completes when the connection ends for good (see `HttpClient.sse` `onComplete`).
    *
    * @typeParam T - Type of parsed event data
    * @param request - SSE request configuration
@@ -222,14 +226,35 @@ export class NgxHttpClient {
     return new Observable<SseEvent<T>>(observer => {
       const abortController = new AbortController();
 
+      // With autoReconnect, an error is only terminal when the base client finishes the
+      // connection right after reporting it (it calls onComplete synchronously). Otherwise it
+      // reconnects, so the error must not end the Observable (that would abort the reconnect).
+      let pendingError: unknown = null;
+
       // Delegate to base SSE client with Observable callbacks
       this.httpClient.sse<T>({
         ...request,
         signal: abortController.signal,
         interceptors: wrapInterceptorsNgContext(request.interceptors, this.injector),
         onEvent: (event: SseEvent<T>) => observer.next(event),
-        onError: (error: any) => observer.error(error),
-        onComplete: () => observer.complete(),
+        onError: (error: unknown) => {
+          if (!request.autoReconnect) {
+            observer.error(error);
+            return;
+          }
+          pendingError = error;
+          queueMicrotask(() => {
+            // No onComplete in the same tick: transient error, the client is reconnecting
+            pendingError = null;
+          });
+        },
+        onComplete: () => {
+          if (pendingError !== null) {
+            observer.error(pendingError);
+          } else {
+            observer.complete();
+          }
+        },
       });
 
       // Cleanup: close SSE connection when Observable unsubscribed

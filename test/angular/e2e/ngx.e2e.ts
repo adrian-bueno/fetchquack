@@ -86,6 +86,19 @@ test.describe('NgxHttpClient.sse', () => {
     expect(events.map((e) => e.id)).toEqual(['1', '2', '3']);
   });
 
+  test('completes when the server closes the stream (autoReconnect off)', async ({ page }) => {
+    expect(await harness(page, 'sseCompletes')).toBe(2);
+  });
+
+  test('keeps the Observable alive and reconnects after a transient error (autoReconnect on)', async ({ page }) => {
+    expect(await harness(page, 'sseReconnectAfterError')).toEqual({ data: ['flaky 1', 'flaky 2'] });
+  });
+
+  test('errors once the retries are exhausted (autoReconnect on)', async ({ page }) => {
+    const result = await harness<{ error: string | null }>(page, 'sseMaxRetriesError');
+    expect(result.error).toContain('Maximum retry attempts');
+  });
+
   test('updates the view from SSE events (change detection)', async ({ page }) => {
     await page.click('#start-sse');
     await expect(page.locator('#sse-count')).toHaveText('events: 3');

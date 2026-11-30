@@ -94,6 +94,51 @@ export function installHarness(injector: Injector, angularVersion: string): void
       );
       return events.map((event) => ({ id: event.id, data: event.data }));
     },
+
+    /** SSE with autoReconnect: the first request fails (HTTP 500), the reconnect succeeds. */
+    async sseReconnectAfterError() {
+      const key = Math.random().toString(36).slice(2);
+      try {
+        const events = await lastValueFrom(
+          http
+            .sse({
+              method: 'GET',
+              url: `${api}/sse-flaky?key=${key}&failures=1&count=2`,
+              autoReconnect: true,
+              retryPolicy: { initialInterval: 50, jitter: 0, maxRetries: 3 },
+            })
+            .pipe(take(2), toArray()),
+        );
+        return { data: events.map((event) => event.data) };
+      } catch (error: any) {
+        return { error: String(error?.message ?? error) };
+      }
+    },
+
+    /** SSE with autoReconnect against an endpoint that always fails: errors once retries are exhausted. */
+    async sseMaxRetriesError() {
+      try {
+        await lastValueFrom(
+          http.sse({
+            method: 'GET',
+            url: `${api}/sse-always-fail`,
+            autoReconnect: true,
+            retryPolicy: { initialInterval: 20, jitter: 0, maxRetries: 2 },
+          }),
+        );
+        return { error: null };
+      } catch (error: any) {
+        return { error: String(error?.message ?? error) };
+      }
+    },
+
+    /** SSE without autoReconnect completes when the server closes the stream. */
+    async sseCompletes() {
+      const events = await lastValueFrom(
+        http.sse({ method: 'GET', url: `${api}/sse?count=2&delay=10` }).pipe(toArray()),
+      );
+      return events.length;
+    },
   };
 
   (window as any).ngxHarness = harness;
