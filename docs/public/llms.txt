@@ -7,7 +7,8 @@ Key things to know:
 - `fetch()` returns `Promise<T>` for standard HTTP requests
 - `fetchStream()` and `sse()` return `void` and deliver data through callbacks (`onData`, `onEvent`, `onError`, `onComplete`). Use `AbortController` for cancellation — they do NOT return an abort function
 - `HttpError` has `statusCode`, `message`, and `error?` properties only (no `statusText` or `response`)
-- `HttpJsonParseError` and `HttpAbortError` extend `HttpError` (not `Error` directly). `HttpError` has `statusCode`, the standard `cause`, `url`, `method`, `statusText`, `headers` and (for `fetch()` status errors) a truncated `responseBody`. `error.error` is deprecated (use `cause`)
+- `timeout` (ms) on any request: `fetch()` covers the whole call; `fetchStream()`/`sse()` only the wait for the response headers. Expiry → `HttpTimeoutError`
+- `HttpJsonParseError`, `HttpAbortError` and `HttpTimeoutError` extend `HttpError` (not `Error` directly). `HttpError` has `statusCode`, the standard `cause`, `url`, `method`, `statusText`, `headers` and (for `fetch()` status errors) a truncated `responseBody`. `error.error` is deprecated (use `cause`)
 - All `SseEvent` fields (`id`, `event`, `data`, `retry`) are optional
 - All `RetryPolicyConfig` fields are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=1000 (ms)
 - The Angular wrapper (`fetchquack/ngx`) returns Observables for `fetchStream()` and `sse()`, and supports both Promise and Observable modes for `fetch()`

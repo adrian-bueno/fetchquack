@@ -41,4 +41,19 @@ export interface HttpRequestBase {
 
   /** AbortSignal to cancel in-flight requests */
   signal?: AbortSignal;
+
+  /**
+   * Timeout in milliseconds. When it expires the request is aborted and fails with `HttpTimeoutError`.
+   * - `fetch()`: covers the whole call, including the interceptors and reading the response body.
+   * - `fetchStream()` and `sse()`: covers the wait for the response headers (each connection attempt for SSE),
+   *   so a long-lived stream is not cut off once it has started.
+   *
+   * Not set (or `0`): no timeout.
+   *
+   * @example
+   * ```typescript
+   * await client.fetch({ method: 'GET', url: '/api/report', timeout: 5000 });
+   * ```
+   */
+  timeout?: number;
 }

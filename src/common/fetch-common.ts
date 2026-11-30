@@ -7,6 +7,7 @@ import {
   HttpJsonParseError,
   HttpError,
   HttpAbortError,
+  HttpTimeoutError,
 } from "./types";
 import { hasHeader } from "./headers";
 
@@ -309,4 +310,68 @@ export function toHttpError(error: unknown, context: HttpInterceptorContext, sig
  */
 export function isAbortError(error: unknown, signal?: AbortSignal): boolean {
     return Boolean(signal?.aborted) || error instanceof HttpAbortError || (error as { name?: string } | null)?.name === 'AbortError';
+}
+
+/**
+ * A request deadline: `signal` aborts when the user's signal aborts or when the timeout expires.
+ * @internal
+ */
+export interface RequestDeadline {
+    /** Signal to pass to fetch/XHR (the user's signal when there is no timeout) */
+    readonly signal: AbortSignal | undefined;
+    /** True once the timeout expired */
+    timedOut(): boolean;
+    /** Stops the timer (call when the request no longer needs it) */
+    clear(): void;
+    /** The error to report once the timeout expired */
+    error(context: HttpInterceptorContext, cause?: unknown): HttpTimeoutError;
+}
+
+/**
+ * Starts the `timeout` of a request, combined with the user's signal.
+ * Without a positive timeout it only forwards the user's signal.
+ * @internal
+ */
+export function startDeadline(signal: AbortSignal | undefined, timeout: number | undefined): RequestDeadline {
+    if (!timeout || !(timeout > 0)) {
+        return {
+            signal,
+            timedOut: () => false,
+            clear: () => {},
+            error: (context, cause) => new HttpTimeoutError('Request timed out', cause as Error, { url: context.url, method: context.method }),
+        };
+    }
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort(new DOMException(`Request timed out after ${timeout} ms`, 'TimeoutError'));
+    }, timeout);
+    return {
+        signal: signal ? anySignal(signal, controller.signal) : controller.signal,
+        timedOut: () => timedOut,
+        clear: () => clearTimeout(timer),
+        error: (context, cause) => new HttpTimeoutError(
+            `Request timed out after ${timeout} ms`,
+            cause instanceof Error ? cause : undefined,
+            { url: context.url, method: context.method }
+        ),
+    };
+}
+
+/**
+ * A signal that aborts when either signal aborts (`AbortSignal.any` where available).
+ * @internal
+ */
+function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
+    if (typeof AbortSignal.any === 'function') return AbortSignal.any([a, b]);
+    const controller = new AbortController();
+    const abortFrom = (source: AbortSignal) => () => controller.abort(source.reason);
+    if (a.aborted) controller.abort(a.reason);
+    else if (b.aborted) controller.abort(b.reason);
+    else {
+        a.addEventListener('abort', abortFrom(a), { once: true, signal: controller.signal });
+        b.addEventListener('abort', abortFrom(b), { once: true, signal: controller.signal });
+    }
+    return controller.signal;
 }

@@ -254,6 +254,7 @@ interface HttpSseRequest {
   headers?: Record<string, string>;       // HTTP headers
   interceptors?: HttpInterceptorFn[];     // Interceptor chain
   signal?: AbortSignal;                   // Cancellation signal
+  timeout?: number;                       // ms to wait for the response headers, per connection attempt (HttpTimeoutError → onError)
   parseJson?: boolean;                    // Parse data as JSON (default: false)
   stripOptionalSpace?: boolean;           // Strip space after colon in fields (default: true)
   maxEventSize?: number;                  // Max characters per line / event data (default: 16 MiB); larger → onError

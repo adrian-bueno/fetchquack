@@ -6,6 +6,7 @@ import {
   mergeInterceptors,
   createStatusError,
   toHttpError,
+  startDeadline,
 } from './fetch-common';
 import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
 import { SseParser } from './sse-parser';
@@ -177,11 +178,15 @@ export function fetchSse<T = any>(
     // Execute request through interceptor chain
     // The context actually sent (interceptors may replace it), for error details
     let sentContext = context;
+    // Aborts with the connection, or when `timeout` expires before the response headers arrive
+    const deadline = startDeadline(abortController.signal, request.timeout);
     executeInterceptorChain(context, interceptors, (ctx) => {
       sentContext = ctx;
-      return executeFetch(ctx, abortController!);
+      return executeFetch(ctx, deadline.signal);
     })
       .then(async (response) => {
+        // The response has started: the timeout no longer applies
+        deadline.clear();
         // Check if aborted while waiting for response
         if (isAborted) {
           response.response.body?.cancel().catch(() => {});
@@ -257,7 +262,15 @@ export function fetchSse<T = any>(
         );
       })
       .catch((error) => {
-        if (isAborted || error.name === 'AbortError') return;
+        deadline.clear();
+        if (isAborted) return;
+        if (deadline.timedOut()) {
+          // A connection attempt that timed out is a failed attempt: report it and reconnect if enabled
+          request.onError?.(deadline.error(sentContext, error));
+          scheduleReconnect();
+          return;
+        }
+        if (error.name === 'AbortError') return;
         request.onError?.(toHttpError(error, sentContext));
         scheduleReconnect();
       });

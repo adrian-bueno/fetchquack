@@ -174,6 +174,7 @@ interface HttpRequest {
   parseJson?: boolean;                      // Default: true - parse response as JSON
   decodeToString?: boolean;                 // Default: true - false returns Uint8Array
   signal?: AbortSignal;                     // Optional: Cancellation signal
+  timeout?: number;                         // Optional: Timeout in ms (HttpTimeoutError)
   interceptors?: HttpInterceptorFn[];       // Optional: Request-specific interceptors
   onUploadProgress?: (progress: HttpProgressEvent) => void;    // Optional
   onDownloadProgress?: (progress: HttpProgressEvent) => void;  // Optional
@@ -199,11 +200,33 @@ setTimeout(() => controller.abort(), 5000);
 try {
   const data = await requestPromise;
 } catch (error) {
-  if (error instanceof HttpError && error.statusCode === 0) {
+  if (error instanceof HttpAbortError) {
     console.log('Request was cancelled');
   }
 }
 ```
+
+### Timeouts
+
+Set `timeout` (milliseconds) to abort a request that takes too long. It rejects with `HttpTimeoutError` (an `HttpError` with `statusCode` 0):
+
+```typescript
+import { HttpTimeoutError } from 'fetchquack';
+
+try {
+  const report = await client.fetch({ method: 'GET', url: '/api/report', timeout: 5000 });
+} catch (error) {
+  if (error instanceof HttpTimeoutError) {
+    console.log('The server took more than 5 seconds');
+  }
+}
+```
+
+- `fetch()`: the timeout covers the whole call, including interceptors and reading the response body.
+- `fetchStream()` and `sse()`: it covers the wait for the response headers, so a long stream isn't cut off once it has started.
+  The error goes to `onError`. For `sse()` it applies to every connection attempt, and a timed-out attempt is retried when `autoReconnect` is on.
+
+`timeout` and `signal` can be combined. Aborting the signal still rejects with `HttpAbortError`.
 
 ### Request-Specific Interceptors
 
@@ -299,7 +322,8 @@ class HttpError extends Error {
   readonly error?: Error;         // Deprecated: use cause
 }
 
-class HttpAbortError extends HttpError {} // fetch() cancelled through signal; statusCode 0
+class HttpAbortError extends HttpError {}   // fetch() cancelled through signal; statusCode 0
+class HttpTimeoutError extends HttpError {} // timeout expired; statusCode 0
 
 class HttpJsonParseError extends HttpError {
   readonly responseText: string; // Raw response text (truncated to ~500 chars)

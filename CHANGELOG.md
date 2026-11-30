@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `timeout` option (milliseconds) for every request kind. It rejects with the new `HttpTimeoutError` (extends `HttpError`, `statusCode` 0).
+  For `fetch()` it covers the whole call; for `fetchStream()` and `sse()` the wait for the response headers (each connection attempt for SSE).
 - `HttpError` describes the failed request: `url` (after interceptors), `method`, `statusText`, response `headers`, and for `fetch()` status errors
   the response body as `responseBody` (truncated to 500 characters). The underlying error is available as the standard `cause`.
 - `HttpAbortError` (extends `HttpError`, `statusCode` 0): `fetch()` rejects with it when the request is cancelled through `signal`, on every code path.

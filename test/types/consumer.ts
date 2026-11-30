@@ -8,6 +8,7 @@ import {
   HttpError,
   HttpJsonParseError,
   HttpAbortError,
+  HttpTimeoutError,
   type HttpInterceptorFn,
   type HttpRequest,
   type HttpSseRequest,
@@ -44,7 +45,7 @@ interface User {
 }
 
 async function requests() {
-  const user: User = await client.fetch<User>({ method: 'GET', url: '/user' });
+  const user: User = await client.fetch<User>({ method: 'GET', url: '/user', timeout: 5000 });
   const text: string = await client.fetch({ method: 'GET', url: '/page', parseJson: false });
   const bytes: Uint8Array = await client.fetch({ method: 'GET', url: '/file', decodeToString: false });
   void user;
@@ -85,6 +86,7 @@ function streaming(controller: AbortController) {
 
 function errors(error: unknown): string | undefined {
   if (error instanceof HttpJsonParseError) return error.responseText;
+  if (error instanceof HttpTimeoutError) return 'timeout';
   if (error instanceof HttpAbortError) return 'aborted';
   if (error instanceof HttpError) {
     const cause: unknown = error.cause;

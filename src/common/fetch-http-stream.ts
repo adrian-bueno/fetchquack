@@ -7,6 +7,7 @@ import {
   createStatusError,
   toHttpError,
   isAbortError,
+  startDeadline,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
@@ -63,13 +64,17 @@ export function fetchHttpStream(
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response
+  // Aborts on the user's signal, or when `timeout` expires before the response headers arrive
+  const deadline = startDeadline(request.signal, request.timeout);
   // The context actually sent (interceptors may replace it), for error details
   let sentContext = context;
   executeInterceptorChain(context, interceptors, (ctx) => {
     sentContext = ctx;
-    return executeFetch(ctx, request.signal);
+    return executeFetch(ctx, deadline.signal);
   })
     .then(async (response) => {
+      // The response has started: the timeout no longer applies
+      deadline.clear();
       if (!response.ok) {
         // Release the error response body (keep-alive connections, Deno resource tracking)
         request.onError?.(await createStatusError(response, sentContext, false));
@@ -88,6 +93,11 @@ export function fetchHttpStream(
       void readStream(reader, decoder, request.onData as any, request.onError, request.onComplete);
     })
     .catch((error) => {
+      deadline.clear();
+      if (deadline.timedOut() && !request.signal?.aborted) {
+        request.onError?.(deadline.error(sentContext, error));
+        return;
+      }
       // An abort is expected when the user cancels - don't report it as an error
       if (isAbortError(error, request.signal)) return;
       request.onError?.(toHttpError(error, sentContext, request.signal));

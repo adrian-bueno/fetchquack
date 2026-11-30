@@ -76,6 +76,7 @@ interface HttpRequest {
   headers?: Record<string, string>;         // HTTP headers (Content-Type auto-detected)
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
   signal?: AbortSignal;                     // Cancellation signal
+  timeout?: number;                         // ms; the whole call. Rejects with HttpTimeoutError
   parseJson?: boolean;                      // Parse response as JSON (default: true)
   decodeToString?: boolean;                 // Decode to string (default: true), false for Uint8Array
   onUploadProgress?: (progress: HttpProgressEvent) => void;
@@ -97,6 +98,7 @@ interface HttpStreamRequestBinary {
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
+  timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
   decodeToString?: false;                   // Binary mode (default)
   onData?: (chunk: Uint8Array) => void;
   onError?: (error: Error) => void;
@@ -110,6 +112,7 @@ interface HttpStreamRequestString {
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
+  timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
   decodeToString: true;                     // Text mode
   onData?: (chunk: string) => void;
   onError?: (error: Error) => void;
@@ -129,6 +132,7 @@ interface HttpSseRequest {
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
+  timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
   parseJson?: boolean;                      // Parse event data as JSON (default: false)
   stripOptionalSpace?: boolean;             // Strip space after colon (default: true)
   maxEventSize?: number;       // Max characters per SSE line / event data. Default: 16 MiB
@@ -276,6 +280,16 @@ Thrown by `fetch()` when the request is cancelled through `signal`. Extends `Htt
 ```typescript
 class HttpAbortError extends HttpError {
   readonly name: string;  // Always 'HttpAbortError'
+}
+```
+
+### HttpTimeoutError
+
+Thrown by `fetch()` (or passed to `onError` by `fetchStream()`/`sse()`) when the request's `timeout` expires. Extends `HttpError`, `statusCode` is always `0`.
+
+```typescript
+class HttpTimeoutError extends HttpError {
+  readonly name: string;  // Always 'HttpTimeoutError'
 }
 ```
 

@@ -7,6 +7,7 @@ import {
   mergeInterceptors,
   createStatusError,
   toHttpError,
+  startDeadline,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
@@ -44,6 +45,7 @@ export interface FetchHttpOptions {
  * @returns Promise resolving to the response data
  * @throws {HttpError} On HTTP errors (non-2xx status) or network failures
  * @throws {HttpAbortError} When the request is cancelled through `signal`
+ * @throws {HttpTimeoutError} When `timeout` expires
  * @throws {HttpJsonParseError} When JSON parsing fails
  *
  * @example
@@ -74,13 +76,15 @@ export async function fetchHttp<T = any>(
   // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).
   // Both end the same interceptor chain, so interceptors, the status check and parsing are identical.
   const trackProgress = Boolean(request.onUploadProgress || request.onDownloadProgress);
+  // Aborts on the user's signal or when `timeout` expires (covers the whole call)
+  const deadline = startDeadline(request.signal, request.timeout);
   // The context actually sent (interceptors may replace it), for error details
   let sentContext = context;
   const finalHandler = (ctx: HttpInterceptorContext) => {
     sentContext = ctx;
     return trackProgress
-      ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, request.signal)
-      : executeFetch(ctx, request.signal);
+      ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, deadline.signal)
+      : executeFetch(ctx, deadline.signal);
   };
 
   try {
@@ -100,7 +104,10 @@ export async function fetchHttp<T = any>(
     const buffer = await response.response.arrayBuffer();
     return new Uint8Array(buffer);
   } catch (error) {
+    if (deadline.timedOut() && !request.signal?.aborted) throw deadline.error(sentContext, error);
     // HttpErrors are re-thrown as-is; aborts become HttpAbortError; other errors are wrapped
     throw toHttpError(error, sentContext, request.signal);
+  } finally {
+    deadline.clear();
   }
 }

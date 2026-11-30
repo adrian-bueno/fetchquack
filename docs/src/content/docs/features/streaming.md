@@ -353,6 +353,7 @@ interface HttpStreamRequestBinary {
   headers?: Record<string, string>;     // HTTP headers
   interceptors?: HttpInterceptorFn[];   // Interceptor chain
   signal?: AbortSignal;                 // Cancellation signal
+  timeout?: number;                     // ms to wait for the response headers (HttpTimeoutError → onError); not a limit on the stream
   decodeToString?: false;               // Binary mode (default)
   onData?: (chunk: Uint8Array) => void; // Data callback
   onError?: (error: Error) => void;     // Error callback
@@ -367,6 +368,7 @@ interface HttpStreamRequestString {
   headers?: Record<string, string>;
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
+  timeout?: number;
   decodeToString: true;                 // Text mode
   onData?: (chunk: string) => void;     // Data callback (string chunks)
   onError?: (error: Error) => void;
