@@ -107,11 +107,17 @@ Required tools: Bun, Node.js (Vitest), Deno 2.x. `test/run-tests.ts` installs `t
 
 ## Git workflow
 
-- Branches:
-  - `main` holds released code.
-  - `develop` is the integration branch.
-  - Each version is developed on `release/x.y.z`. The first release branch is created from `develop`, and each following one **from the previous release branch** (stacked).
-- **Agents never merge into `develop` or `main`, and never push, tag or publish** unless the maintainer explicitly asks. The maintainer reviews and merges each release branch.
+Continuous development on `main` (trunk-based). See the `fetchquack-release` skill for the full process.
+
+- **`main`** is the only long-lived branch. It may hold unreleased work but must always be releasable: CI green, docs and `[Unreleased]` changelog up to date.
+- **Releases are tags** (`vX.Y.Z`) on `main`. A tag publishes to npm and then deploys the docs site, so the live docs always match the latest release, not `main`.
+- **Every change** goes on a short-lived branch (`fix/<topic>`, `feat/<topic>`, `refactor/<topic>`, `docs/<topic>`, `ci/<topic>`, `chore/<topic>`) created from `main`
+  and is merged into `main` through a PR. Code, tests, docs and the changelog line land together.
+- **Hotfixes** for a released version while `main` holds unreleased work: `hotfix/x.y.z` from the latest tag, tag the release from it, then bring the fix into `main`.
+- **Batch work** (e.g. the local `improvements-plan.md` roadmap): stacked `release/x.y.z` branches, the first from `main`, each following one from the previous release branch.
+  The maintainer reviews each one, merges it into `main`, and deletes it.
+- PRs are merged with rebase-merge or a merge commit, **never squash**, so one-commit-per-change survives.
+- **Agents never merge into `main`, and never push, tag or publish** unless the maintainer explicitly asks. The maintainer reviews and merges.
 - **One logical change per commit** (one bug fix with its test, one feature, one refactor). Use Conventional Commits: `fix(sse): …`, `feat(client): …`, `refactor: …`,
   `test: …`, `ci: …`, `docs: …`, `chore(deps): …`, `chore(release): x.y.z`.
 - Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog format) in the same commit.

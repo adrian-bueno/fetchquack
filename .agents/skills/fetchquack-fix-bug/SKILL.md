@@ -18,7 +18,7 @@ description: Mandatory test-first workflow for fixing bugs in fetchquack — rep
 6. **Update docs (same commit).** If the fix changes the public interface or documented behavior (a new option, a default, an error type, when a callback fires),
    update the JSDoc, the docs pages and `docs/public/llms.txt` as listed in the "Documentation" section of `AGENTS.md`. Grep `docs/` and `README.md` for the names you touched. Add a line under `## [Unreleased]` → `### Fixed`
    (or `### Security`) in `CHANGELOG.md`.
-7. **Commit once** on the current `release/x.y.z` branch:
+7. **Commit once** on the current working branch (a `fix/<topic>` branch from `main`, or the current `release/x.y.z` batch branch):
    ```
    fix(<scope>): <what is fixed>
 
