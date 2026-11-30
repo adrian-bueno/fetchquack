@@ -149,4 +149,8 @@ describe('HttpClient - SSE Reconnection', () => {
         // connection 1 sets id 5, connection 2 resets it with an empty "id:" field
         expect(await collectLastEventIds('5,', 3)).toEqual(['none', '5', 'none']);
     });
+
+    it('replaces a user-provided Last-Event-ID header (any casing) instead of duplicating it', async () => {
+        expect(await collectLastEventIds('8', 2, { 'last-event-id': '7' })).toEqual(['7', '8']);
+    });
 });

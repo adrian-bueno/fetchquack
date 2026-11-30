@@ -68,7 +68,9 @@ export function fetchSse<T = any>(
   // These variables maintain state across reconnection attempts
   let abortController: AbortController | null = null;
   let isAborted = false;  // True when user explicitly aborts
-  let lastEventId = request.headers?.['Last-Event-ID'] ?? '';  // For resumable connections
+  // For resumable connections: seeded from a user-provided Last-Event-ID header (any casing)
+  const userLastEventIdHeader = Object.keys(request.headers ?? {}).find((name) => name.toLowerCase() === 'last-event-id');
+  let lastEventId = userLastEventIdHeader ? request.headers![userLastEventIdHeader] : '';
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let currentReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let isFinished = false;  // True once onComplete has been called (it is called at most once)
@@ -152,7 +154,8 @@ export function fetchSse<T = any>(
 
     // Build headers with SSE-specific values
     const headers = { ...request.headers };
-    // Send Last-Event-ID for resumable connections
+    // Send Last-Event-ID for resumable connections (replacing the user's header, whatever its casing)
+    if (userLastEventIdHeader) delete headers[userLastEventIdHeader];
     if (lastEventId) headers['Last-Event-ID'] = lastEventId;
     ensureContentType(headers, request.body ?? null);
     // Request SSE content type
