@@ -42,7 +42,7 @@ for (const { name, progress } of paths) {
     it('truncates a long error body', async () => {
       const client = new HttpClient();
       const error = await rejection(client.fetch({ method: 'GET', url: `${baseUrl}/status?code=500&size=2000`, ...progress }));
-      expect(error.responseBody).toBe('x'.repeat(500) + '...');
+      expect(error.responseBody).toBe(`${'x'.repeat(500)}...`);
     });
 
     it('reports the URL sent after interceptors', async () => {

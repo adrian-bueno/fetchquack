@@ -1,4 +1,4 @@
-import { RetryPolicyConfig } from "./types";
+import type { RetryPolicyConfig } from "./types";
 
 /**
  * Default values for retry policy configuration.

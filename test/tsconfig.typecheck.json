@@ -1,0 +1,11 @@
+{
+  // Used by `bun run typecheck`: type-checks the tests against the sources, so no build is needed.
+  // The paths live here, not in tsconfig.json, because Bun applies tsconfig paths at runtime and the tests must run against dist/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "fetchquack": ["../src/server/index.ts"],
+      "fetchquack/interceptors/*": ["../src/interceptors/*-interceptor.ts"]
+    }
+  }
+}

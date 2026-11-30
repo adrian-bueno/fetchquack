@@ -40,7 +40,7 @@ describe('fetch-common helpers', () => {
     });
 
     it('throws HttpJsonParseError (an HttpError) with truncated response text', () => {
-      const text = '<html>' + 'x'.repeat(1000);
+      const text = `<html>${'x'.repeat(1000)}`;
       let caught: unknown;
       try {
         safeJsonParse(text);

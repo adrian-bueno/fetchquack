@@ -1,4 +1,4 @@
-import { Injector, inject } from '@angular/core';
+import { type Injector, inject } from '@angular/core';
 import { NgxHttpClient } from 'fetchquack/ngx';
 import type { HttpInterceptorFn } from 'fetchquack';
 import { firstValueFrom, lastValueFrom, take, toArray } from 'rxjs';

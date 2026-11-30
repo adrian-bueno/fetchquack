@@ -1,4 +1,4 @@
-import { HttpQueryParams } from './types';
+import type { HttpQueryParams } from './types';
 
 /** `scheme:` (http:, https:, data:, blob:...) or protocol-relative `//host`. @internal */
 const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:|\/\/)/i;

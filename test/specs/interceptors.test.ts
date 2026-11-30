@@ -83,16 +83,16 @@ describe('authInterceptor', () => {
 
   it('adds the token to every URL by default (1.x behavior)', async () => {
     const interceptor = authInterceptor({ getToken });
-    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
-    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET')).Authorization).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET')).Authorization).toBe('Bearer secret-token');
   });
 
   it('only adds the token to allowed origins when allowedOrigins is set', async () => {
     const interceptor = authInterceptor({ getToken, allowedOrigins: ['https://api.example', /^https:\/\/[a-z]+\.example\.org$/] });
-    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
-    expect((await capturedHeaders(interceptor, 'https://eu.example.org/items', 'GET'))['Authorization']).toBe('Bearer secret-token');
-    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET'))['Authorization']).toBeUndefined();
-    expect((await capturedHeaders(interceptor, 'https://api.example.evil.test/items', 'GET'))['Authorization']).toBeUndefined();
+    expect((await capturedHeaders(interceptor, 'https://api.example/items', 'GET')).Authorization).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://eu.example.org/items', 'GET')).Authorization).toBe('Bearer secret-token');
+    expect((await capturedHeaders(interceptor, 'https://other.example/items', 'GET')).Authorization).toBeUndefined();
+    expect((await capturedHeaders(interceptor, 'https://api.example.evil.test/items', 'GET')).Authorization).toBeUndefined();
   });
 
   it('does not call getToken for requests that will not receive it', async () => {

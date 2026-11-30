@@ -65,6 +65,8 @@ Interceptor signature: `(ctx, next) => Promise<HttpInterceptorResponse>`. `HttpI
 ```bash
 bun install                 # install root dev dependencies
 bun run build               # build everything into dist/
+bun run lint                # Biome lint (bun run lint:fix applies safe fixes)
+bun run typecheck           # tsc for src/, test/ (against the sources) and ngx/ (Angular 18 TypeScript)
 bun run test                # all runtimes (Node, Deno, Bun, browser) with isolated mock servers
 bun run test:node           # one target: test:node | test:bun | test:deno | test:browser | test:angular | test:types | test:package
 bun run test:matrix         # the CI version matrix (test/matrix.json) in Docker, one job at a time

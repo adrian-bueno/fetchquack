@@ -10,8 +10,8 @@ import {
   startDeadline,
 } from './fetch-common';
 import {
-  HttpInterceptorFn,
-  HttpStreamRequest,
+  type HttpInterceptorFn,
+  type HttpStreamRequest,
   HttpError,
 } from './types';
 

@@ -1,4 +1,4 @@
-import { HttpRequestBase } from './http-request-base';
+import type { HttpRequestBase } from './http-request-base';
 
 /**
  * Base configuration for streaming HTTP requests.

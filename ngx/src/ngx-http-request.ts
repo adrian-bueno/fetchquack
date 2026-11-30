@@ -1,4 +1,4 @@
-import { HttpRequest, HttpSseRequest, HttpStreamRequestBinary, HttpStreamRequestString } from "fetchquack";
+import type { HttpRequest, HttpSseRequest, HttpStreamRequestBinary, HttpStreamRequestString } from "fetchquack";
 
 
 /**

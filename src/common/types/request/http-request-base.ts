@@ -1,6 +1,6 @@
-import { HttpInterceptorFn } from "../interceptor";
-import { HttpQueryParams } from "./http-query-params";
-import { HttpFetchOptions } from "./http-fetch-options";
+import type { HttpInterceptorFn } from "../interceptor";
+import type { HttpQueryParams } from "./http-query-params";
+import type { HttpFetchOptions } from "./http-fetch-options";
 
 /**
  * Base configuration shared by all HTTP request types.

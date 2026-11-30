@@ -9,7 +9,7 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import {
+import type {
   HttpInterceptorFn,
   HttpInterceptorContext,
   HttpRequest,

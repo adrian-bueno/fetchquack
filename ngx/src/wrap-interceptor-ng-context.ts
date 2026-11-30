@@ -1,5 +1,5 @@
-import { Injector, runInInjectionContext } from "@angular/core";
-import { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from "fetchquack";
+import { type Injector, runInInjectionContext } from "@angular/core";
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from "fetchquack";
 
 
 /**

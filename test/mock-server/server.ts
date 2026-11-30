@@ -7,8 +7,8 @@
  * Serves both API endpoints for testing and static files for browser tests
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 interface MockServerConfig {
   port: number;
@@ -86,7 +86,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
                 ...corsHeaders,
               },
             });
-          } catch (error) {
+          } catch (_error) {
             return new Response('Bundle not found', {
               status: 404,
               headers: corsHeaders,
@@ -104,7 +104,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
                 ...corsHeaders,
               },
             });
-          } catch (error) {
+          } catch (_error) {
             return new Response('Bundle not found', {
               status: 404,
               headers: corsHeaders,
@@ -122,7 +122,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
                 ...corsHeaders,
               },
             });
-          } catch (error) {
+          } catch (_error) {
             return new Response('HTML not found', {
               status: 404,
               headers: corsHeaders,
@@ -140,7 +140,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
                 ...corsHeaders,
               },
             });
-          } catch (error) {
+          } catch (_error) {
             return new Response('HTML not found', {
               status: 404,
               headers: corsHeaders,
@@ -158,7 +158,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // JSON response with delay
       if (path === '/json-delayed') {
-        const delay = parseInt(url.searchParams.get('delay') || '100');
+        const delay = parseInt(url.searchParams.get('delay') || '100', 10);
         await new Promise(resolve => setTimeout(resolve, delay));
         return new Response(JSON.stringify({ message: 'Delayed response', delay }), {
           headers: { 'Content-Type': 'application/json', ...corsHeaders }
@@ -230,7 +230,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // 204 No Content, or ?status=200 for a 200 with an empty body
       if (path === '/no-content') {
-        const status = parseInt(url.searchParams.get('status') || '204');
+        const status = parseInt(url.searchParams.get('status') || '204', 10);
         return new Response(status === 204 ? null : '', { status, headers: corsHeaders });
       }
 
@@ -247,11 +247,11 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // Different status codes
       if (path === '/status') {
-        const code = parseInt(url.searchParams.get('code') || '200');
+        const code = parseInt(url.searchParams.get('code') || '200', 10);
         // ?size=N sends an N-character text body instead of JSON
         const size = url.searchParams.get('size');
         if (size) {
-          return new Response('x'.repeat(parseInt(size)), {
+          return new Response('x'.repeat(parseInt(size, 10)), {
             status: code,
             headers: { 'Content-Type': 'text/plain', 'X-Error-Id': 'err-1', ...corsHeaders }
           });
@@ -264,8 +264,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // Stream endpoint - sends chunks of data
       if (path === '/stream') {
-        const chunks = parseInt(url.searchParams.get('chunks') || '5');
-        const delay = parseInt(url.searchParams.get('delay') || '50');
+        const chunks = parseInt(url.searchParams.get('chunks') || '5', 10);
+        const delay = parseInt(url.searchParams.get('delay') || '50', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
@@ -304,8 +304,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // Binary stream endpoint
       if (path === '/stream-binary') {
-        const chunks = parseInt(url.searchParams.get('chunks') || '5');
-        const delay = parseInt(url.searchParams.get('delay') || '50');
+        const chunks = parseInt(url.searchParams.get('chunks') || '5', 10);
+        const delay = parseInt(url.searchParams.get('delay') || '50', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
@@ -328,8 +328,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // SSE endpoint - Server-Sent Events
       if (path === '/sse') {
-        const count = parseInt(url.searchParams.get('count') || '5');
-        const delay = parseInt(url.searchParams.get('delay') || '100');
+        const count = parseInt(url.searchParams.get('count') || '5', 10);
+        const delay = parseInt(url.searchParams.get('delay') || '100', 10);
         const includeId = url.searchParams.get('includeId') === 'true';
         const includeEvent = url.searchParams.get('includeEvent') === 'true';
 
@@ -366,8 +366,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // SSE endpoint with plain text data (not JSON)
       if (path === '/sse-text') {
-        const count = parseInt(url.searchParams.get('count') || '5');
-        const delay = parseInt(url.searchParams.get('delay') || '100');
+        const count = parseInt(url.searchParams.get('count') || '5', 10);
+        const delay = parseInt(url.searchParams.get('delay') || '100', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
@@ -394,7 +394,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // SSE endpoint with multiline data
       if (path === '/sse-multiline') {
-        const count = parseInt(url.searchParams.get('count') || '3');
+        const count = parseInt(url.searchParams.get('count') || '3', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
@@ -481,7 +481,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // Large download endpoint
       if (path === '/download') {
-        const size = parseInt(url.searchParams.get('size') || '1000');
+        const size = parseInt(url.searchParams.get('size') || '1000', 10);
         const data = 'x'.repeat(size);
         return new Response(data, {
           headers: {
@@ -524,7 +524,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // SSE that drops connection to test reconnection
       if (path === '/sse-drop') {
         const lastEventId = request.headers.get('Last-Event-ID');
-        const retry = parseInt(url.searchParams.get('retry') || '100');
+        const retry = parseInt(url.searchParams.get('retry') || '100', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
@@ -562,11 +562,11 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // SSE endpoint for testing retry policy with multiple reconnections
       if (path === '/sse-retry-policy') {
         const lastEventId = request.headers.get('Last-Event-ID');
-        const failCount = parseInt(url.searchParams.get('failCount') || '3');
+        const failCount = parseInt(url.searchParams.get('failCount') || '3', 10);
 
         const stream = new ReadableStream({
           async start(controller) {
-            const currentId = lastEventId ? parseInt(lastEventId) : 0;
+            const currentId = lastEventId ? parseInt(lastEventId, 10) : 0;
 
             if (currentId < failCount) {
               // Send an event and close to trigger retry
@@ -597,8 +597,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // then streams `count` events and closes. Used to test reconnecting after errors.
       if (path === '/sse-flaky') {
         const key = url.searchParams.get('key') || 'default';
-        const failures = parseInt(url.searchParams.get('failures') || '1');
-        const count = parseInt(url.searchParams.get('count') || '2');
+        const failures = parseInt(url.searchParams.get('failures') || '1', 10);
+        const count = parseInt(url.searchParams.get('count') || '2', 10);
         const attempt = (flakyAttempts.get(key) ?? 0) + 1;
         flakyAttempts.set(key, attempt);
 
@@ -624,7 +624,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
         lastEventIdAttempts.set(key, attempt + 1);
 
         const received = request.headers.get('Last-Event-ID') ?? 'none';
-        const idLine = attempt < ids.length ? `id:${ids[attempt] ? ' ' + ids[attempt] : ''}\n` : '';
+        const idLine = attempt < ids.length ? `id:${ids[attempt] ? ` ${ids[attempt]}` : ''}\n` : '';
         return new Response(`${idLine}data: ${received}\n\n`, {
           headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
         });
@@ -632,8 +632,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
       // SSE stream that sends one huge data line without a line break (?size=characters)
       if (path === '/sse-huge-line') {
-        const size = parseInt(url.searchParams.get('size') || '100000');
-        return new Response('data: ' + 'x'.repeat(size), {
+        const size = parseInt(url.searchParams.get('size') || '100000', 10);
+        return new Response(`data: ${'x'.repeat(size)}`, {
           headers: { 'Content-Type': 'text/event-stream', ...corsHeaders }
         });
       }
@@ -736,16 +736,16 @@ let port = 3000;
 if (portArg) {
   // Handle both --port=3001 and --port 3001
   if (portArg.includes('=')) {
-    port = parseInt(portArg.split('=')[1]);
+    port = parseInt(portArg.split('=')[1], 10);
   } else {
     const portIndex = args.indexOf(portArg);
     if (portIndex >= 0 && portIndex + 1 < args.length) {
-      port = parseInt(args[portIndex + 1]);
+      port = parseInt(args[portIndex + 1], 10);
     }
   }
-} else if (args.length > 0 && !isNaN(parseInt(args[0]))) {
+} else if (args.length > 0 && !Number.isNaN(parseInt(args[0], 10))) {
   // Handle bare port number argument (e.g., "bun server.ts 3001")
-  port = parseInt(args[0]);
+  port = parseInt(args[0], 10);
 }
 
 const serveStatic = staticArg !== undefined;
@@ -768,6 +768,4 @@ process.on('SIGINT', async () => {
 
 // Keep the process alive
 await new Promise(() => { });
-
-export { };
 

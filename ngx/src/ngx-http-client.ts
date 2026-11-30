@@ -1,9 +1,9 @@
 import { inject, Injectable, Injector } from "@angular/core";
 import { Observable } from "rxjs";
-import { HttpClient, SseEvent } from "fetchquack";
+import { HttpClient, type SseEvent } from "fetchquack";
 
 import { wrapInterceptorsNgContext } from "./wrap-interceptor-ng-context";
-import {
+import type {
   NgxHttpRequest,
   NgxHttpRequestObservable,
   NgxHttpSseRequest,

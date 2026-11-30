@@ -211,7 +211,7 @@ describe('HttpClient - SSE', () => {
   it('should receive SSE events with JSON parsing', async () => {
     const client = new HttpClient();
     const events: any[] = [];
-    let completed = false;
+    const _completed = false;
     let errorOccurred = false;
 
     const abortController = new AbortController(); client.sse({ signal: abortController.signal,
@@ -243,7 +243,7 @@ describe('HttpClient - SSE', () => {
   it('should receive SSE events with text data', async () => {
     const client = new HttpClient();
     const events: any[] = [];
-    let completed = false;
+    const _completed = false;
 
     const abortController = new AbortController(); client.sse({ signal: abortController.signal,
       method: 'GET',
@@ -489,7 +489,7 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           // Simulate auth interceptor
           const token = 'test-token-12345';
-          context.headers['Authorization'] = `Bearer ${token}`;
+          context.headers.Authorization = `Bearer ${token}`;
           return next(context);
         }
       ]
@@ -672,7 +672,7 @@ describe('HttpClient - Edge Cases', () => {
   it('should handle concurrent requests', async () => {
     const client = new HttpClient();
 
-    const requests = Array.from({ length: 10 }, (_, i) =>
+    const requests = Array.from({ length: 10 }, (_, _i) =>
       client.fetch({
         method: 'GET',
         url: `${baseUrl}/json`

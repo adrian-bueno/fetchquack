@@ -1,4 +1,4 @@
-import { HttpError, SseEvent } from './types';
+import { HttpError, type SseEvent } from './types';
 
 /** Default maximum size of one SSE line or one event's data, in characters (16 MiB). */
 export const DEFAULT_MAX_EVENT_SIZE = 16 * 1024 * 1024;
@@ -181,7 +181,7 @@ export class SseParser<T = any> {
 
         // Keep incomplete last line in buffer
         const incompleteLine = lines.pop() || '';
-        this.buffer = keepTrailingCR ? incompleteLine + '\r' : incompleteLine;
+        this.buffer = keepTrailingCR ? `${incompleteLine}\r` : incompleteLine;
         this.pendingCR = keepTrailingCR;
 
         // Process all complete lines
@@ -237,7 +237,7 @@ export class SseParser<T = any> {
 
             case 'data':
                 // Multiple data fields are concatenated with newlines
-                this.eventBuffer.data = (this.eventBuffer.data || '') + processedValue + '\n';
+                this.eventBuffer.data = `${(this.eventBuffer.data || '') + processedValue}\n`;
                 this.assertSize(this.eventBuffer.data.length - 1);
                 break;
 
@@ -248,13 +248,14 @@ export class SseParser<T = any> {
                 }
                 break;
 
-            case 'retry':
+            case 'retry': {
                 // SSE spec: only set if value is all ASCII digits
                 const ms = parseInt(processedValue, 10);
-                if (!isNaN(ms) && /^\d+$/.test(processedValue)) {
+                if (!Number.isNaN(ms) && /^\d+$/.test(processedValue)) {
                     this.eventBuffer.retry = ms;
                 }
                 break;
+            }
 
             default:
                 // Unknown field: ignore per SSE spec
@@ -278,7 +279,7 @@ export class SseParser<T = any> {
         }
 
         // SSE spec: remove trailing newline from data
-        if (this.eventBuffer.data && this.eventBuffer.data.endsWith('\n')) {
+        if (this.eventBuffer.data?.endsWith('\n')) {
             this.eventBuffer.data = this.eventBuffer.data.slice(0, -1);
         }
 

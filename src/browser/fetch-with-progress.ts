@@ -1,6 +1,6 @@
-import { HttpAbortError, HttpError, HttpInterceptorContext, HttpProgressEvent } from '../common/types';
+import { HttpAbortError, HttpError, type HttpInterceptorContext, type HttpProgressEvent } from '../common/types';
 import { serializeBody } from '../common/fetch-common';
-import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
+import type { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 
 
 /**

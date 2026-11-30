@@ -1,4 +1,4 @@
-import { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext } from '../common';
+import type { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext } from '../common';
 import { isSameOrigin, matchesOrigin, type OriginMatcher } from './origin';
 import { setHeader } from '../common/headers';
 

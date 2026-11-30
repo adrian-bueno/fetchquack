@@ -35,7 +35,8 @@ On `main`, the release is a short-lived `chore/release-x.y.z` branch with only t
 On a batch `release/x.y.z` or `hotfix/x.y.z` branch, the release commit is the last commit of that branch. In both cases:
 1. Check the docs: for every `[Unreleased]` entry in `CHANGELOG.md`, confirm the affected docs pages, `api/index.md` and `docs/public/llms.txt` describe the new behavior.
    Fix any gap in a `docs:` commit before the release commit.
-2. Run `bun run build && bun run test` (all runtimes, and the Angular apps once they exist). Everything must be green.
+2. Run `bun run lint && bun run typecheck && bun run build && bun run test` (all runtimes and the Angular apps), plus `bun run test:package`. Everything must be green.
+   On a developer machine run the heavy targets one at a time (see the `fetchquack-add-test` skill).
 3. Commit `chore(release): x.y.z`:
    - Bump `version` in the root `package.json`. `dist/package.json` is generated from it.
    - In `CHANGELOG.md`, rename `[Unreleased]` → `[x.y.z]` (never add a release date), add a fresh empty `[Unreleased]`, and update the compare links at the bottom.

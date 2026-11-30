@@ -1,6 +1,6 @@
-import { HttpInterceptorContext } from "./http-interceptor-context";
-import { HttpInterceptorNext } from "./http-interceptor-next";
-import { HttpInterceptorResponse } from "./http-interceptor-response";
+import type { HttpInterceptorContext } from "./http-interceptor-context";
+import type { HttpInterceptorNext } from "./http-interceptor-next";
+import type { HttpInterceptorResponse } from "./http-interceptor-response";
 
 /**
  * Function signature for HTTP interceptors.

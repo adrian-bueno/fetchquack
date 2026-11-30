@@ -7,8 +7,8 @@ describe('HttpClient - SSE Reconnection', () => {
     it('should reconnect when server closes connection', async () => {
         const client = new HttpClient();
         const events: any[] = [];
-        let completed = false;
-        let errorOccurred = false;
+        let _completed = false;
+        let _errorOccurred = false;
 
         // The /sse-drop endpoint sends one event (id:1), closes,
         // and expects reconnection with Last-Event-ID: 1 to send event 2
@@ -22,11 +22,11 @@ describe('HttpClient - SSE Reconnection', () => {
             },
             onError: (err) => {
                 console.log('SSE Error:', err);
-                errorOccurred = true;
+                _errorOccurred = true;
             },
             onComplete: () => {
                 console.log('SSE Completed');
-                completed = true;
+                _completed = true;
             }
         });
 

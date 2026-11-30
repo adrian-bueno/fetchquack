@@ -1,5 +1,5 @@
-import { EnvironmentProviders, Injector, makeEnvironmentProviders } from "@angular/core";
-import { HttpClient, HttpClientOptions } from "fetchquack";
+import { type EnvironmentProviders, Injector, makeEnvironmentProviders } from "@angular/core";
+import { HttpClient, type HttpClientOptions } from "fetchquack";
 
 import { wrapInterceptorsNgContext } from "./wrap-interceptor-ng-context";
 

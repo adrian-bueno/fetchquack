@@ -1,14 +1,14 @@
 import {
-  HttpInterceptorContext,
-  HttpRequestBase,
-  HttpInterceptorFn,
-  HttpInterceptorNext,
-  HttpInterceptorResponse,
+  type HttpInterceptorContext,
+  type HttpRequestBase,
+  type HttpInterceptorFn,
+  type HttpInterceptorNext,
+  type HttpInterceptorResponse,
   HttpJsonParseError,
   HttpError,
   HttpAbortError,
   HttpTimeoutError,
-  HttpFetchOptions,
+  type HttpFetchOptions,
 } from "./types";
 import { hasHeader } from "./headers";
 import { buildUrl } from "./url";
@@ -29,7 +29,7 @@ const MAX_ERROR_TEXT_LENGTH = 500;
  * @internal
  */
 export function truncateText(text: string, maxLength: number = MAX_ERROR_TEXT_LENGTH): string {
-    return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
 }
 
 /**

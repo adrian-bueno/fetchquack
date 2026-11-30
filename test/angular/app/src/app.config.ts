@@ -1,4 +1,4 @@
-import { ApplicationConfig, InjectionToken, inject } from '@angular/core';
+import { type ApplicationConfig, InjectionToken, inject } from '@angular/core';
 import { provideNgxHttpClient } from 'fetchquack/ngx';
 import type { HttpInterceptorFn } from 'fetchquack';
 

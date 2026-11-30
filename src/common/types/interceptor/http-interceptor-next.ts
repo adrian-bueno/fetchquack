@@ -1,5 +1,5 @@
-import { HttpInterceptorContext } from "./http-interceptor-context";
-import { HttpInterceptorResponse } from "./http-interceptor-response";
+import type { HttpInterceptorContext } from "./http-interceptor-context";
+import type { HttpInterceptorResponse } from "./http-interceptor-response";
 
 /**
  * Function to pass control to the next interceptor in the chain.

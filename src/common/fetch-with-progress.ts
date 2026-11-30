@@ -1,4 +1,4 @@
-import { HttpInterceptorContext, HttpInterceptorResponse } from './types';
+import type { HttpInterceptorContext, HttpInterceptorResponse } from './types';
 import type { HttpProgressEvent } from './types';
 import { getStrategy } from './fetch-with-progress-registry';
 

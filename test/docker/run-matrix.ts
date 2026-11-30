@@ -129,7 +129,7 @@ function selectJobs(all: Job[]): Job[] {
       console.error(`${c.red}Unknown matrix entry "${filter}".${c.reset} Available: ${all.map((j) => j.id).join(', ')}`);
       process.exit(2);
     }
-    matches.forEach((j) => selected.add(j));
+    for (const job of matches) selected.add(job);
   }
   return all.filter((j) => selected.has(j));
 }
@@ -233,7 +233,7 @@ async function runPool<T, R>(items: T[], limit: number, worker: (item: T) => Pro
 const { jobs: allJobs, skipped: allSkipped } = buildJobs();
 const jobs = selectJobs(allJobs);
 // Only mention skipped entries of the groups that were asked for
-const skipped = allSkipped.filter((s) => filters.length === 0 || filters.some((f) => s.startsWith(f.split(':')[0] + ':')));
+const skipped = allSkipped.filter((s) => filters.length === 0 || filters.some((f) => s.startsWith(`${f.split(':')[0]}:`)));
 
 if (flag('--list')) {
   for (const job of jobs) console.log(`${job.id.padEnd(20)} ${imageTag(job.image)}`);

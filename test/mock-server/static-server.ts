@@ -3,8 +3,8 @@
  * Serves dist/browser/index.js on port 3005
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const PORT = 3005;
 const bundleEsmPath = path.resolve(import.meta.dir, '../../dist/browser/index.js');

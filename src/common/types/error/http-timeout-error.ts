@@ -1,4 +1,4 @@
-import { HttpError, HttpErrorDetails } from "./http-error";
+import { HttpError, type HttpErrorDetails } from "./http-error";
 
 /**
  * Thrown (or passed to `onError`) when a request exceeds its `timeout`. `statusCode` is always `0`.

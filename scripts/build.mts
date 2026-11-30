@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
-import { readFile, writeFile, rm, mkdir, cp } from "fs/promises";
-import { join } from "path";
-import { build, BuildOptions } from 'bunup';
+import { readFile, writeFile, rm, mkdir, cp } from "node:fs/promises";
+import { join } from "node:path";
+import { build, type BuildOptions } from 'bunup';
 import * as esbuild from 'esbuild';
-import { createRequire } from "module";
-import { pathToFileURL } from "url";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const ROOT_DIR = join(import.meta.dir, "..");
 const DIST_DIR = join(ROOT_DIR, "dist");

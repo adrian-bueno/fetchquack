@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from '../common';
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from '../common';
 
 /**
  * ANSI color codes used for request IDs by default.

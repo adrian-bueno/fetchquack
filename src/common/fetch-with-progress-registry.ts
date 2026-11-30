@@ -1,4 +1,4 @@
-import { FetchWithProgressStrategy } from './fetch-with-progress';
+import type { FetchWithProgressStrategy } from './fetch-with-progress';
 
 /** The singleton strategy instance, set by the environment-specific entry point. */
 let strategyInstance: FetchWithProgressStrategy | null = null;

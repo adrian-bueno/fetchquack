@@ -11,7 +11,7 @@ import {
 import { RetryPolicy } from './retry-policy';
 import { SseParser } from './sse-parser';
 import { deleteHeader, findHeaderName, hasHeader } from './headers';
-import { HttpInterceptorFn, HttpSseRequest, HttpError, SseEvent } from './types';
+import { type HttpInterceptorFn, type HttpSseRequest, HttpError, type SseEvent } from './types';
 
 
 /**
@@ -169,7 +169,7 @@ export function fetchSse<T = any>(
     deleteHeader(headers, 'Last-Event-ID');
     if (lastEventId) headers['Last-Event-ID'] = lastEventId;
     // Request SSE content type
-    if (!hasHeader(headers, 'Accept')) headers['Accept'] = 'text/event-stream';
+    if (!hasHeader(headers, 'Accept')) headers.Accept = 'text/event-stream';
 
     // Flags for interceptors
     const context = createRequestContext(request, { streaming: true, sse: true }, options?.baseUrl, headers);

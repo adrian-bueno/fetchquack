@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpRequest, HttpStreamRequest, HttpSseRequest } from './types';
+import type { HttpInterceptorFn, HttpRequest, HttpStreamRequest, HttpSseRequest } from './types';
 import { fetchHttp } from './fetch-http';
 import { fetchHttpStream } from './fetch-http-stream';
 import { fetchSse } from './fetch-sse';

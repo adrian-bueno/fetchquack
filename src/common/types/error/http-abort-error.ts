@@ -1,4 +1,4 @@
-import { HttpError, HttpErrorDetails } from "./http-error";
+import { HttpError, type HttpErrorDetails } from "./http-error";
 
 /**
  * Thrown when a request is cancelled through its `signal`. `statusCode` is always `0`.

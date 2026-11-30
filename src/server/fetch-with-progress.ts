@@ -1,5 +1,5 @@
-import { HttpInterceptorContext, HttpProgressEvent } from '../common/types';
-import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
+import type { HttpInterceptorContext, HttpProgressEvent } from '../common/types';
+import type { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 import { serializeBody } from '../common/fetch-common';
 import { hasHeader } from '../common/headers';
 
@@ -40,7 +40,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       try {
         requestBody = this.createProgressStream(uploadBytes, onUploadProgress, uploadState);
         usedStreamForUpload = true;
-      } catch (error) {
+      } catch (_error) {
         // If streaming is not supported, fall back to regular body
         // Fire progress events manually: 0% at start, 100% after request
         requestBody = uploadBytes;
