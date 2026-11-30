@@ -53,7 +53,7 @@ test/
 │   ├── vitest/test-api.ts    # Node.js and browsers
 │   ├── bun/test-api.ts
 │   └── deno/test-api.ts
-├── types/                    # consumer.ts + tsconfigs (bundler, NodeNext) type-checked against dist/*.d.ts
+├── types/                    # consumer.ts + tsconfigs (bundler, NodeNext, node10) type-checked against dist/*.d.ts
 ├── angular/
 │   ├── app/                  # shared Angular app source (harness + component), identical for every major
 │   ├── vNN/                  # per-major package.json, bun.lock and src/change-detection.ts (zone.js or zoneless)
@@ -118,7 +118,7 @@ The versions live in `test/matrix.json`, the single source of truth for CI and f
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
 | Angular | 17, 18, 19, 20, 21, 22 on Node.js 26, three browsers [Chromium] |
-| TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext |
+| TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext (+ node10 on 5.x) |
 
 ## Running the whole matrix locally (Docker)
 

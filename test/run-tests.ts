@@ -9,7 +9,7 @@
  *   - deno     → deno test (@std/testing/bdd + @std/expect)
  *   - browser  → Vitest browser mode (Playwright: chromium, firefox, webkit)
  *   - types    → type-checks a consumer of dist/*.d.ts with several TypeScript versions
- *                (TS_VERSIONS=5.5.4,7.0.2 to limit; bundler and NodeNext resolution)
+ *                (TS_VERSIONS=5.5.4,7.0.2 to limit; bundler and NodeNext resolution, plus node10 on 5.x)
  *   - angular  → one app per Angular major (test/angular/vNN) built from the shared source in
  *                test/angular/app, checked by the shared Playwright suite in test/angular/e2e
  *
@@ -291,7 +291,9 @@ async function runTypeChecks(): Promise<boolean> {
   const versions = process.env.TS_VERSIONS?.split(',').map((v) => v.trim()).filter(Boolean) ?? DEFAULT_TS_VERSIONS;
   const results: Array<[string, boolean]> = [];
   for (const version of versions) {
-    for (const resolution of ['bundler', 'nodenext']) {
+    // node10 (`moduleResolution: "node"`) is deprecated in TypeScript 6 and removed in 7: only checked on 5.x
+    const resolutions = version.startsWith('5.') ? ['bundler', 'nodenext', 'node10'] : ['bundler', 'nodenext'];
+    for (const resolution of resolutions) {
       const label = `TypeScript ${version} (${resolution})`;
       logStep(`Type-checking with ${label}...`);
       const ok = await run(['bun', 'x', '--package', `typescript@${version}`, 'tsc', '-p', `types/tsconfig.${resolution}.json`]);

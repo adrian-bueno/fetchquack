@@ -40,7 +40,17 @@ const interceptorExports = Object.fromEntries(
   ])
 );
 
+// Fallbacks for tools that ignore "exports" (TypeScript `moduleResolution: "node"`/node10, old bundlers and Node.js require).
+// "exports" takes precedence wherever it is supported.
+const typesVersionsPaths: Record<string, string[]> = {
+  ...Object.fromEntries(INTERCEPTORS.map(name => [`interceptors/${name}`, [`./interceptors/${name}/${name}-interceptor.d.ts`]])),
+  ngx: ["./ngx/index.d.ts"],
+};
+
 const PACKAGEJSON_INCLUDED_FIELDS = {
+  main: "./server/index.cjs",
+  types: "./server/index.d.ts",
+  typesVersions: { "*": typesVersionsPaths },
   sideEffects: false,
   exports: {
     ".": {

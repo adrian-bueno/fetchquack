@@ -6,7 +6,7 @@
   "author": "Adrián Bueno Jiménez (devadri.com)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/adrian-bueno/fetchquack"
+    "url": "git+https://github.com/adrian-bueno/fetchquack.git"
   },
   "private": true,
   "keywords": [

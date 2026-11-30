@@ -62,7 +62,7 @@ Write each test once. It runs on every runtime:
 
 ## TypeScript consumers (`test/types/`)
 `consumer.ts` uses the public API the way an application would. `bun run test:types` type-checks it against `dist/*.d.ts` with TypeScript 5.5 → 7.x
-(`TS_VERSIONS` to limit), in both bundler and NodeNext resolution, with `skipLibCheck: false`. When you add or change a public type, exercise it here.
+(`TS_VERSIONS` to limit), in bundler and NodeNext resolution (plus node10 on TypeScript 5.x), with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 
 ## Local matrix (Docker)
 `bun run test:matrix [group|group:version,…]` runs the CI matrix on Linux in Docker, one job at a time (`--parallel N` to change it; keep it low,

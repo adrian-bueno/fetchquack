@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
 
 ### Fixed
+- TypeScript projects using `moduleResolution: "node"` (`node10`) can resolve `fetchquack` and its subpaths: the package now has `types`, `main`
+  and `typesVersions` fallbacks next to `exports`. Previously every import failed with TS2307.
 - Types: `sse<T>()` types the events passed to `onEvent` as `SseEvent<T>`, as documented. `HttpSseRequest` (and `NgxHttpSseRequest`) take the type parameter;
   it defaults to `any`, so existing code compiles unchanged. Previously `onEvent` always received `SseEvent<any>`.
 - `sse()` closes without reconnecting when the server replies `204 No Content`, as documented. Previously it reported `No response body` and reconnected.
