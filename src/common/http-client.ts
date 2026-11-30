@@ -143,6 +143,20 @@ export class HttpClient {
   async fetch(request: HttpRequest & { parseJson: false; decodeToString?: true }): Promise<string>;
 
   /**
+   * Sends an HTTP request and returns parsed JSON, or `undefined` for an empty body (`204 No Content`).
+   *
+   * @typeParam T - The expected type of the parsed JSON response
+   * @param request - Request configuration with `emptyBody: 'undefined'`
+   * @returns Promise resolving to the parsed JSON data, or `undefined`
+   *
+   * @example
+   * ```typescript
+   * const result = await client.fetch<Item>({ method: 'DELETE', url: '/api/items/1', emptyBody: 'undefined' });
+   * ```
+   */
+  async fetch<T = any>(request: HttpRequest & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }): Promise<T | undefined>;
+
+  /**
    * Sends an HTTP request and returns parsed JSON.
    * This is the default behavior - responses are automatically parsed as JSON.
    *

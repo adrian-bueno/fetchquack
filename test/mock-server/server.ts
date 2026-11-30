@@ -228,6 +228,12 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // 204 No Content, or ?status=200 for a 200 with an empty body
+      if (path === '/no-content') {
+        const status = parseInt(url.searchParams.get('status') || '204');
+        return new Response(status === 204 ? null : '', { status, headers: corsHeaders });
+      }
+
       // Echo headers
       if (path === '/headers') {
         const headers: Record<string, string> = {};

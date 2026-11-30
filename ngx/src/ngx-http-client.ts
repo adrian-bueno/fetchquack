@@ -96,6 +96,8 @@ export class NgxHttpClient {
   fetch(request: NgxHttpRequest & { decodeToString: false; returnObservable?: false }): Promise<Uint8Array>;
   fetch(request: NgxHttpRequestObservable & { parseJson: false; decodeToString?: true; returnObservable: true }): Observable<string>;
   fetch(request: NgxHttpRequest & { parseJson: false; decodeToString?: true; returnObservable?: false }): Promise<string>;
+  fetch<T = any>(request: NgxHttpRequestObservable & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable: true }): Observable<T | undefined>;
+  fetch<T = any>(request: NgxHttpRequest & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable?: false }): Promise<T | undefined>;
   fetch<T = any>(request: NgxHttpRequestObservable & { parseJson?: true; decodeToString?: true; returnObservable: true }): Observable<T>;
   fetch<T = any>(request: NgxHttpRequest & { parseJson?: true; decodeToString?: true; returnObservable?: false }): Promise<T>;
   fetch<T = any>(request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean }): Promise<T | string | Uint8Array> | Observable<T | string | Uint8Array> {

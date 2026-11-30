@@ -99,7 +99,10 @@ export async function fetchHttp<T = any>(
     // Parse response based on configuration
     if (decodeToString) {
       const text = await response.response.text();
-      return parseJson ? safeJsonParse<T>(text) : text;
+      if (!parseJson) return text;
+      // Opt-in: an empty body (204, Content-Length: 0) is not JSON, but means "no data"
+      if (text === '' && request.emptyBody === 'undefined') return undefined as T;
+      return safeJsonParse<T>(text);
     }
 
     // Binary response - return as Uint8Array for consistent cross-platform handling

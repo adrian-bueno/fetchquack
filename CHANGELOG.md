@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `emptyBody: 'undefined'` request option: `fetch()` resolves `undefined` for an empty 2xx body (e.g. `204 No Content`) instead of rejecting with
+  `HttpJsonParseError`. The default (`'error'`) is unchanged in 1.x and becomes `'undefined'` in 2.0.
 - `retryPolicy.jitterRatio` (0–1): proportional reconnect jitter. Each delay gets a random extra of up to `delay × jitterRatio`, so the spread grows
   with the backoff (with `0.5`, a 3 s delay becomes 3–4.5 s and a 30 s delay 30–45 s). It takes precedence over `jitter`.
 - Low-level building blocks are exported: `fetchHttp`, `fetchHttpStream`, `fetchSse` (with `FetchHttpOptions`, `FetchHttpStreamOptions`, `FetchSseOptions`),

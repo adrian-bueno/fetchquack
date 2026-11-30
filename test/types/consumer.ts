@@ -58,6 +58,8 @@ async function requests() {
   const text: string = await client.fetch({ method: 'GET', url: '/page', parseJson: false });
   const bytes: Uint8Array = await client.fetch({ method: 'GET', url: '/file', decodeToString: false });
   void user;
+  const deleted: User | undefined = await client.fetch<User>({ method: 'DELETE', url: '/user/1', emptyBody: 'undefined' });
+  void deleted;
   void text;
   void bytes;
 

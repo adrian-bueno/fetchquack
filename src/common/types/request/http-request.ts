@@ -46,6 +46,20 @@ export interface HttpRequest extends HttpRequestBase {
    */
   decodeToString?: boolean;
 
+  /**
+   * What `fetch()` returns for an empty 2xx body (e.g. `204 No Content`) when parsing JSON:
+   * - `'error'` (default in 1.x): rejects with `HttpJsonParseError`, as `JSON.parse('')` fails
+   * - `'undefined'`: resolves `undefined`
+   *
+   * The default becomes `'undefined'` in 2.0.
+   *
+   * @example
+   * ```typescript
+   * await client.fetch({ method: 'DELETE', url: '/api/items/1', emptyBody: 'undefined' }); // undefined on 204
+   * ```
+   */
+  emptyBody?: 'error' | 'undefined';
+
   /** Upload progress callback (browser: XMLHttpRequest, server: limited support) */
   onUploadProgress?: (progress: HttpProgressEvent) => void;
 

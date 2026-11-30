@@ -168,6 +168,21 @@ const user = await client.fetch<User>({
 console.log(user.name); // TypeScript knows about the name property
 ```
 
+#### Empty bodies
+
+An empty body (`204 No Content`, `Content-Length: 0`) isn't valid JSON, so by default `fetch()` rejects with `HttpJsonParseError`.
+Set `emptyBody: 'undefined'` to get `undefined` instead:
+
+```typescript
+const result = await client.fetch<Item>({
+  method: 'DELETE',
+  url: '/api/items/1',
+  emptyBody: 'undefined', // Promise<Item | undefined>
+});
+```
+
+In 2.0, `'undefined'` becomes the default.
+
 ### Text Response
 
 Get raw text instead of parsed JSON:
@@ -212,6 +227,7 @@ interface HttpRequest {
   headers?: Record<string, string>;         // Optional: HTTP headers
   parseJson?: boolean;                      // Default: true - parse response as JSON
   decodeToString?: boolean;                 // Default: true - false returns Uint8Array
+  emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with parseJson
   signal?: AbortSignal;                     // Optional: Cancellation signal
   timeout?: number;                         // Optional: Timeout in ms (HttpTimeoutError)
   interceptors?: HttpInterceptorFn[];       // Optional: Request-specific interceptors

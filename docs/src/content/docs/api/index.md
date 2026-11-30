@@ -80,6 +80,7 @@ interface HttpRequest {
   timeout?: number;                         // ms; the whole call. Rejects with HttpTimeoutError
   parseJson?: boolean;                      // Parse response as JSON (default: true)
   decodeToString?: boolean;                 // Decode to string (default: true), false for Uint8Array
+  emptyBody?: 'error' | 'undefined';        // Empty 2xx body with parseJson: HttpJsonParseError (default) or undefined
   onUploadProgress?: (progress: HttpProgressEvent) => void;
   onDownloadProgress?: (progress: HttpProgressEvent) => void;
 }
