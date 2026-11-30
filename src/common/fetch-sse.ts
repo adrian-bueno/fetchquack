@@ -218,8 +218,8 @@ export function fetchSse<T = any>(
           currentReader,
           { parseJson, stripOptionalSpace },
           (event) => {
-            // Track event ID for resumable connections
-            if (event.id) lastEventId = event.id;
+            // Track event ID for resumable connections (an empty id field resets it)
+            if (event.id !== undefined) lastEventId = event.id;
             // Server can override retry interval
             if (event.retry !== undefined) retryPolicy.setCustomInterval(event.retry);
             // User callback is isolated: its exceptions go to onError, the connection is not affected

@@ -114,4 +114,39 @@ describe('HttpClient - SSE Reconnection', () => {
 
         expect(calls).toEqual(['error', 'complete']);
     });
+
+    /** Collects `count` event data values from /sse-last-event-id with fast reconnects. */
+    function collectLastEventIds(ids: string, count: number, headers?: Record<string, string>): Promise<string[]> {
+        const client = new HttpClient();
+        const key = Math.random().toString(36).slice(2);
+        const received: string[] = [];
+        const controller = new AbortController();
+        return new Promise<string[]>((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                controller.abort();
+                reject(new Error(`only received ${JSON.stringify(received)}`));
+            }, 3000);
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/sse-last-event-id?key=${key}&ids=${encodeURIComponent(ids)}`,
+                headers,
+                signal: controller.signal,
+                autoReconnect: true,
+                retryPolicy: { initialInterval: 10, jitter: 0, maxRetries: 10 },
+                onEvent: (event) => {
+                    received.push(String(event.data));
+                    if (received.length === count) {
+                        clearTimeout(timeout);
+                        controller.abort();
+                        resolve(received);
+                    }
+                }
+            });
+        });
+    }
+
+    it('sends the last event id on reconnect and stops sending it after an empty id', async () => {
+        // connection 1 sets id 5, connection 2 resets it with an empty "id:" field
+        expect(await collectLastEventIds('5,', 3)).toEqual(['none', '5', 'none']);
+    });
 });

@@ -44,7 +44,6 @@ Follows the WHATWG "event stream interpretation" rules:
 - **Note:** `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is 100 ms, while the docs say 1000.
 
 ## Known issues (see the maintainer's roadmap)
-- An empty `id:` doesn't reset `lastEventId`.
 - The parser buffer is unbounded.
 
 When fixing one of these, follow `fetchquack-fix-bug` and update this list.

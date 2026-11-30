@@ -39,6 +39,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
   // Request counters per key for /sse-flaky
   const flakyAttempts = new Map<string, number>();
+  // Connection counters per key for /sse-last-event-id
+  const lastEventIdAttempts = new Map<string, number>();
   // Hit counters per key for /redirect-307 (read back with /hits)
   const hits = new Map<string, number>();
 
@@ -575,6 +577,23 @@ async function createMockServer(config: MockServerConfig): Promise<{
         let body = '';
         for (let i = 1; i <= count; i++) body += `id: ${i}\ndata: flaky ${i}\n\n`;
         return new Response(body, {
+          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
+        });
+      }
+
+      // Each connection sends one event whose data is the Last-Event-ID header it received
+      // ('none' if absent), then closes. ?ids=5,,7 sets the event id per connection:
+      // connection 1 → "id: 5", connection 2 → "id:" (empty, resets), connection 3 → "id: 7";
+      // connections beyond the list send no id line.
+      if (path === '/sse-last-event-id') {
+        const key = url.searchParams.get('key') || 'default';
+        const ids = (url.searchParams.get('ids') ?? '').split(',');
+        const attempt = lastEventIdAttempts.get(key) ?? 0;
+        lastEventIdAttempts.set(key, attempt + 1);
+
+        const received = request.headers.get('Last-Event-ID') ?? 'none';
+        const idLine = attempt < ids.length ? `id:${ids[attempt] ? ' ' + ids[attempt] : ''}\n` : '';
+        return new Response(`${idLine}data: ${received}\n\n`, {
           headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
         });
       }
