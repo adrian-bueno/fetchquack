@@ -175,10 +175,11 @@ async function main() {
   await writeFile(join(DIST_DIR, "package.json"), JSON.stringify(distPkg, null, 2));
 
   // Copy README and LICENSE
-  console.log("📄 Copying README.md and LICENSE.md...");
+  console.log("📄 Copying README.md, LICENSE.md and CHANGELOG.md...");
   await Promise.all([
     cp(join(ROOT_DIR, "README.md"), join(DIST_DIR, "README.md")),
     cp(join(ROOT_DIR, "LICENSE.md"), join(DIST_DIR, "LICENSE.md")),
+    cp(join(ROOT_DIR, "CHANGELOG.md"), join(DIST_DIR, "CHANGELOG.md")),
     cp(join(ROOT_DIR, "readme-header.webp"), join(DIST_DIR, "readme-header.webp")),
     cp(join(ROOT_DIR, "README-tests.md"), join(DIST_DIR, "README-tests.md")),
   ]);
