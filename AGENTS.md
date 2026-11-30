@@ -65,7 +65,7 @@ Interceptor signature: `(ctx, next) => Promise<HttpInterceptorResponse>`. `HttpI
 ```bash
 bun install                 # install root dev dependencies
 bun run build               # build everything into dist/
-bun run lint                # Biome lint (bun run lint:fix applies safe fixes)
+bun run lint                # Biome lint + format check (bun run lint:fix formats and applies safe fixes)
 bun run typecheck           # tsc for src/, test/ (against the sources) and ngx/ (Angular 18 TypeScript)
 bun run test                # all runtimes (Node, Deno, Bun, browser) with isolated mock servers
 bun run test:node           # one target: test:node | test:bun | test:deno | test:browser | test:angular | test:types | test:package
@@ -130,6 +130,7 @@ Continuous development on `main` (trunk-based). See the `fetchquack-release` ski
 ## Code conventions
 
 - TypeScript `strict`, ES2022 target, ESM sources. No runtime dependencies in `src/`.
+- Formatting is Biome's (2 spaces, single quotes, 140 columns): run `bun run lint:fix` instead of formatting by hand.
 - `src/common` must stay platform-neutral: only web-standard globals (`fetch`, `Headers`, `Response`, `ReadableStream`, `TextDecoder`, `AbortController`).
   Platform-specific code belongs in `src/browser` or `src/server` behind the `FetchWithProgressStrategy` interface.
 - Library code must not log to the console. The logging interceptor is the only exception.

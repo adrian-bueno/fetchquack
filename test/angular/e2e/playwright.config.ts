@@ -4,7 +4,10 @@ import { defineConfig, devices } from '@playwright/test';
  * Playwright config for the Angular e2e suite.
  * test/run-tests.ts sets APP_URL (the built Angular app), MOCK_SERVER_URL and ANGULAR_MAJOR.
  */
-const browsers = (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit').split(',').map((b) => b.trim()).filter(Boolean);
+const browsers = (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit')
+  .split(',')
+  .map((b) => b.trim())
+  .filter(Boolean);
 const deviceByBrowser: Record<string, (typeof devices)[string]> = {
   chromium: devices['Desktop Chrome'],
   firefox: devices['Desktop Firefox'],

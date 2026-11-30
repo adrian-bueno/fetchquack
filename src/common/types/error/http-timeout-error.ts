@@ -1,4 +1,4 @@
-import { HttpError, type HttpErrorDetails } from "./http-error";
+import { HttpError, type HttpErrorDetails } from './http-error';
 
 /**
  * Thrown (or passed to `onError`) when a request exceeds its `timeout`. `statusCode` is always `0`.
@@ -15,7 +15,6 @@ import { HttpError, type HttpErrorDetails } from "./http-error";
  * ```
  */
 export class HttpTimeoutError extends HttpError {
-
   /**
    * Creates a new HttpTimeoutError.
    *
@@ -27,5 +26,4 @@ export class HttpTimeoutError extends HttpError {
     super(0, message, error, details);
     this.name = 'HttpTimeoutError';
   }
-
 }

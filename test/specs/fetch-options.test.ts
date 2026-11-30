@@ -31,7 +31,14 @@ describe('Native fetch options', () => {
   it("passes redirect: 'error' to fetch for fetchStream()", async () => {
     const client = new HttpClient();
     const error = await new Promise<Error | undefined>((resolve) => {
-      client.fetchStream({ method: 'POST', url: redirectUrl(), body: 'hello', redirect: 'error', onError: resolve, onComplete: () => resolve(undefined) });
+      client.fetchStream({
+        method: 'POST',
+        url: redirectUrl(),
+        body: 'hello',
+        redirect: 'error',
+        onError: resolve,
+        onComplete: () => resolve(undefined),
+      });
     });
     expect(error).toBeInstanceOf(HttpError);
   });

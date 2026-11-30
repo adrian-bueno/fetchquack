@@ -1,8 +1,7 @@
-import { type EnvironmentProviders, Injector, makeEnvironmentProviders } from "@angular/core";
-import { HttpClient, type HttpClientOptions } from "fetchquack";
+import { type EnvironmentProviders, Injector, makeEnvironmentProviders } from '@angular/core';
+import { HttpClient, type HttpClientOptions } from 'fetchquack';
 
-import { wrapInterceptorsNgContext } from "./wrap-interceptor-ng-context";
-
+import { wrapInterceptorsNgContext } from './wrap-interceptor-ng-context';
 
 /**
  * Options for configuring the NgxHttpClient provider.
@@ -10,8 +9,7 @@ import { wrapInterceptorsNgContext } from "./wrap-interceptor-ng-context";
  * Extends base HttpClientOptions - all options are passed through
  * to the underlying HttpClient instance.
  */
-export interface ProvideNgxHttpClientOptions extends HttpClientOptions { }
-
+export interface ProvideNgxHttpClientOptions extends HttpClientOptions {}
 
 /**
  * Provides the fetchquack HttpClient for Angular dependency injection.
@@ -65,10 +63,10 @@ export function provideNgxHttpClient(options?: ProvideNgxHttpClientOptions): Env
         // Create HttpClient with interceptors wrapped for injection context
         return new HttpClient({
           ...options,
-          globalInterceptors: wrapInterceptorsNgContext(options?.globalInterceptors, injector)
+          globalInterceptors: wrapInterceptorsNgContext(options?.globalInterceptors, injector),
         });
       },
-      deps: [Injector]
-    }
+      deps: [Injector],
+    },
   ]);
 }

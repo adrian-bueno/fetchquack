@@ -5,20 +5,20 @@ import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } f
  * Each request gets the next color, so concurrent requests are easy to tell apart.
  */
 export const DEFAULT_COLOR_PALETTE: readonly string[] = [
-  '\x1b[36m',   // Cyan
-  '\x1b[35m',   // Magenta
-  '\x1b[33m',   // Yellow
-  '\x1b[32m',   // Green
-  '\x1b[34m',   // Blue
-  '\x1b[91m',   // Bright Red
-  '\x1b[92m',   // Bright Green
-  '\x1b[93m',   // Bright Yellow
-  '\x1b[94m',   // Bright Blue
-  '\x1b[95m',   // Bright Magenta
-  '\x1b[96m',   // Bright Cyan
-  '\x1b[31m',   // Red
-  '\x1b[90m',   // Bright Black (Gray)
-  '\x1b[97m',   // Bright White
+  '\x1b[36m', // Cyan
+  '\x1b[35m', // Magenta
+  '\x1b[33m', // Yellow
+  '\x1b[32m', // Green
+  '\x1b[34m', // Blue
+  '\x1b[91m', // Bright Red
+  '\x1b[92m', // Bright Green
+  '\x1b[93m', // Bright Yellow
+  '\x1b[94m', // Bright Blue
+  '\x1b[95m', // Bright Magenta
+  '\x1b[96m', // Bright Cyan
+  '\x1b[31m', // Red
+  '\x1b[90m', // Bright Black (Gray)
+  '\x1b[97m', // Bright White
   '\x1b[36;1m', // Bold Cyan
   '\x1b[35;1m', // Bold Magenta
   '\x1b[33;1m', // Bold Yellow
@@ -245,7 +245,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
   };
 
   // Normalize secret headers to lowercase for case-insensitive comparison
-  const normalizedSecretHeaders = secretHeaders.map(h => h.toLowerCase());
+  const normalizedSecretHeaders = secretHeaders.map((h) => h.toLowerCase());
 
   return async (context: HttpInterceptorContext, next: HttpInterceptorNext) => {
     if (shouldSkipLogging(context)) {
@@ -272,7 +272,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
       method: context.method,
       url: redactUrl(context.url),
       headers: maskHeaders(Object.entries(context.headers)),
-      body: sanitizeBody ? '<sanitized>' : logBody(redactBody(context.body, 'request'))
+      body: sanitizeBody ? '<sanitized>' : logBody(redactBody(context.body, 'request')),
     });
 
     try {
@@ -289,7 +289,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
           duration: `${duration}ms`,
           ok: response.ok,
           headers: maskHeaders(response.headers as unknown as Iterable<[string, string]>),
-          body
+          body,
         });
       };
 
@@ -305,20 +305,23 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
         // waiting for the whole body, and the [RES] line is logged once the body has arrived
         const contentType = response.headers.get('content-type') || '';
         if (contentType.includes('application/json') || contentType.includes('text/')) {
-          response.response.clone().text().then(
-            (text) => {
-              let body: unknown = text;
-              if (contentType.includes('application/json')) {
-                try {
-                  body = JSON.parse(text);
-                } catch {
-                  // Not valid JSON: log the text
+          response.response
+            .clone()
+            .text()
+            .then(
+              (text) => {
+                let body: unknown = text;
+                if (contentType.includes('application/json')) {
+                  try {
+                    body = JSON.parse(text);
+                  } catch {
+                    // Not valid JSON: log the text
+                  }
                 }
-              }
-              logResponse(logBody(redactBody(body, 'response')));
-            },
-            () => logResponse('<unreadable>')
-          );
+                logResponse(logBody(redactBody(body, 'response')));
+              },
+              () => logResponse('<unreadable>')
+            );
         } else {
           logResponse('<binary>');
         }
@@ -329,7 +332,7 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
       const duration = Date.now() - startTime;
       console.error(`${prefix} ${coloredRequestId} [ERR]`, {
         duration: `${duration}ms`,
-        error
+        error,
       });
       throw error;
     }

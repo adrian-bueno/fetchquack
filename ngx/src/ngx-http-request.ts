@@ -1,5 +1,4 @@
-import type { HttpRequest, HttpSseRequest, HttpStreamRequestBinary, HttpStreamRequestString } from "fetchquack";
-
+import type { HttpRequest, HttpSseRequest, HttpStreamRequestBinary, HttpStreamRequestString } from 'fetchquack';
 
 /**
  * Configuration for standard HTTP requests in Promise mode.
@@ -18,7 +17,7 @@ import type { HttpRequest, HttpSseRequest, HttpStreamRequestBinary, HttpStreamRe
  * });
  * ```
  */
-export interface NgxHttpRequest extends HttpRequest { }
+export interface NgxHttpRequest extends HttpRequest {}
 
 /**
  * Configuration for standard HTTP requests in Observable mode.
@@ -37,7 +36,7 @@ export interface NgxHttpRequest extends HttpRequest { }
  * ).subscribe(users => this.users = users);
  * ```
  */
-export interface NgxHttpRequestObservable extends Omit<HttpRequest, 'signal'> { }
+export interface NgxHttpRequestObservable extends Omit<HttpRequest, 'signal'> {}
 
 /**
  * Configuration for binary streaming requests.
@@ -54,8 +53,7 @@ export interface NgxHttpRequestObservable extends Omit<HttpRequest, 'signal'> { 
  * }).subscribe(chunk => processBytes(chunk));
  * ```
  */
-export interface NgxHttpStreamRequestBinary
-  extends Omit<HttpStreamRequestBinary, "onData" | "onError" | "onComplete" | "signal"> { }
+export interface NgxHttpStreamRequestBinary extends Omit<HttpStreamRequestBinary, 'onData' | 'onError' | 'onComplete' | 'signal'> {}
 
 /**
  * Configuration for text streaming requests.
@@ -73,8 +71,7 @@ export interface NgxHttpStreamRequestBinary
  * }).subscribe(text => this.response += text);
  * ```
  */
-export interface NgxHttpStreamRequestString
-  extends Omit<HttpStreamRequestString, "onData" | "onError" | "onComplete" | "signal"> { }
+export interface NgxHttpStreamRequestString extends Omit<HttpStreamRequestString, 'onData' | 'onError' | 'onComplete' | 'signal'> {}
 
 /**
  * Union type for streaming requests (binary or text).
@@ -102,5 +99,4 @@ export type NgxHttpStreamRequest = NgxHttpStreamRequestBinary | NgxHttpStreamReq
  * ).subscribe(event => showNotification(event.data));
  * ```
  */
-export interface NgxHttpSseRequest<T = any>
-  extends Omit<HttpSseRequest<T>, "onEvent" | "onError" | "onComplete" | "signal"> { }
+export interface NgxHttpSseRequest<T = any> extends Omit<HttpSseRequest<T>, 'onEvent' | 'onError' | 'onComplete' | 'signal'> {}

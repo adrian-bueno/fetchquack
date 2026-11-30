@@ -15,7 +15,11 @@ describe('baseUrl and query', () => {
     const client = new HttpClient({ baseUrl: `${baseUrl}/` });
     const result = await client.fetch<QueryEcho>({ method: 'GET', url: '/query', query: { page: 2, tag: ['a', 'b'], skip: undefined } });
     expect(result.path).toBe('/query');
-    expect(result.params).toEqual([['page', '2'], ['tag', 'a'], ['tag', 'b']]);
+    expect(result.params).toEqual([
+      ['page', '2'],
+      ['tag', 'a'],
+      ['tag', 'b'],
+    ]);
   });
 
   it('fetch() with progress callbacks uses the same URL', async () => {

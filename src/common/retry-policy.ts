@@ -1,4 +1,4 @@
-import type { RetryPolicyConfig } from "./types";
+import type { RetryPolicyConfig } from './types';
 
 /**
  * Default values for retry policy configuration.
@@ -24,7 +24,6 @@ export const RETRY_DEFAULTS = {
   /** Maximum retry attempts (0 = unlimited) */
   MAX_RETRIES: 0,
 } as const;
-
 
 /**
  * Manages retry timing with exponential backoff and jitter.
@@ -109,10 +108,7 @@ export class RetryPolicy {
     }
 
     // Apply exponential backoff, capped at maxInterval
-    this.currentInterval = Math.min(
-      this.currentInterval * this.backoffMultiplier,
-      this.maxInterval
-    );
+    this.currentInterval = Math.min(this.currentInterval * this.backoffMultiplier, this.maxInterval);
 
     this.retryCount++;
     return this.addJitter(this.currentInterval);

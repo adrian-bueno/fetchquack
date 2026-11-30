@@ -3,7 +3,6 @@ import { fetchHttp } from './fetch-http';
 import { fetchHttpStream } from './fetch-http-stream';
 import { fetchSse } from './fetch-sse';
 
-
 /**
  * Configuration options for HttpClient.
  */
@@ -36,7 +35,6 @@ export interface HttpClientOptions {
    */
   baseUrl?: string;
 }
-
 
 /**
  * HTTP client for making standard requests, streaming requests, and SSE connections.
@@ -78,7 +76,6 @@ export interface HttpClientOptions {
  * ```
  */
 export class HttpClient {
-
   private readonly globalInterceptors: Array<HttpInterceptorFn>;
   private readonly baseUrl: string | undefined;
 
@@ -311,6 +308,4 @@ export class HttpClient {
   sse<T = any>(request: HttpSseRequest<T>): void {
     fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
-
 }
-

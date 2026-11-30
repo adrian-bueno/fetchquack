@@ -53,7 +53,7 @@ describe('Abort', () => {
     const start = Date.now();
 
     await expect(
-      client.fetch({ method: 'GET', url: SLOW_URL(), signal: controller.signal, onDownloadProgress: () => {} }),
+      client.fetch({ method: 'GET', url: SLOW_URL(), signal: controller.signal, onDownloadProgress: () => {} })
     ).rejects.toBeInstanceOf(HttpError);
     expect(Date.now() - start).toBeLessThan(1500);
   });

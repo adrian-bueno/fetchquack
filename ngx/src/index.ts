@@ -56,4 +56,3 @@
 export * from './ngx-http-client';
 export * from './ngx-http-request';
 export * from './provide-ngx-http-client';
-

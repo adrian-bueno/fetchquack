@@ -1,14 +1,8 @@
-import type {
-  HttpInterceptorContext,
-  HttpInterceptorFn,
-  HttpInterceptorNext,
-  HttpInterceptorResponse
-} from '../common';
+import type { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext, HttpInterceptorResponse } from '../common';
 import { isSameOrigin, matchesOrigin, type OriginMatcher } from './origin';
 import { hasHeader } from '../common/headers';
 
 export type { OriginMatcher } from './origin';
-
 
 /**
  * Reads CSRF token from browser cookies.

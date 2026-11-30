@@ -1,5 +1,5 @@
-import type { HttpProgressEvent } from "./http-progress-event";
-import type { HttpRequestBase } from "./http-request-base";
+import type { HttpProgressEvent } from './http-progress-event';
+import type { HttpRequestBase } from './http-request-base';
 
 /**
  * Configuration for standard HTTP requests.

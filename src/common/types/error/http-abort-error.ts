@@ -1,4 +1,4 @@
-import { HttpError, type HttpErrorDetails } from "./http-error";
+import { HttpError, type HttpErrorDetails } from './http-error';
 
 /**
  * Thrown when a request is cancelled through its `signal`. `statusCode` is always `0`.
@@ -16,7 +16,6 @@ import { HttpError, type HttpErrorDetails } from "./http-error";
  * ```
  */
 export class HttpAbortError extends HttpError {
-
   /**
    * Creates a new HttpAbortError.
    *
@@ -28,5 +27,4 @@ export class HttpAbortError extends HttpError {
     super(0, message, error, details);
     this.name = 'HttpAbortError';
   }
-
 }

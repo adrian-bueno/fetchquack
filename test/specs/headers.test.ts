@@ -52,18 +52,12 @@ describe('Case-insensitive headers', () => {
   });
 
   it('authInterceptor replaces an Authorization header written in another casing', async () => {
-    const headers = await fetchHeaders(
-      { headers: { authorization: 'Basic old' } },
-      [authInterceptor({ getToken: () => 'secret-token' })]
-    );
+    const headers = await fetchHeaders({ headers: { authorization: 'Basic old' } }, [authInterceptor({ getToken: () => 'secret-token' })]);
     expect(matching(headers, 'authorization')).toEqual([['Authorization', 'Bearer secret-token']]);
   });
 
   it('headerInterceptor replaces a header written in another casing', async () => {
-    const headers = await fetchHeaders(
-      { headers: { 'x-api-version': '1' } },
-      [headerInterceptor({ headers: { 'X-API-Version': '2' } })]
-    );
+    const headers = await fetchHeaders({ headers: { 'x-api-version': '1' } }, [headerInterceptor({ headers: { 'X-API-Version': '2' } })]);
     expect(matching(headers, 'x-api-version')).toEqual([['X-API-Version', '2']]);
   });
 

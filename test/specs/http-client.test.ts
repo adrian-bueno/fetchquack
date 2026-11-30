@@ -6,13 +6,12 @@
 import { describe, it, expect, baseUrl } from '#test-api';
 import { HttpClient, HttpError } from 'fetchquack';
 
-
 describe('HttpClient - Basic Requests', () => {
   it('should fetch JSON data', async () => {
     const client = new HttpClient();
     const response = await client.fetch<{ message: string; timestamp: number }>({
       method: 'GET',
-      url: `${baseUrl}/json`
+      url: `${baseUrl}/json`,
     });
 
     expect(response).toBeDefined();
@@ -27,7 +26,7 @@ describe('HttpClient - Basic Requests', () => {
     const response = await client.fetch<typeof testData>({
       method: 'POST',
       url: `${baseUrl}/echo`,
-      body: testData
+      body: testData,
     });
 
     expect(response).toEqual(testData);
@@ -39,7 +38,7 @@ describe('HttpClient - Basic Requests', () => {
 
     const response = await client.fetch<{ message: string; delay: number }>({
       method: 'GET',
-      url: `${baseUrl}/json-delayed?delay=200`
+      url: `${baseUrl}/json-delayed?delay=200`,
     });
 
     const elapsed = Date.now() - startTime;
@@ -55,8 +54,8 @@ describe('HttpClient - Basic Requests', () => {
       url: `${baseUrl}/headers`,
       headers: {
         'X-Custom-Header': 'test-value',
-        'X-Another-Header': 'another-value'
-      }
+        'X-Another-Header': 'another-value',
+      },
     });
 
     expect(response['x-custom-header']).toBe('test-value');
@@ -70,7 +69,7 @@ describe('HttpClient - Basic Requests', () => {
       method: 'POST',
       url: `${baseUrl}/echo`,
       body: 'plain text content',
-      parseJson: false
+      parseJson: false,
     });
 
     expect(response).toBe('plain text content');
@@ -82,7 +81,7 @@ describe('HttpClient - Basic Requests', () => {
     await expect(
       client.fetch({
         method: 'GET',
-        url: `${baseUrl}/nonexistent`
+        url: `${baseUrl}/nonexistent`,
       })
     ).rejects.toThrow('HTTP error! status: 404');
   });
@@ -93,7 +92,7 @@ describe('HttpClient - Basic Requests', () => {
     await expect(
       client.fetch({
         method: 'GET',
-        url: `${baseUrl}/status?code=500`
+        url: `${baseUrl}/status?code=500`,
       })
     ).rejects.toThrow('HTTP error! status: 500');
   });
@@ -107,7 +106,7 @@ describe('HttpClient - Basic Requests', () => {
     for (const method of methods) {
       const response = await client.fetch({
         method,
-        url: `${baseUrl}/json`
+        url: `${baseUrl}/json`,
       });
 
       expect(response).toBeDefined();
@@ -122,7 +121,9 @@ describe('HttpClient - Streaming', () => {
     let completed = false;
     let errorOccurred = false;
 
-    const abortController = new AbortController(); client.fetchStream({ signal: abortController.signal,
+    const abortController = new AbortController();
+    client.fetchStream({
+      signal: abortController.signal,
       method: 'GET',
       url: `${baseUrl}/stream?chunks=5&delay=50`,
       decodeToString: true,
@@ -134,11 +135,11 @@ describe('HttpClient - Streaming', () => {
       },
       onComplete: () => {
         completed = true;
-      }
+      },
     });
 
     // Wait for stream to complete
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect(errorOccurred).toBe(false);
     expect(completed).toBe(true);
@@ -163,11 +164,11 @@ describe('HttpClient - Streaming', () => {
       },
       onComplete: () => {
         completed = true;
-      }
+      },
     });
 
     // Wait for stream to complete
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(completed).toBe(true);
     expect(chunks.length).toBeGreaterThan(0);
@@ -183,7 +184,9 @@ describe('HttpClient - Streaming', () => {
     const chunks: string[] = [];
     let completed = false;
 
-    const abortController = new AbortController(); client.fetchStream({ signal: abortController.signal,
+    const abortController = new AbortController();
+    client.fetchStream({
+      signal: abortController.signal,
       method: 'GET',
       url: `${baseUrl}/stream?chunks=10&delay=100`,
       decodeToString: true,
@@ -192,15 +195,15 @@ describe('HttpClient - Streaming', () => {
       },
       onComplete: () => {
         completed = true;
-      }
+      },
     });
 
     // Abort after short delay
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise((resolve) => setTimeout(resolve, 150));
     abortController.abort();
 
     // Wait a bit more
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(completed).toBe(false);
     expect(chunks.length).toBeLessThan(10);
@@ -214,7 +217,9 @@ describe('HttpClient - SSE', () => {
     const _completed = false;
     let errorOccurred = false;
 
-    const abortController = new AbortController(); client.sse({ signal: abortController.signal,
+    const abortController = new AbortController();
+    client.sse({
+      signal: abortController.signal,
       method: 'GET',
       url: `${baseUrl}/sse?count=5&delay=50`,
       parseJson: true,
@@ -223,11 +228,11 @@ describe('HttpClient - SSE', () => {
       },
       onError: () => {
         errorOccurred = true;
-      }
+      },
     });
 
     // Wait for events
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     abortController.abort();
 
     expect(errorOccurred).toBe(false);
@@ -245,16 +250,18 @@ describe('HttpClient - SSE', () => {
     const events: any[] = [];
     const _completed = false;
 
-    const abortController = new AbortController(); client.sse({ signal: abortController.signal,
+    const abortController = new AbortController();
+    client.sse({
+      signal: abortController.signal,
       method: 'GET',
       url: `${baseUrl}/sse-text?count=5&delay=50`,
       parseJson: false,
       onEvent: (event) => {
         events.push(event);
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     abortController.abort();
 
     expect(events.length).toBe(5);
@@ -275,10 +282,10 @@ describe('HttpClient - SSE', () => {
       parseJson: true,
       onEvent: (event) => {
         events.push(event);
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect(events.length).toBe(3);
     events.forEach((event, index) => {
@@ -296,10 +303,10 @@ describe('HttpClient - SSE', () => {
       parseJson: false,
       onEvent: (event) => {
         events.push(event);
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 600));
+    await new Promise((resolve) => setTimeout(resolve, 600));
 
     expect(events.length).toBeGreaterThanOrEqual(4);
     expect(events[0].event).toBe('start');
@@ -317,10 +324,10 @@ describe('HttpClient - SSE', () => {
       parseJson: false,
       onEvent: (event) => {
         events.push(event);
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect(events.length).toBe(3);
     events.forEach((event, index) => {
@@ -340,13 +347,13 @@ describe('HttpClient - SSE', () => {
       parseJson: false,
       onEvent: (event) => {
         events.push(event);
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(events.length).toBeGreaterThanOrEqual(1);
-    const retryEvent = events.find(e => e.retry !== undefined);
+    const retryEvent = events.find((e) => e.retry !== undefined);
     expect(retryEvent).toBeDefined();
     expect(retryEvent.retry).toBe(5000);
   });
@@ -356,7 +363,9 @@ describe('HttpClient - SSE', () => {
     const events: any[] = [];
     let completed = false;
 
-    const abortController = new AbortController(); client.sse({ signal: abortController.signal,
+    const abortController = new AbortController();
+    client.sse({
+      signal: abortController.signal,
       method: 'GET',
       url: `${baseUrl}/sse?count=10&delay=100`,
       parseJson: true,
@@ -365,13 +374,13 @@ describe('HttpClient - SSE', () => {
       },
       onComplete: () => {
         completed = true;
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 250));
     abortController.abort();
 
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(completed).toBe(false);
     expect(events.length).toBeLessThan(10);
@@ -385,13 +394,13 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           context.headers['X-Intercepted'] = 'true';
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     const response = await client.fetch<Record<string, string>>({
       method: 'GET',
-      url: `${baseUrl}/headers`
+      url: `${baseUrl}/headers`,
     });
 
     expect(response['x-intercepted']).toBe('true');
@@ -407,13 +416,13 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           context.headers['X-Second'] = '2';
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     const response = await client.fetch<Record<string, string>>({
       method: 'GET',
-      url: `${baseUrl}/headers`
+      url: `${baseUrl}/headers`,
     });
 
     expect(response['x-first']).toBe('1');
@@ -430,8 +439,8 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           context.headers['X-Request-Level'] = 'true';
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     expect(response['x-request-level']).toBe('true');
@@ -443,8 +452,8 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           context.headers['X-Global'] = 'global';
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     const response = await client.fetch<Record<string, string>>({
@@ -454,8 +463,8 @@ describe('HttpClient - Interceptors', () => {
         async (context, next) => {
           context.headers['X-Local'] = 'local';
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     expect(response['x-global']).toBe('global');
@@ -467,17 +476,15 @@ describe('HttpClient - Interceptors', () => {
       globalInterceptors: [
         async (context, next) => {
           // Add query parameter
-          context.url = context.url.includes('?')
-            ? `${context.url}&modified=true`
-            : `${context.url}?modified=true`;
+          context.url = context.url.includes('?') ? `${context.url}&modified=true` : `${context.url}?modified=true`;
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     const response = await client.fetch<{ message: string }>({
       method: 'GET',
-      url: `${baseUrl}/json`
+      url: `${baseUrl}/json`,
     });
 
     expect(response).toBeDefined();
@@ -491,13 +498,13 @@ describe('HttpClient - Interceptors', () => {
           const token = 'test-token-12345';
           context.headers.Authorization = `Bearer ${token}`;
           return next(context);
-        }
-      ]
+        },
+      ],
     });
 
     const response = await client.fetch<{ message: string; token: string }>({
       method: 'GET',
-      url: `${baseUrl}/auth`
+      url: `${baseUrl}/auth`,
     });
 
     expect(response.message).toBe('Authenticated');
@@ -512,7 +519,7 @@ describe('HttpClient - Error Handling', () => {
     await expect(
       client.fetch({
         method: 'GET',
-        url: 'http://localhost:9999/nonexistent'
+        url: 'http://localhost:9999/nonexistent',
       })
     ).rejects.toThrow();
   });
@@ -529,10 +536,10 @@ describe('HttpClient - Error Handling', () => {
       onError: (error) => {
         errorOccurred = true;
         errorMessage = error.message;
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(errorOccurred).toBe(true);
     expect(errorMessage).toBeTruthy();
@@ -547,10 +554,10 @@ describe('HttpClient - Error Handling', () => {
       url: 'http://localhost:9999/sse',
       onError: () => {
         errorOccurred = true;
-      }
+      },
     });
 
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(errorOccurred).toBe(true);
   });
@@ -561,7 +568,7 @@ describe('HttpClient - Error Handling', () => {
     await expect(
       client.fetch({
         method: 'GET',
-        url: `${baseUrl}/auth`
+        url: `${baseUrl}/auth`,
       })
     ).rejects.toThrow('HTTP error! status: 401');
   });
@@ -580,14 +587,14 @@ describe('HttpClient - Progress Tracking', () => {
       parseJson: true,
       onUploadProgress: (progress) => {
         progressEvents.push(progress);
-      }
+      },
     });
 
     expect(response.received).toBe(50000);
     expect(progressEvents.length).toBeGreaterThan(0);
 
     // Verify progress events have correct structure
-    progressEvents.forEach(event => {
+    progressEvents.forEach((event) => {
       expect(event.loaded).toBeGreaterThan(0);
       expect(typeof event.loaded).toBe('number');
       if (event.total !== undefined) {
@@ -615,14 +622,14 @@ describe('HttpClient - Progress Tracking', () => {
       parseJson: false,
       onDownloadProgress: (progress) => {
         progressEvents.push(progress);
-      }
+      },
     });
 
     expect(response.length).toBe(50000);
     expect(progressEvents.length).toBeGreaterThan(0);
 
     // Verify progress events have correct structure
-    progressEvents.forEach(event => {
+    progressEvents.forEach((event) => {
       expect(event.loaded).toBeGreaterThan(0);
       expect(typeof event.loaded).toBe('number');
       if (event.total !== undefined) {
@@ -649,7 +656,7 @@ describe('HttpClient - Edge Cases', () => {
       method: 'POST',
       url: `${baseUrl}/echo`,
       body: '',
-      parseJson: false
+      parseJson: false,
     });
 
     expect(response).toBe('');
@@ -663,7 +670,7 @@ describe('HttpClient - Edge Cases', () => {
       method: 'POST',
       url: `${baseUrl}/upload`,
       body: largeData,
-      parseJson: true
+      parseJson: true,
     });
 
     expect(response.received).toBe(10000);
@@ -675,14 +682,14 @@ describe('HttpClient - Edge Cases', () => {
     const requests = Array.from({ length: 10 }, (_, _i) =>
       client.fetch({
         method: 'GET',
-        url: `${baseUrl}/json`
+        url: `${baseUrl}/json`,
       })
     );
 
     const results = await Promise.all(requests);
 
     expect(results.length).toBe(10);
-    results.forEach(result => {
+    results.forEach((result) => {
       expect(result.message).toBe('Hello, World!');
     });
   });
@@ -692,7 +699,7 @@ describe('HttpClient - Edge Cases', () => {
 
     const response = await client.fetch({
       method: 'GET',
-      url: `${baseUrl}/json-delayed?delay=50&test=value`
+      url: `${baseUrl}/json-delayed?delay=50&test=value`,
     });
 
     expect(response).toBeDefined();
@@ -704,7 +711,7 @@ describe('HttpClient - Edge Cases', () => {
     const response = await client.fetch<Record<string, string>>({
       method: 'POST',
       url: `${baseUrl}/headers`,
-      body: { test: 'data' }
+      body: { test: 'data' },
     });
 
     expect(response['content-type']).toContain('application/json');
@@ -716,7 +723,7 @@ describe('HttpClient - Edge Cases', () => {
     const response = await client.fetch<Record<string, string>>({
       method: 'POST',
       url: `${baseUrl}/headers`,
-      body: 'plain text'
+      body: 'plain text',
     });
 
     expect(response['content-type']).toContain('text/plain');
@@ -730,8 +737,8 @@ describe('HttpClient - Edge Cases', () => {
       url: `${baseUrl}/headers`,
       body: { test: 'data' },
       headers: {
-        'Content-Type': 'application/x-custom'
-      }
+        'Content-Type': 'application/x-custom',
+      },
     });
 
     expect(response['content-type']).toBe('application/x-custom');

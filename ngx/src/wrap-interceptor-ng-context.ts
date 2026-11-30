@@ -1,6 +1,5 @@
-import { type Injector, runInInjectionContext } from "@angular/core";
-import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from "fetchquack";
-
+import { type Injector, runInInjectionContext } from '@angular/core';
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } from 'fetchquack';
 
 /**
  * Wraps interceptor functions to execute within Angular's injection context.
@@ -26,17 +25,14 @@ import type { HttpInterceptorFn, HttpInterceptorContext, HttpInterceptorNext } f
  *
  * @internal Used by NgxHttpClient and provideNgxHttpClient
  */
-export function wrapInterceptorsNgContext(
-  interceptors: HttpInterceptorFn[] | undefined,
-  injector: Injector
-): HttpInterceptorFn[] {
+export function wrapInterceptorsNgContext(interceptors: HttpInterceptorFn[] | undefined, injector: Injector): HttpInterceptorFn[] {
   // Return empty array if no interceptors provided
   if (!interceptors || interceptors.length === 0) {
     return [];
   }
 
   // Wrap each interceptor to run in Angular's injection context
-  return interceptors.map(interceptor => {
+  return interceptors.map((interceptor) => {
     return (context: HttpInterceptorContext, next: HttpInterceptorNext) => {
       // runInInjectionContext enables inject() calls within the interceptor
       return runInInjectionContext(injector, () => interceptor(context, next));

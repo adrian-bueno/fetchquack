@@ -48,7 +48,6 @@ export interface HttpErrorDetails {
  * ```
  */
 export class HttpError extends Error {
-
   /** HTTP status code (0 for non-HTTP errors) */
   readonly statusCode: number;
 
@@ -81,12 +80,7 @@ export class HttpError extends Error {
    * @param error - Original error that caused this error, set as `cause`
    * @param details - Request and response information
    */
-  constructor(
-    statusCode: number,
-    message: string,
-    error?: Error | undefined,
-    details: HttpErrorDetails = {}
-  ) {
+  constructor(statusCode: number, message: string, error?: Error | undefined, details: HttpErrorDetails = {}) {
     super(message, error !== undefined ? { cause: error } : undefined);
     this.name = 'HttpError';
     this.statusCode = statusCode;
@@ -97,5 +91,4 @@ export class HttpError extends Error {
     this.headers = details.headers;
     this.responseBody = details.responseBody;
   }
-
 }

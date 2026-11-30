@@ -29,8 +29,9 @@ describe('buildUrl', () => {
   });
 
   it('serializes query parameters, skipping null and undefined and repeating array keys', () => {
-    expect(buildUrl(undefined, '/s', { q: 'duck & quack', page: 2, draft: false, a: null, b: undefined, tag: ['x', 'y'] }))
-      .toBe('/s?q=duck+%26+quack&page=2&draft=false&tag=x&tag=y');
+    expect(buildUrl(undefined, '/s', { q: 'duck & quack', page: 2, draft: false, a: null, b: undefined, tag: ['x', 'y'] })).toBe(
+      '/s?q=duck+%26+quack&page=2&draft=false&tag=x&tag=y'
+    );
   });
 
   it('appends to an existing query string and keeps the fragment last', () => {

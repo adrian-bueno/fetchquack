@@ -79,9 +79,7 @@ for (const { name, progress } of paths) {
 
     it('rejects with HttpAbortError for an already-aborted signal', async () => {
       const client = new HttpClient();
-      const error = await rejection(
-        client.fetch({ method: 'GET', url: `${baseUrl}/json`, signal: AbortSignal.abort(), ...progress })
-      );
+      const error = await rejection(client.fetch({ method: 'GET', url: `${baseUrl}/json`, signal: AbortSignal.abort(), ...progress }));
       expect(error).toBeInstanceOf(HttpAbortError);
     });
   });

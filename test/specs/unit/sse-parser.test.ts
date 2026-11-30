@@ -143,23 +143,35 @@ describe('SseParser', () => {
     const eolArb = fc.constantFrom('\n', '\r\n', '\r');
 
     fc.assert(
-      fc.property(fc.array(eventArb, { minLength: 1, maxLength: 5 }), eolArb, fc.array(fc.nat(), { maxLength: 8 }), (events, eol, rawCuts) => {
-        const text = events
-          .map((e) =>
-            [e.event !== undefined ? `event: ${e.event}` : null, e.id !== undefined ? `id: ${e.id}` : null, ...e.data.map((d) => `data: ${d}`)]
-              .filter((l) => l !== null)
-              .join(eol) + eol + eol,
-          )
-          .join('');
-        const bytes = encoder.encode(text);
-        const cuts = [...new Set(rawCuts.map((c) => c % (bytes.length + 1)))].sort((a, b) => a - b);
+      fc.property(
+        fc.array(eventArb, { minLength: 1, maxLength: 5 }),
+        eolArb,
+        fc.array(fc.nat(), { maxLength: 8 }),
+        (events, eol, rawCuts) => {
+          const text = events
+            .map(
+              (e) =>
+                [
+                  e.event !== undefined ? `event: ${e.event}` : null,
+                  e.id !== undefined ? `id: ${e.id}` : null,
+                  ...e.data.map((d) => `data: ${d}`),
+                ]
+                  .filter((l) => l !== null)
+                  .join(eol) +
+                eol +
+                eol
+            )
+            .join('');
+          const bytes = encoder.encode(text);
+          const cuts = [...new Set(rawCuts.map((c) => c % (bytes.length + 1)))].sort((a, b) => a - b);
 
-        const whole = parse([bytes]);
-        const chunked = parse(splitAt(bytes, cuts));
-        expect(chunked).toEqual(whole);
-        expect(whole.map((e) => e.data)).toEqual(events.map((e) => e.data.join('\n')));
-      }),
-      { numRuns: 200 },
+          const whole = parse([bytes]);
+          const chunked = parse(splitAt(bytes, cuts));
+          expect(chunked).toEqual(whole);
+          expect(whole.map((e) => e.data)).toEqual(events.map((e) => e.data.join('\n')));
+        }
+      ),
+      { numRuns: 200 }
     );
   });
 
@@ -190,7 +202,7 @@ describe('SseParser', () => {
 
   it('throws when the data of one event exceeds maxEventSize across lines', () => {
     const parser = new SseParser({ maxEventSize: 100 });
-    expect(() => parser.feedText((`data: ${'x'.repeat(60)}\n`).repeat(2))).toThrow('maxEventSize');
+    expect(() => parser.feedText(`data: ${'x'.repeat(60)}\n`.repeat(2))).toThrow('maxEventSize');
   });
 
   it('accepts events up to maxEventSize', () => {

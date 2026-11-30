@@ -57,7 +57,10 @@ interface RuntimeConfig {
  */
 const browserChannel = process.env.TEST_BROWSER_CHANNEL || '';
 const installBrowsers = [
-  'bun', 'x', 'playwright', 'install',
+  'bun',
+  'x',
+  'playwright',
+  'install',
   ...(process.env.CI ? ['--with-deps'] : []),
   ...browserList(),
   ...(process.env.CI && browserChannel ? ['--force', browserChannel] : []),
@@ -78,7 +81,15 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     requires: 'deno',
     // TEST_DENO_NO_LOCK=1 skips test/deno.lock for Deno versions that can't read its format (e.g. Deno 2.0).
     // The @std versions are pinned exactly in test/deno.json, so the resolution stays the same.
-    command: ['deno', 'test', '--allow-net', '--allow-env', '--allow-read', '--no-check', ...(process.env.TEST_DENO_NO_LOCK ? ['--no-lock'] : [])],
+    command: [
+      'deno',
+      'test',
+      '--allow-net',
+      '--allow-env',
+      '--allow-read',
+      '--no-check',
+      ...(process.env.TEST_DENO_NO_LOCK ? ['--no-lock'] : []),
+    ],
   },
   bun: {
     name: 'bun',
@@ -120,7 +131,10 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
 };
 
 function browserList(): string[] {
-  return (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit').split(',').map((b) => b.trim()).filter(Boolean);
+  return (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit')
+    .split(',')
+    .map((b) => b.trim())
+    .filter(Boolean);
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +310,10 @@ async function runRuntime(config: RuntimeConfig): Promise<boolean> {
 const DEFAULT_TS_VERSIONS = ['5.5.4', '5.9.3', '6.0.3', '7.0.2'];
 
 async function runTypeChecks(): Promise<boolean> {
-  const versions = process.env.TS_VERSIONS?.split(',').map((v) => v.trim()).filter(Boolean) ?? DEFAULT_TS_VERSIONS;
+  const versions =
+    process.env.TS_VERSIONS?.split(',')
+      .map((v) => v.trim())
+      .filter(Boolean) ?? DEFAULT_TS_VERSIONS;
   const results: Array<[string, boolean]> = [];
   for (const version of versions) {
     // node10 (`moduleResolution: "node"`) is deprecated in TypeScript 6 and removed in 7: only checked on 5.x
@@ -441,7 +458,9 @@ function angularVersions(): string[] {
     .filter((name) => /^v\d+$/.test(name))
     .map((name) => name.slice(1))
     .sort((a, b) => Number(a) - Number(b));
-  const requested = process.env.ANGULAR_VERSIONS?.split(',').map((v) => v.trim().replace(/^v/, '')).filter(Boolean);
+  const requested = process.env.ANGULAR_VERSIONS?.split(',')
+    .map((v) => v.trim().replace(/^v/, ''))
+    .filter(Boolean);
   return requested ?? available;
 }
 

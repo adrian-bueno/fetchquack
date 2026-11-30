@@ -31,4 +31,3 @@ export interface HttpFetchOptions {
   /** Subresource integrity hash of the expected response */
   integrity?: string;
 }
-

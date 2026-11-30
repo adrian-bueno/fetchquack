@@ -18,7 +18,9 @@ describe('IIFE build', () => {
   it('defines the fetchquack global and the deprecated FetchStreamSSE alias', async () => {
     const code = await readIife();
     // Run as a classic script would: top-level `var`s become globals (here: locals of the function)
-    const [modern, legacy] = new Function(`${code}\nreturn [typeof fetchquack === 'undefined' ? undefined : fetchquack, typeof FetchStreamSSE === 'undefined' ? undefined : FetchStreamSSE];`)();
+    const [modern, legacy] = new Function(
+      `${code}\nreturn [typeof fetchquack === 'undefined' ? undefined : fetchquack, typeof FetchStreamSSE === 'undefined' ? undefined : FetchStreamSSE];`
+    )();
 
     expect(typeof modern?.HttpClient).toBe('function');
     expect(typeof modern?.HttpError).toBe('function');

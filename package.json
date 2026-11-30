@@ -28,8 +28,8 @@
   ],
   "scripts": {
     "build": "bun scripts/build.mts",
-    "lint": "biome lint",
-    "lint:fix": "biome lint --write",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test/tsconfig.typecheck.json && ngx/node_modules/.bin/tsc --noEmit -p ngx/tsconfig.json",
     "link": "cd dist && bun link && npm link",
     "pack": "cd dist && npm pack",

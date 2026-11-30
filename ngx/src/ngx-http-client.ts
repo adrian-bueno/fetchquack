@@ -1,17 +1,16 @@
-import { inject, Injectable, Injector } from "@angular/core";
-import { Observable } from "rxjs";
-import { HttpClient, type SseEvent } from "fetchquack";
+import { inject, Injectable, Injector } from '@angular/core';
+import { Observable } from 'rxjs';
+import { HttpClient, type SseEvent } from 'fetchquack';
 
-import { wrapInterceptorsNgContext } from "./wrap-interceptor-ng-context";
+import { wrapInterceptorsNgContext } from './wrap-interceptor-ng-context';
 import type {
   NgxHttpRequest,
   NgxHttpRequestObservable,
   NgxHttpSseRequest,
   NgxHttpStreamRequest,
   NgxHttpStreamRequestBinary,
-  NgxHttpStreamRequestString
-} from "./ngx-http-request";
-
+  NgxHttpStreamRequestString,
+} from './ngx-http-request';
 
 /**
  * Angular HTTP client with RxJS Observable support for streaming and SSE.
@@ -52,7 +51,6 @@ import type {
  */
 @Injectable({ providedIn: 'root' })
 export class NgxHttpClient {
-
   /** Base HTTP client instance (injected or created) */
   private readonly httpClient = inject(HttpClient, { optional: true }) ?? new HttpClient();
 
@@ -96,23 +94,30 @@ export class NgxHttpClient {
   fetch(request: NgxHttpRequest & { decodeToString: false; returnObservable?: false }): Promise<Uint8Array>;
   fetch(request: NgxHttpRequestObservable & { parseJson: false; decodeToString?: true; returnObservable: true }): Observable<string>;
   fetch(request: NgxHttpRequest & { parseJson: false; decodeToString?: true; returnObservable?: false }): Promise<string>;
-  fetch<T = any>(request: NgxHttpRequestObservable & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable: true }): Observable<T | undefined>;
-  fetch<T = any>(request: NgxHttpRequest & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable?: false }): Promise<T | undefined>;
+  fetch<T = any>(
+    request: NgxHttpRequestObservable & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable: true }
+  ): Observable<T | undefined>;
+  fetch<T = any>(
+    request: NgxHttpRequest & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined'; returnObservable?: false }
+  ): Promise<T | undefined>;
   fetch<T = any>(request: NgxHttpRequestObservable & { parseJson?: true; decodeToString?: true; returnObservable: true }): Observable<T>;
   fetch<T = any>(request: NgxHttpRequest & { parseJson?: true; decodeToString?: true; returnObservable?: false }): Promise<T>;
-  fetch<T = any>(request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean }): Promise<T | string | Uint8Array> | Observable<T | string | Uint8Array> {
+  fetch<T = any>(
+    request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean }
+  ): Promise<T | string | Uint8Array> | Observable<T | string | Uint8Array> {
     // Wrap interceptors to run in Angular injection context
     const wrappedRequest = {
       ...request,
-      interceptors: wrapInterceptorsNgContext(request.interceptors, this.injector)
+      interceptors: wrapInterceptorsNgContext(request.interceptors, this.injector),
     };
 
     // Observable mode: manage AbortController internally
     if (request.returnObservable) {
-      return new Observable<T | string | Uint8Array>(observer => {
+      return new Observable<T | string | Uint8Array>((observer) => {
         const abortController = new AbortController();
 
-        this.httpClient.fetch<T>({ ...wrappedRequest, signal: abortController.signal })
+        this.httpClient
+          .fetch<T>({ ...wrappedRequest, signal: abortController.signal })
           .then((result: T | string | Uint8Array) => {
             observer.next(result);
             observer.complete();
@@ -162,7 +167,7 @@ export class NgxHttpClient {
   fetchStream(request: NgxHttpStreamRequestBinary): Observable<Uint8Array>;
   fetchStream(request: NgxHttpStreamRequestString): Observable<string>;
   fetchStream(request: NgxHttpStreamRequest): Observable<Uint8Array | string> {
-    return new Observable<Uint8Array | string>(observer => {
+    return new Observable<Uint8Array | string>((observer) => {
       const abortController = new AbortController();
 
       // Delegate to base client with Observable callbacks
@@ -224,8 +229,7 @@ export class NgxHttpClient {
    * });
    */
   sse<T = any>(request: NgxHttpSseRequest<T>): Observable<SseEvent<T>> {
-
-    return new Observable<SseEvent<T>>(observer => {
+    return new Observable<SseEvent<T>>((observer) => {
       const abortController = new AbortController();
 
       // With autoReconnect, an error is only terminal when the base client finishes the
@@ -263,5 +267,4 @@ export class NgxHttpClient {
       return () => abortController.abort();
     });
   }
-
 }

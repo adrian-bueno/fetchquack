@@ -9,9 +9,9 @@ import {
   HttpAbortError,
   HttpTimeoutError,
   type HttpFetchOptions,
-} from "./types";
-import { hasHeader } from "./headers";
-import { buildUrl } from "./url";
+} from './types';
+import { hasHeader } from './headers';
+import { buildUrl } from './url';
 
 /**
  * Maximum response text length to include in error messages.
@@ -29,7 +29,7 @@ const MAX_ERROR_TEXT_LENGTH = 500;
  * @internal
  */
 export function truncateText(text: string, maxLength: number = MAX_ERROR_TEXT_LENGTH): string {
-    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+  return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
 }
 
 /**
@@ -45,16 +45,16 @@ export function truncateText(text: string, maxLength: number = MAX_ERROR_TEXT_LE
  * @internal
  */
 export function safeJsonParse<T>(text: string): T {
-    try {
-        return JSON.parse(text) as T;
-    } catch (error) {
-        const truncatedText = truncateText(text);
-        throw new HttpJsonParseError(
-            `Failed to parse JSON response: ${error instanceof Error ? error.message : String(error)}`,
-            truncatedText,
-            error instanceof Error ? error : undefined
-        );
-    }
+  try {
+    return JSON.parse(text) as T;
+  } catch (error) {
+    const truncatedText = truncateText(text);
+    throw new HttpJsonParseError(
+      `Failed to parse JSON response: ${error instanceof Error ? error.message : String(error)}`,
+      truncatedText,
+      error instanceof Error ? error : undefined
+    );
+  }
 }
 
 /**
@@ -66,31 +66,31 @@ export function safeJsonParse<T>(text: string): T {
  * @internal
  */
 export function invokeCallback<A extends unknown[]>(
-    callback: ((...args: A) => void) | undefined,
-    onError: ((error: Error) => void) | undefined,
-    ...args: A
+  callback: ((...args: A) => void) | undefined,
+  onError: ((error: Error) => void) | undefined,
+  ...args: A
 ): void {
-    if (!callback) return;
-    try {
-        callback(...args);
-    } catch (error) {
-        reportCallbackError(error, onError);
-    }
+  if (!callback) return;
+  try {
+    callback(...args);
+  } catch (error) {
+    reportCallbackError(error, onError);
+  }
 }
 
 /** @internal */
 function reportCallbackError(error: unknown, onError: ((error: Error) => void) | undefined): void {
-    if (onError) {
-        try {
-            onError(error as Error);
-            return;
-        } catch (onErrorFailure) {
-            error = onErrorFailure;
-        }
+  if (onError) {
+    try {
+      onError(error as Error);
+      return;
+    } catch (onErrorFailure) {
+      error = onErrorFailure;
     }
-    setTimeout(() => {
-        throw error;
-    }, 0);
+  }
+  setTimeout(() => {
+    throw error;
+  }, 0);
 }
 
 /**
@@ -101,14 +101,14 @@ function reportCallbackError(error: unknown, onError: ((error: Error) => void) |
  * @internal
  */
 export function isNativeBody(body: unknown): body is BodyInit {
-    return (
-        (typeof FormData !== 'undefined' && body instanceof FormData) ||
-        (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) ||
-        (typeof Blob !== 'undefined' && body instanceof Blob) ||
-        body instanceof ArrayBuffer ||
-        ArrayBuffer.isView(body) ||
-        (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
-    );
+  return (
+    (typeof FormData !== 'undefined' && body instanceof FormData) ||
+    (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) ||
+    (typeof Blob !== 'undefined' && body instanceof Blob) ||
+    body instanceof ArrayBuffer ||
+    ArrayBuffer.isView(body) ||
+    (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+  );
 }
 
 /**
@@ -118,10 +118,10 @@ export function isNativeBody(body: unknown): body is BodyInit {
  * @internal
  */
 export function serializeBody(body: unknown): BodyInit | null {
-    if (body === null || body === undefined) return null;
-    if (typeof body === 'string' || isNativeBody(body)) return body;
-    // Objects, arrays and other JSON values (numbers and booleans, including 0 and false)
-    return JSON.stringify(body);
+  if (body === null || body === undefined) return null;
+  if (typeof body === 'string' || isNativeBody(body)) return body;
+  // Objects, arrays and other JSON values (numbers and booleans, including 0 and false)
+  return JSON.stringify(body);
 }
 
 /**
@@ -136,36 +136,34 @@ export function serializeBody(body: unknown): BodyInit | null {
  * @internal
  */
 export function executeFetch(
-    context: HttpInterceptorContext,
-    signalOrController?: AbortSignal | AbortController
+  context: HttpInterceptorContext,
+  signalOrController?: AbortSignal | AbortController
 ): Promise<HttpInterceptorResponse> {
-    // Serialize plain objects to JSON; strings and native bodies (FormData, Blob, ...) pass through
-    const requestBody = serializeBody(context.body);
+  // Serialize plain objects to JSON; strings and native bodies (FormData, Blob, ...) pass through
+  const requestBody = serializeBody(context.body);
 
-    // Extract signal from controller if needed
-    const signal = signalOrController instanceof AbortController
-        ? signalOrController.signal
-        : signalOrController;
+  // Extract signal from controller if needed
+  const signal = signalOrController instanceof AbortController ? signalOrController.signal : signalOrController;
 
-    const init: RequestInit & { duplex?: 'half'; priority?: string } = {
-        ...context.fetchOptions,
-        method: context.method,
-        headers: context.headers,
-        body: requestBody,
-        signal
-    };
-    // Streaming request bodies require duplex: 'half' (Node.js, Deno, Chromium)
-    if (typeof ReadableStream !== 'undefined' && requestBody instanceof ReadableStream) {
-        init.duplex = 'half';
-    }
+  const init: RequestInit & { duplex?: 'half'; priority?: string } = {
+    ...context.fetchOptions,
+    method: context.method,
+    headers: context.headers,
+    body: requestBody,
+    signal,
+  };
+  // Streaming request bodies require duplex: 'half' (Node.js, Deno, Chromium)
+  if (typeof ReadableStream !== 'undefined' && requestBody instanceof ReadableStream) {
+    init.duplex = 'half';
+  }
 
-    return fetch(context.url, init).then(response => ({
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-        ok: response.ok,
-        response
-    }));
+  return fetch(context.url, init).then((response) => ({
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    ok: response.ok,
+    response,
+  }));
 }
 
 /**
@@ -218,11 +216,11 @@ export function executeInterceptorChain(
  * @internal
  */
 export function ensureContentType(headers: Record<string, string>, body: any): void {
-    // No body (null/undefined) or an empty string: nothing to describe
-    if (body === null || body === undefined || body === '') return;
-    if (!isNativeBody(body) && !hasHeader(headers, 'Content-Type')) {
-        headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
-    }
+  // No body (null/undefined) or an empty string: nothing to describe
+  if (body === null || body === undefined || body === '') return;
+  if (!isNativeBody(body) && !hasHeader(headers, 'Content-Type')) {
+    headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
+  }
 }
 
 /**
@@ -236,36 +234,36 @@ export function ensureContentType(headers: Record<string, string>, body: any): v
  * @internal
  */
 export function createRequestContext(
-    request: HttpRequestBase,
-    metadata: Record<string, any>,
-    baseUrl?: string,
-    headers: Record<string, string> = { ...request.headers }
+  request: HttpRequestBase,
+  metadata: Record<string, any>,
+  baseUrl?: string,
+  headers: Record<string, string> = { ...request.headers }
 ): HttpInterceptorContext {
-    const body = request.body ?? null;
-    ensureContentType(headers, body);
-    const context: HttpInterceptorContext = {
-        method: request.method.toUpperCase(),
-        url: buildUrl(baseUrl, request.url, request.query),
-        body,
-        headers,
-        metadata,
-    };
-    const fetchOptions = pickFetchOptions(request);
-    if (fetchOptions) context.fetchOptions = fetchOptions;
-    return context;
+  const body = request.body ?? null;
+  ensureContentType(headers, body);
+  const context: HttpInterceptorContext = {
+    method: request.method.toUpperCase(),
+    url: buildUrl(baseUrl, request.url, request.query),
+    body,
+    headers,
+    metadata,
+  };
+  const fetchOptions = pickFetchOptions(request);
+  if (fetchOptions) context.fetchOptions = fetchOptions;
+  return context;
 }
 
 /** Names of the {@link HttpFetchOptions} fields. @internal */
 const FETCH_OPTION_NAMES = [
-    'credentials',
-    'mode',
-    'cache',
-    'redirect',
-    'keepalive',
-    'priority',
-    'referrer',
-    'referrerPolicy',
-    'integrity',
+  'credentials',
+  'mode',
+  'cache',
+  'redirect',
+  'keepalive',
+  'priority',
+  'referrer',
+  'referrerPolicy',
+  'integrity',
 ] as const satisfies ReadonlyArray<keyof HttpFetchOptions>;
 
 /**
@@ -273,14 +271,14 @@ const FETCH_OPTION_NAMES = [
  * @internal
  */
 export function pickFetchOptions(request: HttpFetchOptions): HttpFetchOptions | undefined {
-    let options: HttpFetchOptions | undefined;
-    for (const name of FETCH_OPTION_NAMES) {
-        if (request[name] !== undefined) {
-            options ??= {};
-            (options as Record<string, unknown>)[name] = request[name];
-        }
+  let options: HttpFetchOptions | undefined;
+  for (const name of FETCH_OPTION_NAMES) {
+    if (request[name] !== undefined) {
+      options ??= {};
+      (options as Record<string, unknown>)[name] = request[name];
     }
-    return options;
+  }
+  return options;
 }
 
 /**
@@ -288,10 +286,10 @@ export function pickFetchOptions(request: HttpFetchOptions): HttpFetchOptions | 
  * @internal
  */
 export function mergeInterceptors(
-    globalInterceptors: HttpInterceptorFn[] | undefined,
-    requestInterceptors: HttpInterceptorFn[] | undefined
+  globalInterceptors: HttpInterceptorFn[] | undefined,
+  requestInterceptors: HttpInterceptorFn[] | undefined
 ): HttpInterceptorFn[] {
-    return [...(globalInterceptors ?? []), ...(requestInterceptors ?? [])];
+  return [...(globalInterceptors ?? []), ...(requestInterceptors ?? [])];
 }
 
 /**
@@ -302,24 +300,27 @@ export function mergeInterceptors(
  * @internal
  */
 export async function createStatusError(
-    response: HttpInterceptorResponse,
-    context: HttpInterceptorContext,
-    readBody: boolean
+  response: HttpInterceptorResponse,
+  context: HttpInterceptorContext,
+  readBody: boolean
 ): Promise<HttpError> {
-    let responseBody: string | undefined;
-    if (readBody) {
-        // Always consume the error body: prevents resource leaks (Deno tracks resources strictly)
-        responseBody = await response.response.text().then((text) => truncateText(text), () => undefined);
-    } else {
-        await response.response.body?.cancel().catch(() => {});
-    }
-    return new HttpError(response.status, `HTTP error! status: ${response.status}`, undefined, {
-        url: context.url,
-        method: context.method,
-        statusText: response.statusText,
-        headers: response.headers,
-        responseBody,
-    });
+  let responseBody: string | undefined;
+  if (readBody) {
+    // Always consume the error body: prevents resource leaks (Deno tracks resources strictly)
+    responseBody = await response.response.text().then(
+      (text) => truncateText(text),
+      () => undefined
+    );
+  } else {
+    await response.response.body?.cancel().catch(() => {});
+  }
+  return new HttpError(response.status, `HTTP error! status: ${response.status}`, undefined, {
+    url: context.url,
+    method: context.method,
+    statusText: response.statusText,
+    headers: response.headers,
+    responseBody,
+  });
 }
 
 /**
@@ -330,14 +331,14 @@ export async function createStatusError(
  * @internal
  */
 export function toHttpError(error: unknown, context: HttpInterceptorContext, signal?: AbortSignal): HttpError {
-    if (error instanceof HttpError) return error;
-    const cause = error instanceof Error ? error : undefined;
-    const message = `Fetch failed: ${error instanceof Error ? error.message : String(error)}`;
-    const details = { url: context.url, method: context.method };
-    if (signal?.aborted || (error as { name?: string } | null)?.name === 'AbortError') {
-        return new HttpAbortError(message, cause, details);
-    }
-    return new HttpError(0, message, cause, details);
+  if (error instanceof HttpError) return error;
+  const cause = error instanceof Error ? error : undefined;
+  const message = `Fetch failed: ${error instanceof Error ? error.message : String(error)}`;
+  const details = { url: context.url, method: context.method };
+  if (signal?.aborted || (error as { name?: string } | null)?.name === 'AbortError') {
+    return new HttpAbortError(message, cause, details);
+  }
+  return new HttpError(0, message, cause, details);
 }
 
 /**
@@ -345,7 +346,7 @@ export function toHttpError(error: unknown, context: HttpInterceptorContext, sig
  * @internal
  */
 export function isAbortError(error: unknown, signal?: AbortSignal): boolean {
-    return Boolean(signal?.aborted) || error instanceof HttpAbortError || (error as { name?: string } | null)?.name === 'AbortError';
+  return Boolean(signal?.aborted) || error instanceof HttpAbortError || (error as { name?: string } | null)?.name === 'AbortError';
 }
 
 /**
@@ -353,14 +354,14 @@ export function isAbortError(error: unknown, signal?: AbortSignal): boolean {
  * @internal
  */
 export interface RequestDeadline {
-    /** Signal to pass to fetch/XHR (the user's signal when there is no timeout) */
-    readonly signal: AbortSignal | undefined;
-    /** True once the timeout expired */
-    timedOut(): boolean;
-    /** Stops the timer (call when the request no longer needs it) */
-    clear(): void;
-    /** The error to report once the timeout expired */
-    error(context: HttpInterceptorContext, cause?: unknown): HttpTimeoutError;
+  /** Signal to pass to fetch/XHR (the user's signal when there is no timeout) */
+  readonly signal: AbortSignal | undefined;
+  /** True once the timeout expired */
+  timedOut(): boolean;
+  /** Stops the timer (call when the request no longer needs it) */
+  clear(): void;
+  /** The error to report once the timeout expired */
+  error(context: HttpInterceptorContext, cause?: unknown): HttpTimeoutError;
 }
 
 /**
@@ -369,30 +370,30 @@ export interface RequestDeadline {
  * @internal
  */
 export function startDeadline(signal: AbortSignal | undefined, timeout: number | undefined): RequestDeadline {
-    if (!timeout || !(timeout > 0)) {
-        return {
-            signal,
-            timedOut: () => false,
-            clear: () => {},
-            error: (context, cause) => new HttpTimeoutError('Request timed out', cause as Error, { url: context.url, method: context.method }),
-        };
-    }
-    const controller = new AbortController();
-    let timedOut = false;
-    const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort(new DOMException(`Request timed out after ${timeout} ms`, 'TimeoutError'));
-    }, timeout);
+  if (!timeout || !(timeout > 0)) {
     return {
-        signal: signal ? anySignal(signal, controller.signal) : controller.signal,
-        timedOut: () => timedOut,
-        clear: () => clearTimeout(timer),
-        error: (context, cause) => new HttpTimeoutError(
-            `Request timed out after ${timeout} ms`,
-            cause instanceof Error ? cause : undefined,
-            { url: context.url, method: context.method }
-        ),
+      signal,
+      timedOut: () => false,
+      clear: () => {},
+      error: (context, cause) => new HttpTimeoutError('Request timed out', cause as Error, { url: context.url, method: context.method }),
     };
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException(`Request timed out after ${timeout} ms`, 'TimeoutError'));
+  }, timeout);
+  return {
+    signal: signal ? anySignal(signal, controller.signal) : controller.signal,
+    timedOut: () => timedOut,
+    clear: () => clearTimeout(timer),
+    error: (context, cause) =>
+      new HttpTimeoutError(`Request timed out after ${timeout} ms`, cause instanceof Error ? cause : undefined, {
+        url: context.url,
+        method: context.method,
+      }),
+  };
 }
 
 /**
@@ -400,14 +401,14 @@ export function startDeadline(signal: AbortSignal | undefined, timeout: number |
  * @internal
  */
 function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
-    if (typeof AbortSignal.any === 'function') return AbortSignal.any([a, b]);
-    const controller = new AbortController();
-    const abortFrom = (source: AbortSignal) => () => controller.abort(source.reason);
-    if (a.aborted) controller.abort(a.reason);
-    else if (b.aborted) controller.abort(b.reason);
-    else {
-        a.addEventListener('abort', abortFrom(a), { once: true, signal: controller.signal });
-        b.addEventListener('abort', abortFrom(b), { once: true, signal: controller.signal });
-    }
-    return controller.signal;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([a, b]);
+  const controller = new AbortController();
+  const abortFrom = (source: AbortSignal) => () => controller.abort(source.reason);
+  if (a.aborted) controller.abort(a.reason);
+  else if (b.aborted) controller.abort(b.reason);
+  else {
+    a.addEventListener('abort', abortFrom(a), { once: true, signal: controller.signal });
+    b.addEventListener('abort', abortFrom(b), { once: true, signal: controller.signal });
+  }
+  return controller.signal;
 }

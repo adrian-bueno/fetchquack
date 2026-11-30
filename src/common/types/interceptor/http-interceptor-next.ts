@@ -1,5 +1,5 @@
-import type { HttpInterceptorContext } from "./http-interceptor-context";
-import type { HttpInterceptorResponse } from "./http-interceptor-response";
+import type { HttpInterceptorContext } from './http-interceptor-context';
+import type { HttpInterceptorResponse } from './http-interceptor-response';
 
 /**
  * Function to pass control to the next interceptor in the chain.
@@ -26,6 +26,4 @@ import type { HttpInterceptorResponse } from "./http-interceptor-response";
  * };
  * ```
  */
-export type HttpInterceptorNext = (
-  context: HttpInterceptorContext
-) => Promise<HttpInterceptorResponse>;
+export type HttpInterceptorNext = (context: HttpInterceptorContext) => Promise<HttpInterceptorResponse>;

@@ -1,4 +1,4 @@
-import type { HttpFetchOptions } from "../request/http-fetch-options";
+import type { HttpFetchOptions } from '../request/http-fetch-options';
 
 /**
  * Request context passed through the interceptor chain.

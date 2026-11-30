@@ -152,16 +152,16 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // Simple JSON response
       if (path === '/json') {
         return new Response(JSON.stringify({ message: 'Hello, World!', timestamp: Date.now() }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
       // JSON response with delay
       if (path === '/json-delayed') {
         const delay = parseInt(url.searchParams.get('delay') || '100', 10);
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await new Promise((resolve) => setTimeout(resolve, delay));
         return new Response(JSON.stringify({ message: 'Delayed response', delay }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -169,7 +169,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/echo') {
         const body = await request.text();
         return new Response(body, {
-          headers: { 'Content-Type': request.headers.get('Content-Type') || 'text/plain', ...corsHeaders }
+          headers: { 'Content-Type': request.headers.get('Content-Type') || 'text/plain', ...corsHeaders },
         });
       }
 
@@ -186,7 +186,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
           fields = { error: String(error) };
         }
         return new Response(JSON.stringify({ contentType, fields }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -194,7 +194,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/echo-binary') {
         const bytes = new Uint8Array(await request.arrayBuffer());
         return new Response(JSON.stringify({ contentType: request.headers.get('Content-Type'), bytes: Array.from(bytes) }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -217,14 +217,14 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/hits') {
         const key = url.searchParams.get('key') || 'default';
         return new Response(JSON.stringify({ hits: hits.get(key) ?? 0 }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
       // Echoes the query string as [key, value] pairs (in order, repeated keys kept)
       if (path === '/query') {
         return new Response(JSON.stringify({ path, search: url.search, params: [...url.searchParams.entries()] }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -241,7 +241,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
           headers[key] = value;
         });
         return new Response(JSON.stringify(headers), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -253,12 +253,12 @@ async function createMockServer(config: MockServerConfig): Promise<{
         if (size) {
           return new Response('x'.repeat(parseInt(size, 10)), {
             status: code,
-            headers: { 'Content-Type': 'text/plain', 'X-Error-Id': 'err-1', ...corsHeaders }
+            headers: { 'Content-Type': 'text/plain', 'X-Error-Id': 'err-1', ...corsHeaders },
           });
         }
         return new Response(JSON.stringify({ status: code }), {
           status: code,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
@@ -273,15 +273,15 @@ async function createMockServer(config: MockServerConfig): Promise<{
               const chunk = `Chunk ${i} of ${chunks}\n`;
               controller.enqueue(new TextEncoder().encode(chunk));
               if (i < chunks) {
-                await new Promise(resolve => setTimeout(resolve, delay));
+                await new Promise((resolve) => setTimeout(resolve, delay));
               }
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
-          headers: { 'Content-Type': 'text/plain', ...corsHeaders }
+          headers: { 'Content-Type': 'text/plain', ...corsHeaders },
         });
       }
 
@@ -292,13 +292,13 @@ async function createMockServer(config: MockServerConfig): Promise<{
           async start(controller) {
             for (const group of groups) {
               controller.enqueue(new Uint8Array(group.split(',').map(Number)));
-              await new Promise(resolve => setTimeout(resolve, 5));
+              await new Promise((resolve) => setTimeout(resolve, 5));
             }
             controller.close();
-          }
+          },
         });
         return new Response(stream, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', ...corsHeaders }
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', ...corsHeaders },
         });
       }
 
@@ -314,15 +314,15 @@ async function createMockServer(config: MockServerConfig): Promise<{
               buffer.fill(i);
               controller.enqueue(buffer);
               if (i < chunks - 1) {
-                await new Promise(resolve => setTimeout(resolve, delay));
+                await new Promise((resolve) => setTimeout(resolve, delay));
               }
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
-          headers: { 'Content-Type': 'application/octet-stream', ...corsHeaders }
+          headers: { 'Content-Type': 'application/octet-stream', ...corsHeaders },
         });
       }
 
@@ -347,20 +347,20 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
               controller.enqueue(new TextEncoder().encode(message));
               if (i < count) {
-                await new Promise(resolve => setTimeout(resolve, delay));
+                await new Promise((resolve) => setTimeout(resolve, delay));
               }
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -375,20 +375,20 @@ async function createMockServer(config: MockServerConfig): Promise<{
               const message = `data: Message ${i}\n\n`;
               controller.enqueue(new TextEncoder().encode(message));
               if (i < count) {
-                await new Promise(resolve => setTimeout(resolve, delay));
+                await new Promise((resolve) => setTimeout(resolve, delay));
               }
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -401,19 +401,19 @@ async function createMockServer(config: MockServerConfig): Promise<{
             for (let i = 1; i <= count; i++) {
               const message = `data: Line 1 for event ${i}\ndata: Line 2 for event ${i}\ndata: Line 3 for event ${i}\n\n`;
               controller.enqueue(new TextEncoder().encode(message));
-              await new Promise(resolve => setTimeout(resolve, 100));
+              await new Promise((resolve) => setTimeout(resolve, 100));
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -425,25 +425,25 @@ async function createMockServer(config: MockServerConfig): Promise<{
               { event: 'start', data: 'Starting process' },
               { event: 'progress', data: JSON.stringify({ percent: 50 }) },
               { event: 'progress', data: JSON.stringify({ percent: 100 }) },
-              { event: 'complete', data: 'Process finished' }
+              { event: 'complete', data: 'Process finished' },
             ];
 
             for (const evt of events) {
               const message = `event: ${evt.event}\ndata: ${evt.data}\n\n`;
               controller.enqueue(new TextEncoder().encode(message));
-              await new Promise(resolve => setTimeout(resolve, 100));
+              await new Promise((resolve) => setTimeout(resolve, 100));
             }
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -453,30 +453,33 @@ async function createMockServer(config: MockServerConfig): Promise<{
           async start(controller) {
             const message = `retry: 5000\ndata: Event with retry\n\n`;
             controller.enqueue(new TextEncoder().encode(message));
-            await new Promise(resolve => setTimeout(resolve, 100));
+            await new Promise((resolve) => setTimeout(resolve, 100));
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
       // Upload endpoint with large body
       if (path === '/upload') {
         const body = await request.text();
-        return new Response(JSON.stringify({
-          received: body.length,
-          contentType: request.headers.get('Content-Type')
-        }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
-        });
+        return new Response(
+          JSON.stringify({
+            received: body.length,
+            contentType: request.headers.get('Content-Type'),
+          }),
+          {
+            headers: { 'Content-Type': 'application/json', ...corsHeaders },
+          }
+        );
       }
 
       // Large download endpoint
@@ -487,8 +490,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
           headers: {
             'Content-Type': 'text/plain',
             'Content-Length': size.toString(),
-            ...corsHeaders
-          }
+            ...corsHeaders,
+          },
         });
       }
 
@@ -498,15 +501,18 @@ async function createMockServer(config: MockServerConfig): Promise<{
         if (!auth || !auth.startsWith('Bearer ')) {
           return new Response(JSON.stringify({ error: 'Unauthorized' }), {
             status: 401,
-            headers: { 'Content-Type': 'application/json', ...corsHeaders }
+            headers: { 'Content-Type': 'application/json', ...corsHeaders },
           });
         }
-        return new Response(JSON.stringify({
-          message: 'Authenticated',
-          token: auth.substring(7)
-        }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
-        });
+        return new Response(
+          JSON.stringify({
+            message: 'Authenticated',
+            token: auth.substring(7),
+          }),
+          {
+            headers: { 'Content-Type': 'application/json', ...corsHeaders },
+          }
+        );
       }
 
       // CORS endpoint
@@ -516,8 +522,8 @@ async function createMockServer(config: MockServerConfig): Promise<{
             'Content-Type': 'application/json',
             'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-          }
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          },
         });
       }
 
@@ -540,22 +546,22 @@ async function createMockServer(config: MockServerConfig): Promise<{
               const message = `id: 2\ndata: Second\n\n`;
               controller.enqueue(new TextEncoder().encode(message));
               // Keep open for a bit
-              await new Promise(resolve => setTimeout(resolve, 500));
+              await new Promise((resolve) => setTimeout(resolve, 500));
               controller.close();
             } else {
               // Unknown ID
               controller.close();
             }
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -577,19 +583,19 @@ async function createMockServer(config: MockServerConfig): Promise<{
               // Final successful connection
               const message = `id: ${currentId + 1}\ndata: Success after ${failCount} retries\n\n`;
               controller.enqueue(new TextEncoder().encode(message));
-              await new Promise(resolve => setTimeout(resolve, 500));
+              await new Promise((resolve) => setTimeout(resolve, 500));
               controller.close();
             }
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
@@ -609,7 +615,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
         let body = '';
         for (let i = 1; i <= count; i++) body += `id: ${i}\ndata: flaky ${i}\n\n`;
         return new Response(body, {
-          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
+          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders },
         });
       }
 
@@ -626,7 +632,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
         const received = request.headers.get('Last-Event-ID') ?? 'none';
         const idLine = attempt < ids.length ? `id:${ids[attempt] ? ` ${ids[attempt]}` : ''}\n` : '';
         return new Response(`${idLine}data: ${received}\n\n`, {
-          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders }
+          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...corsHeaders },
         });
       }
 
@@ -634,7 +640,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/sse-huge-line') {
         const size = parseInt(url.searchParams.get('size') || '100000', 10);
         return new Response(`data: ${'x'.repeat(size)}`, {
-          headers: { 'Content-Type': 'text/event-stream', ...corsHeaders }
+          headers: { 'Content-Type': 'text/event-stream', ...corsHeaders },
         });
       }
 
@@ -642,7 +648,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       if (path === '/sse-always-fail') {
         return new Response('Server Error', {
           status: 500,
-          headers: corsHeaders
+          headers: corsHeaders,
         });
       }
 
@@ -665,13 +671,13 @@ async function createMockServer(config: MockServerConfig): Promise<{
                   {
                     index: 0,
                     delta: { content: words[i] + (i < words.length - 1 ? ' ' : '') },
-                    finish_reason: null
-                  }
-                ]
+                    finish_reason: null,
+                  },
+                ],
               };
 
               controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`));
-              await new Promise(resolve => setTimeout(resolve, 50));
+              await new Promise((resolve) => setTimeout(resolve, 50));
             }
 
             // Send finish chunk
@@ -684,53 +690,53 @@ async function createMockServer(config: MockServerConfig): Promise<{
                 {
                   index: 0,
                   delta: {},
-                  finish_reason: 'stop'
-                }
-              ]
+                  finish_reason: 'stop',
+                },
+              ],
             };
             controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(finishChunk)}\n\n`));
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await new Promise((resolve) => setTimeout(resolve, 20));
 
             // Send [DONE]
             controller.enqueue(new TextEncoder().encode(`data: [DONE]\n\n`));
             controller.close();
-          }
+          },
         });
 
         return new Response(stream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            ...corsHeaders
-          }
+            Connection: 'keep-alive',
+            ...corsHeaders,
+          },
         });
       }
 
       // 404 for unknown paths
       return new Response(JSON.stringify({ error: 'Not found', path }), {
         status: 404,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        headers: { 'Content-Type': 'application/json', ...corsHeaders },
       });
-    }
+    },
   });
 
   return {
     info: {
       port,
-      baseUrl
+      baseUrl,
     },
     server,
     close: async () => {
       server.stop();
-    }
+    },
   };
 }
 
 // Parse command line arguments
 const args = process.argv.slice(2);
-const portArg = args.find(arg => arg.startsWith('--port'));
-const staticArg = args.find(arg => arg === '--static');
+const portArg = args.find((arg) => arg.startsWith('--port'));
+const staticArg = args.find((arg) => arg === '--static');
 
 let port = 3000;
 if (portArg) {
@@ -767,5 +773,4 @@ process.on('SIGINT', async () => {
 });
 
 // Keep the process alive
-await new Promise(() => { });
-
+await new Promise(() => {});

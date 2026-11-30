@@ -27,8 +27,18 @@ const LOG_DIR = path.join(TEST_DIR, '.matrix-logs');
 const DOCKERFILE = path.join(import.meta.dir, 'Dockerfile');
 const BUN_CACHE_VOLUME = 'fetchquack-matrix-bun-cache';
 
-interface DenoEntry { name: string; setup: string; image?: string; noLock?: boolean; allowFailure?: boolean }
-interface BrowserEntry { name: string; browsers: string; channel: string }
+interface DenoEntry {
+  name: string;
+  setup: string;
+  image?: string;
+  noLock?: boolean;
+  allowFailure?: boolean;
+}
+interface BrowserEntry {
+  name: string;
+  browsers: string;
+  channel: string;
+}
 type Sets<T> = { full: T[]; pr: T[] };
 interface Matrix {
   node: Sets<string>;
@@ -39,7 +49,12 @@ interface Matrix {
   playwrightImage: string;
 }
 
-interface Image { baseImage: string; nodeImage?: string; replaceNode?: boolean; channels?: string }
+interface Image {
+  baseImage: string;
+  nodeImage?: string;
+  replaceNode?: boolean;
+  channels?: string;
+}
 interface Job {
   id: string;
   group: string;
@@ -94,20 +109,28 @@ function buildJobs(): { jobs: Job[]; skipped: string[] } {
       continue;
     }
     jobs.push({
-      id: `deno:${d.name}`, group: 'deno', target: 'deno', image: { baseImage: d.image },
-      env: d.noLock ? { TEST_DENO_NO_LOCK: '1' } : {}, allowFailure: d.allowFailure,
+      id: `deno:${d.name}`,
+      group: 'deno',
+      target: 'deno',
+      image: { baseImage: d.image },
+      env: d.noLock ? { TEST_DENO_NO_LOCK: '1' } : {},
+      allowFailure: d.allowFailure,
     });
   }
   for (const b of matrix.browser[set]) {
     jobs.push({
-      id: `browser:${b.name}`, group: 'browser', target: 'browser',
+      id: `browser:${b.name}`,
+      group: 'browser',
+      target: 'browser',
       image: { baseImage: matrix.playwrightImage, channels: b.channel || undefined },
       env: { TEST_BROWSERS: b.browsers, TEST_BROWSER_CHANNEL: b.channel },
     });
   }
   for (const v of matrix.angular[set]) {
     jobs.push({
-      id: `angular:${v}`, group: 'angular', target: 'angular',
+      id: `angular:${v}`,
+      group: 'angular',
+      target: 'angular',
       image: { baseImage: matrix.playwrightImage, nodeImage: `node:${matrix.angular.node}-bookworm`, replaceNode: true },
       env: { ANGULAR_VERSIONS: String(v), TEST_BROWSERS: matrix.angular.browsers[set] },
     });
@@ -155,22 +178,38 @@ async function exec(cmd: string[], options: { logFile?: string; quiet?: boolean;
 
 function imageTag(image: Image): string {
   const key = [image.baseImage, image.replaceNode ? image.nodeImage : '', image.channels ?? ''].filter(Boolean).join('-');
-  return `fetchquack-test:${key.replace(/[^a-zA-Z0-9_.-]+/g, '-').replace(/^-+/, '').slice(0, 120)}`;
+  return `fetchquack-test:${key
+    .replace(/[^a-zA-Z0-9_.-]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 120)}`;
 }
 
 async function buildImage(image: Image): Promise<boolean> {
   const tag = imageTag(image);
   const logFile = path.join(LOG_DIR, `image-${tag.split(':')[1]}.log`);
   console.log(`${c.blue}▶ Building ${tag}${c.reset}`);
-  const code = await exec([
-    'docker', 'build', '-f', DOCKERFILE, '-t', tag,
-    '--build-arg', `BASE_IMAGE=${image.baseImage}`,
-    '--build-arg', `NODE_IMAGE=${image.nodeImage ?? 'node:24-bookworm'}`,
-    '--build-arg', `REPLACE_NODE=${image.replaceNode ? '1' : ''}`,
-    '--build-arg', `BROWSER_CHANNELS=${image.channels ?? ''}`,
-    '--build-arg', `PLAYWRIGHT_VERSION=${playwrightVersion}`,
-    import.meta.dir,
-  ], { logFile });
+  const code = await exec(
+    [
+      'docker',
+      'build',
+      '-f',
+      DOCKERFILE,
+      '-t',
+      tag,
+      '--build-arg',
+      `BASE_IMAGE=${image.baseImage}`,
+      '--build-arg',
+      `NODE_IMAGE=${image.nodeImage ?? 'node:24-bookworm'}`,
+      '--build-arg',
+      `REPLACE_NODE=${image.replaceNode ? '1' : ''}`,
+      '--build-arg',
+      `BROWSER_CHANNELS=${image.channels ?? ''}`,
+      '--build-arg',
+      `PLAYWRIGHT_VERSION=${playwrightVersion}`,
+      import.meta.dir,
+    ],
+    { logFile }
+  );
   if (code !== 0) console.error(`${c.red}✗ Image build failed: ${tag} (see ${path.relative(ROOT_DIR, logFile)})${c.reset}`);
   return code === 0;
 }
@@ -179,28 +218,47 @@ async function buildImage(image: Image): Promise<boolean> {
 function containerScript(job: Job): string {
   const copy = [
     'cd /src',
-    "tar --exclude=node_modules --exclude=./test/angular/.work --exclude=./test/.matrix-logs --exclude=./docs --exclude=./.git -cf - . | tar -xf - -C /work",
+    'tar --exclude=node_modules --exclude=./test/angular/.work --exclude=./test/.matrix-logs --exclude=./docs --exclude=./.git -cf - . | tar -xf - -C /work',
     'cd /work',
   ];
   const install = job.installWithLatestBun
     ? ['(cd test && /opt/bun-latest/bun install --frozen-lockfile)', 'export TEST_SKIP_INSTALL=1']
     : [];
-  return ['set -e', ...copy, ...install, 'echo "versions: bun $(bun --version); node $(command -v node >/dev/null && node --version || echo -); deno $(command -v deno >/dev/null && deno --version | head -n1 || echo -)"', `bun test/run-tests.ts ${job.target}`].join('\n');
+  return [
+    'set -e',
+    ...copy,
+    ...install,
+    'echo "versions: bun $(bun --version); node $(command -v node >/dev/null && node --version || echo -); deno $(command -v deno >/dev/null && deno --version | head -n1 || echo -)"',
+    `bun test/run-tests.ts ${job.target}`,
+  ].join('\n');
 }
 
 async function runJob(job: Job): Promise<{ job: Job; ok: boolean; seconds: number }> {
   const start = Date.now();
   const logFile = path.join(LOG_DIR, `${job.id.replace(/[^a-zA-Z0-9_.-]+/g, '-')}.log`);
   const env = { CI: '1', TEST_SKIP_BROWSER_INSTALL: '1', FORCE_COLOR: '0', ...job.env };
-  const code = await exec([
-    'docker', 'run', '--rm', '--init', '--ipc=host',
-    `--memory=${memory}`, `--memory-swap=${memory}`, `--cpus=${cpus}`,
-    '-v', `${ROOT_DIR}:/src:ro`,
-    '-v', `${BUN_CACHE_VOLUME}:/root/.bun/install/cache`,
-    ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
-    imageTag(job.image),
-    'sh', '-c', containerScript(job),
-  ], { logFile });
+  const code = await exec(
+    [
+      'docker',
+      'run',
+      '--rm',
+      '--init',
+      '--ipc=host',
+      `--memory=${memory}`,
+      `--memory-swap=${memory}`,
+      `--cpus=${cpus}`,
+      '-v',
+      `${ROOT_DIR}:/src:ro`,
+      '-v',
+      `${BUN_CACHE_VOLUME}:/root/.bun/install/cache`,
+      ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
+      imageTag(job.image),
+      'sh',
+      '-c',
+      containerScript(job),
+    ],
+    { logFile }
+  );
   const seconds = Math.round((Date.now() - start) / 1000);
   const ok = code === 0;
   if (code === 137) fs.appendFileSync(logFile, `\nContainer killed (exit 137): it probably exceeded --memory ${memory}.\n`);
@@ -217,12 +275,14 @@ async function runJob(job: Job): Promise<{ job: Job; ok: boolean; seconds: numbe
 async function runPool<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await worker(items[index]);
-    }
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await worker(items[index]);
+      }
+    })
+  );
   return results;
 }
 
@@ -248,7 +308,9 @@ if ((await exec(['docker', 'info'], { quiet: true })) !== 0) {
 
 const imageVersion = matrix.playwrightImage.match(/:v([\d.]+)/)?.[1];
 if (jobs.some((j) => j.image.baseImage === matrix.playwrightImage) && imageVersion !== playwrightVersion) {
-  console.error(`${c.red}playwrightImage (${matrix.playwrightImage}) must match playwright ${playwrightVersion} in test/package.json.${c.reset}`);
+  console.error(
+    `${c.red}playwrightImage (${matrix.playwrightImage}) must match playwright ${playwrightVersion} in test/package.json.${c.reset}`
+  );
   process.exit(1);
 }
 
@@ -272,7 +334,9 @@ for (const image of images) {
   if (!(await buildImage(image))) failedImages.add(imageTag(image));
 }
 
-console.log(`\n${c.bold}Running ${jobs.length} job(s), ${parallel} at a time (${set} set, ${memory} RAM and ${cpus} CPUs per container)${c.reset}`);
+console.log(
+  `\n${c.bold}Running ${jobs.length} job(s), ${parallel} at a time (${set} set, ${memory} RAM and ${cpus} CPUs per container)${c.reset}`
+);
 for (const s of skipped) console.log(`${c.dim}skipped: ${s}${c.reset}`);
 
 const results = await runPool(jobs, parallel, async (job) => {

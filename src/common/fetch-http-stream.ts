@@ -9,12 +9,7 @@ import {
   isAbortError,
   startDeadline,
 } from './fetch-common';
-import {
-  type HttpInterceptorFn,
-  type HttpStreamRequest,
-  HttpError,
-} from './types';
-
+import { type HttpInterceptorFn, type HttpStreamRequest, HttpError } from './types';
 
 /**
  * Options for the {@link fetchHttpStream} function.
@@ -25,7 +20,6 @@ export interface FetchHttpStreamOptions {
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
 }
-
 
 /**
  * Sends an HTTP request and streams the response body as chunks.
@@ -57,10 +51,7 @@ export interface FetchHttpStreamOptions {
  * });
  * ```
  */
-export function fetchHttpStream(
-  request: HttpStreamRequest,
-  options?: FetchHttpStreamOptions
-): void {
+export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpStreamOptions): void {
   // Build request context for the interceptor chain (`streaming` lets interceptors detect streaming requests)
   const context = createRequestContext(request, { streaming: true }, options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
@@ -107,7 +98,6 @@ export function fetchHttpStream(
       request.onError?.(toHttpError(error, sentContext, request.signal));
     });
 }
-
 
 /**
  * Reads a ReadableStream chunk by chunk until it ends, passing each chunk to `onData`.

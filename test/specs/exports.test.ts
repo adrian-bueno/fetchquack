@@ -29,7 +29,14 @@ describe('Low-level exports', () => {
     const text = await new Promise<string>((resolve, reject) => {
       let body = '';
       fetchHttpStream(
-        { method: 'GET', url: '/stream?chunks=2&delay=1', decodeToString: true, onData: (c) => (body += c), onError: reject, onComplete: () => resolve(body) },
+        {
+          method: 'GET',
+          url: '/stream?chunks=2&delay=1',
+          decodeToString: true,
+          onData: (c) => (body += c),
+          onError: reject,
+          onComplete: () => resolve(body),
+        },
         { baseUrl }
       );
     });

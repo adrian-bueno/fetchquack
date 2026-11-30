@@ -36,7 +36,12 @@ for (const { name, progress } of paths) {
 
     it("still parses non-empty bodies with emptyBody: 'undefined'", async () => {
       const client = new HttpClient();
-      const result = await client.fetch<{ message: string }>({ method: 'GET', url: `${baseUrl}/json`, emptyBody: 'undefined', ...progress });
+      const result = await client.fetch<{ message: string }>({
+        method: 'GET',
+        url: `${baseUrl}/json`,
+        emptyBody: 'undefined',
+        ...progress,
+      });
       expect(result).toHaveProperty('message');
     });
 

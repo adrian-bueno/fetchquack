@@ -9,7 +9,9 @@ const angularMajor = process.env.ANGULAR_MAJOR ?? '';
 
 async function openApp(page: Page) {
   await page.goto(`/?api=${encodeURIComponent(mockServerUrl)}`);
-  await page.waitForFunction(() => (window as any).ngxHarnessReady === true || (window as any).ngxHarnessError, undefined, { timeout: 15_000 });
+  await page.waitForFunction(() => (window as any).ngxHarnessReady === true || (window as any).ngxHarnessError, undefined, {
+    timeout: 15_000,
+  });
   const bootError = await page.evaluate(() => (window as any).ngxHarnessError);
   expect(bootError, 'Angular app failed to bootstrap').toBeUndefined();
 }

@@ -2,7 +2,6 @@ import { HttpAbortError, HttpError, type HttpInterceptorContext, type HttpProgre
 import { serializeBody } from '../common/fetch-common';
 import type { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 
-
 /**
  * Browser implementation using XMLHttpRequest
  * Supports both upload and download progress tracking
@@ -24,7 +23,12 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
 
     return new Promise<StrategyResponse>((resolve, reject) => {
       if (signal?.aborted) {
-        reject(new HttpAbortError('Request aborted', signal.reason instanceof Error ? signal.reason : undefined, { url: context.url, method: context.method }));
+        reject(
+          new HttpAbortError('Request aborted', signal.reason instanceof Error ? signal.reason : undefined, {
+            url: context.url,
+            method: context.method,
+          })
+        );
         return;
       }
 
@@ -60,7 +64,7 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
         // Parse response headers (handle values containing colons)
         const headers = new Headers();
         const headerString = xhr.getAllResponseHeaders();
-        headerString.split('\r\n').forEach(line => {
+        headerString.split('\r\n').forEach((line) => {
           const colonIndex = line.indexOf(': ');
           if (colonIndex !== -1) {
             headers.append(line.slice(0, colonIndex), line.slice(colonIndex + 2));
@@ -72,7 +76,7 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
           body: decodeToString ? xhr.responseText : (xhr.response as ArrayBuffer | null),
           status: xhr.status,
           statusText: xhr.statusText,
-          headers
+          headers,
         });
       });
 

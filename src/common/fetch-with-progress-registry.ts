@@ -13,7 +13,7 @@ let strategyInstance: FetchWithProgressStrategy | null = null;
  * @internal
  */
 export function registerStrategy(strategy: FetchWithProgressStrategy): void {
-    strategyInstance = strategy;
+  strategyInstance = strategy;
 }
 
 /**
@@ -24,10 +24,10 @@ export function registerStrategy(strategy: FetchWithProgressStrategy): void {
  * @internal
  */
 export function getStrategy(): FetchWithProgressStrategy {
-    if (!strategyInstance) {
-        throw new Error(
-            'No fetch strategy registered. Ensure you are importing the package through an environment-specific entry point (e.g., via correct package.json exports).'
-        );
-    }
-    return strategyInstance;
+  if (!strategyInstance) {
+    throw new Error(
+      'No fetch strategy registered. Ensure you are importing the package through an environment-specific entry point (e.g., via correct package.json exports).'
+    );
+  }
+  return strategyInstance;
 }

@@ -1,4 +1,4 @@
-import { HttpError } from "./http-error";
+import { HttpError } from './http-error';
 
 /**
  * Error thrown when JSON response parsing fails.
@@ -18,7 +18,6 @@ import { HttpError } from "./http-error";
  * ```
  */
 export class HttpJsonParseError extends HttpError {
-
   /**
    * Creates a new HttpJsonParseError.
    *
@@ -34,5 +33,4 @@ export class HttpJsonParseError extends HttpError {
     super(0, message, error);
     this.name = 'HttpJsonParseError';
   }
-
 }

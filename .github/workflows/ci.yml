@@ -67,7 +67,7 @@ jobs:
           bun install --frozen-lockfile
           bun install --cwd test --frozen-lockfile
           bun install --cwd ngx --frozen-lockfile
-      - name: Lint (Biome)
+      - name: Lint and format check (Biome)
         run: bun run lint
       - name: Type-check src/, test/ and ngx/
         run: bun run typecheck

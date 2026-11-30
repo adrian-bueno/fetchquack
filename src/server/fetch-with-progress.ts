@@ -92,15 +92,13 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     // Every HTTP response resolves (non-2xx too): the status check happens after the interceptor chain.
     // With a download progress callback the body is read here, reporting progress. Errors (network,
     // abort) propagate as-is. Without one, the body stream is passed through untouched.
-    const body = onDownloadProgress
-      ? await this.readWithProgress(response, onDownloadProgress)
-      : response.body;
+    const body = onDownloadProgress ? await this.readWithProgress(response, onDownloadProgress) : response.body;
 
     return {
       body,
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers
+      headers: response.headers,
     };
   }
 
@@ -172,7 +170,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       onDownloadProgress({
         loaded,
         total,
-        percentage: total ? Math.round((loaded / total) * 100) : undefined
+        percentage: total ? Math.round((loaded / total) * 100) : undefined,
       });
     }
 

@@ -10,9 +10,9 @@
  * @internal
  */
 export function findHeaderName(headers: Record<string, string>, name: string): string | undefined {
-    if (name in headers) return name;
-    const lower = name.toLowerCase();
-    return Object.keys(headers).find((key) => key.toLowerCase() === lower);
+  if (name in headers) return name;
+  const lower = name.toLowerCase();
+  return Object.keys(headers).find((key) => key.toLowerCase() === lower);
 }
 
 /**
@@ -20,7 +20,7 @@ export function findHeaderName(headers: Record<string, string>, name: string): s
  * @internal
  */
 export function hasHeader(headers: Record<string, string>, name: string): boolean {
-    return findHeaderName(headers, name) !== undefined;
+  return findHeaderName(headers, name) !== undefined;
 }
 
 /**
@@ -28,8 +28,8 @@ export function hasHeader(headers: Record<string, string>, name: string): boolea
  * @internal
  */
 export function setHeader(headers: Record<string, string>, name: string, value: string): void {
-    deleteHeader(headers, name);
-    headers[name] = value;
+  deleteHeader(headers, name);
+  headers[name] = value;
 }
 
 /**
@@ -37,8 +37,8 @@ export function setHeader(headers: Record<string, string>, name: string, value: 
  * @internal
  */
 export function deleteHeader(headers: Record<string, string>, name: string): void {
-    const lower = name.toLowerCase();
-    for (const key of Object.keys(headers)) {
-        if (key.toLowerCase() === lower) delete headers[key];
-    }
+  const lower = name.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === lower) delete headers[key];
+  }
 }

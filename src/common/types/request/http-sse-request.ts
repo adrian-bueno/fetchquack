@@ -1,6 +1,6 @@
-import type { HttpRequestBase } from "./http-request-base";
-import type { RetryPolicyConfig } from "./retry-policy-config";
-import type { SseEvent } from "./sse-event";
+import type { HttpRequestBase } from './http-request-base';
+import type { RetryPolicyConfig } from './retry-policy-config';
+import type { SseEvent } from './sse-event';
 
 /**
  * Configuration for Server-Sent Events (SSE) connections.

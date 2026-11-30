@@ -109,7 +109,7 @@ describe('loggingInterceptor', () => {
     options: Parameters<typeof loggingInterceptor>[0],
     request: { url: string; headers?: Record<string, string>; body?: unknown },
     responseHeaders: Record<string, string> = {},
-    responseBody = '{"password":"hunter2"}',
+    responseBody = '{"password":"hunter2"}'
   ): Promise<{ req: any; res: any; prefixes: string[] }> {
     const entries: any[] = [];
     const originalLog = console.log;
@@ -121,7 +121,13 @@ describe('loggingInterceptor', () => {
         return { status: 200, statusText: 'OK', headers, ok: true, response: new Response(responseBody, { status: 200, headers }) };
       };
       const client = new HttpClient({ globalInterceptors: [loggingInterceptor({ colors: false, ...options }), respond] });
-      await client.fetch({ method: 'POST', url: request.url, headers: request.headers, body: request.body ?? { password: 'hunter2' }, parseJson: false });
+      await client.fetch({
+        method: 'POST',
+        url: request.url,
+        headers: request.headers,
+        body: request.body ?? { password: 'hunter2' },
+        parseJson: false,
+      });
       // The [RES] line is logged once the (cloned) body has been read
       await waitFor(() => find('[RES]') !== undefined);
     } finally {
@@ -131,10 +137,20 @@ describe('loggingInterceptor', () => {
   }
 
   it('redacts common credential headers by default', async () => {
-    const { req } = await logged({}, {
-      url: 'https://api.example/items',
-      headers: { Authorization: 'Bearer t', Cookie: 'sid=1', 'X-API-Key': 'k', 'X-XSRF-TOKEN': 'x', 'Proxy-Authorization': 'p', 'X-Trace': 'visible' },
-    });
+    const { req } = await logged(
+      {},
+      {
+        url: 'https://api.example/items',
+        headers: {
+          Authorization: 'Bearer t',
+          Cookie: 'sid=1',
+          'X-API-Key': 'k',
+          'X-XSRF-TOKEN': 'x',
+          'Proxy-Authorization': 'p',
+          'X-Trace': 'visible',
+        },
+      }
+    );
     expect(req.headers).toEqual({
       Authorization: '<secret>',
       Cookie: '<secret>',
@@ -155,7 +171,7 @@ describe('loggingInterceptor', () => {
   it('applies redactUrl to the logged URL', async () => {
     const { req } = await logged(
       { redactUrl: (url) => url.replace(/token=[^&]+/, 'token=<secret>') },
-      { url: 'https://api.example/items?token=abc&page=2' },
+      { url: 'https://api.example/items?token=abc&page=2' }
     );
     expect(req.url).toBe('https://api.example/items?token=<secret>&page=2');
   });
@@ -163,7 +179,7 @@ describe('loggingInterceptor', () => {
   it('applies redactBody to request and response bodies', async () => {
     const { req, res } = await logged(
       { redactBody: (body: any) => (body && typeof body === 'object' ? { ...body, password: '<secret>' } : body) },
-      { url: 'https://api.example/login' },
+      { url: 'https://api.example/login' }
     );
     expect(req.body).toEqual({ password: '<secret>' });
     expect(res.body).toEqual({ password: '<secret>' });
@@ -223,7 +239,7 @@ describe('loggingInterceptor', () => {
       { maxBodyLogLength: 20, redactBody: (body: any) => (typeof body === 'string' ? body.replace(/secret/g, '<x>') : body) },
       { url: 'https://api.example/items', body: 'secret '.repeat(10) },
       { 'Content-Type': 'text/plain' },
-      'y'.repeat(100),
+      'y'.repeat(100)
     );
     expect(req.body).toBe('<x> <x> <x> <x> <x> … <20 more characters>');
     expect(res.body).toBe(`${'y'.repeat(20)}… <80 more characters>`);

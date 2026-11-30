@@ -15,25 +15,25 @@ const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:|\/\/)/i;
  * @internal
  */
 export function buildUrl(baseUrl: string | undefined, url: string, query?: HttpQueryParams): string {
-    let result = url;
-    if (baseUrl && !ABSOLUTE_URL.test(url)) {
-        result = url ? `${baseUrl.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}` : baseUrl;
-    }
-    if (!query) return result;
+  let result = url;
+  if (baseUrl && !ABSOLUTE_URL.test(url)) {
+    result = url ? `${baseUrl.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}` : baseUrl;
+  }
+  if (!query) return result;
 
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-        const values = Array.isArray(value) ? value : [value];
-        for (const item of values) {
-            if (item !== null && item !== undefined) params.append(key, String(item));
-        }
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    const values = Array.isArray(value) ? value : [value];
+    for (const item of values) {
+      if (item !== null && item !== undefined) params.append(key, String(item));
     }
-    const search = params.toString();
-    if (!search) return result;
+  }
+  const search = params.toString();
+  if (!search) return result;
 
-    const hashIndex = result.indexOf('#');
-    const hash = hashIndex === -1 ? '' : result.slice(hashIndex);
-    const path = hashIndex === -1 ? result : result.slice(0, hashIndex);
-    const separator = !path.includes('?') ? '?' : /[?&]$/.test(path) ? '' : '&';
-    return `${path}${separator}${search}${hash}`;
+  const hashIndex = result.indexOf('#');
+  const hash = hashIndex === -1 ? '' : result.slice(hashIndex);
+  const path = hashIndex === -1 ? result : result.slice(0, hashIndex);
+  const separator = !path.includes('?') ? '?' : /[?&]$/.test(path) ? '' : '&';
+  return `${path}${separator}${search}${hash}`;
 }

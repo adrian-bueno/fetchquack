@@ -9,12 +9,7 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import type {
-  HttpInterceptorFn,
-  HttpInterceptorContext,
-  HttpRequest,
-} from './types';
-
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest } from './types';
 
 /**
  * Options for the {@link fetchHttp} function.
@@ -25,7 +20,6 @@ export interface FetchHttpOptions {
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
 }
-
 
 /**
  * Sends a standard HTTP request and returns the response.
@@ -64,10 +58,7 @@ export interface FetchHttpOptions {
  * });
  * ```
  */
-export async function fetchHttp<T = any>(
-  request: HttpRequest,
-  options?: FetchHttpOptions
-): Promise<T | string | Uint8Array> {
+export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHttpOptions): Promise<T | string | Uint8Array> {
   const parseJson = request.parseJson ?? true;
   const decodeToString = request.decodeToString ?? true;
   // Build the request context that will be passed through interceptors

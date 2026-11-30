@@ -13,7 +13,6 @@ import { SseParser } from './sse-parser';
 import { deleteHeader, findHeaderName, hasHeader } from './headers';
 import { type HttpInterceptorFn, type HttpSseRequest, HttpError, type SseEvent } from './types';
 
-
 /**
  * Options for the {@link fetchSse} function.
  */
@@ -23,7 +22,6 @@ export interface FetchSseOptions {
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
 }
-
 
 /**
  * Connects to a Server-Sent Events (SSE) endpoint.
@@ -70,10 +68,7 @@ export interface FetchSseOptions {
  * controller.abort();
  * ```
  */
-export function fetchSse<T = any>(
-  request: HttpSseRequest<T>,
-  options?: FetchSseOptions
-): void {
+export function fetchSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOptions): void {
   // Parse configuration with defaults
   const parseJson = request.parseJson ?? false;
   const stripOptionalSpace = request.stripOptionalSpace ?? true;
@@ -83,13 +78,13 @@ export function fetchSse<T = any>(
   // === Connection State ===
   // These variables maintain state across reconnection attempts
   let abortController: AbortController | null = null;
-  let isAborted = false;  // True when user explicitly aborts
+  let isAborted = false; // True when user explicitly aborts
   // For resumable connections: seeded from a user-provided Last-Event-ID header (any casing)
   const userLastEventIdHeader = findHeaderName(request.headers ?? {}, 'Last-Event-ID');
   let lastEventId = userLastEventIdHeader ? request.headers![userLastEventIdHeader] : '';
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let currentReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-  let isFinished = false;  // True once onComplete has been called (it is called at most once)
+  let isFinished = false; // True once onComplete has been called (it is called at most once)
 
   // Initialize retry policy with exponential backoff
   // Uses jitter to prevent thundering herd when many clients reconnect simultaneously
@@ -214,12 +209,14 @@ export function fetchSse<T = any>(
         const contentType = response.headers.get('Content-Type');
         if (contentType && !contentType.toLowerCase().includes('text/event-stream')) {
           response.response.body?.cancel().catch(() => {});
-          request.onError?.(new HttpError(0, `Invalid Content-Type for SSE: ${contentType}`, undefined, {
-            url: sentContext.url,
-            method: sentContext.method,
-            statusText: response.statusText,
-            headers: response.headers,
-          }));
+          request.onError?.(
+            new HttpError(0, `Invalid Content-Type for SSE: ${contentType}`, undefined, {
+              url: sentContext.url,
+              method: sentContext.method,
+              statusText: response.statusText,
+              headers: response.headers,
+            })
+          );
           // Per SSE spec: wrong content-type = fail without retry
           finish();
           return;
@@ -279,7 +276,6 @@ export function fetchSse<T = any>(
   // Start initial connection
   connect();
 }
-
 
 /**
  * Reads and parses an SSE stream using the SseParser.

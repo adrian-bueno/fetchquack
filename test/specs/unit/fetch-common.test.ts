@@ -2,12 +2,7 @@
  * Unit tests for the shared request helpers (src/common/fetch-common.ts).
  */
 import { describe, it, expect } from '#test-api';
-import {
-  truncateText,
-  safeJsonParse,
-  ensureContentType,
-  executeInterceptorChain,
-} from '../../../src/common/fetch-common';
+import { truncateText, safeJsonParse, ensureContentType, executeInterceptorChain } from '../../../src/common/fetch-common';
 import { HttpError, HttpJsonParseError } from '../../../src/common/types';
 import type { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorResponse } from '../../../src/common/types';
 
@@ -85,12 +80,14 @@ describe('fetch-common helpers', () => {
   describe('executeInterceptorChain', () => {
     it('runs interceptors in order around the final handler', async () => {
       const calls: string[] = [];
-      const make = (name: string): HttpInterceptorFn => async (ctx, next) => {
-        calls.push(`${name}:before`);
-        const response = await next(ctx);
-        calls.push(`${name}:after`);
-        return response;
-      };
+      const make =
+        (name: string): HttpInterceptorFn =>
+        async (ctx, next) => {
+          calls.push(`${name}:before`);
+          const response = await next(ctx);
+          calls.push(`${name}:after`);
+          return response;
+        };
 
       await executeInterceptorChain(context(), [make('a'), make('b')], async () => {
         calls.push('handler');

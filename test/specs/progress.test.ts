@@ -56,9 +56,9 @@ describe('Progress path errors', () => {
     };
     const client = new HttpClient({ globalInterceptors: [recordStatus] });
 
-    await expect(
-      client.fetch({ method: 'GET', url: `${baseUrl}/status?code=401`, onDownloadProgress: () => {} })
-    ).rejects.toBeInstanceOf(HttpError);
+    await expect(client.fetch({ method: 'GET', url: `${baseUrl}/status?code=401`, onDownloadProgress: () => {} })).rejects.toBeInstanceOf(
+      HttpError
+    );
     // Same as without progress callbacks: the interceptor sees the 401 response
     expect(statuses).toEqual([401]);
   });

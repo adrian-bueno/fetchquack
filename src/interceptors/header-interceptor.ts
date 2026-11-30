@@ -1,7 +1,6 @@
 import type { HttpInterceptorContext, HttpInterceptorFn, HttpInterceptorNext } from '../common';
 import { setHeader } from '../common/headers';
 
-
 /**
  * Configuration for the header interceptor.
  */

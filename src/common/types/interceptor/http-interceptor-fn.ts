@@ -1,6 +1,6 @@
-import type { HttpInterceptorContext } from "./http-interceptor-context";
-import type { HttpInterceptorNext } from "./http-interceptor-next";
-import type { HttpInterceptorResponse } from "./http-interceptor-response";
+import type { HttpInterceptorContext } from './http-interceptor-context';
+import type { HttpInterceptorNext } from './http-interceptor-next';
+import type { HttpInterceptorResponse } from './http-interceptor-response';
 
 /**
  * Function signature for HTTP interceptors.
@@ -44,7 +44,4 @@ import type { HttpInterceptorResponse } from "./http-interceptor-response";
  * };
  * ```
  */
-export type HttpInterceptorFn = (
-  context: HttpInterceptorContext,
-  next: HttpInterceptorNext
-) => Promise<HttpInterceptorResponse>;
+export type HttpInterceptorFn = (context: HttpInterceptorContext, next: HttpInterceptorNext) => Promise<HttpInterceptorResponse>;

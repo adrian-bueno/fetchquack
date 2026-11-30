@@ -76,21 +76,23 @@ export function installHarness(injector: Injector, angularVersion: string): void
 
     async streamText() {
       const chunks = await lastValueFrom(
-        http.fetchStream({ method: 'GET', url: `${api}/stream?chunks=3&delay=10`, decodeToString: true }).pipe(toArray()),
+        http.fetchStream({ method: 'GET', url: `${api}/stream?chunks=3&delay=10`, decodeToString: true }).pipe(toArray())
       );
       return chunks.join('');
     },
 
     async streamBinary() {
       const chunks = await lastValueFrom(
-        http.fetchStream({ method: 'GET', url: `${api}/stream-binary?chunks=3&delay=10` }).pipe(toArray()),
+        http.fetchStream({ method: 'GET', url: `${api}/stream-binary?chunks=3&delay=10` }).pipe(toArray())
       );
       return chunks.map((chunk) => Array.from(chunk as Uint8Array));
     },
 
     async sseEvents() {
       const events = await lastValueFrom(
-        http.sse<{ message: string }>({ method: 'GET', url: `${api}/sse?count=3&delay=10&includeId=true`, parseJson: true }).pipe(take(3), toArray()),
+        http
+          .sse<{ message: string }>({ method: 'GET', url: `${api}/sse?count=3&delay=10&includeId=true`, parseJson: true })
+          .pipe(take(3), toArray())
       );
       return events.map((event) => ({ id: event.id, data: event.data }));
     },
@@ -107,7 +109,7 @@ export function installHarness(injector: Injector, angularVersion: string): void
               autoReconnect: true,
               retryPolicy: { initialInterval: 50, jitter: 0, maxRetries: 3 },
             })
-            .pipe(take(2), toArray()),
+            .pipe(take(2), toArray())
         );
         return { data: events.map((event) => event.data) };
       } catch (error: any) {
@@ -124,7 +126,7 @@ export function installHarness(injector: Injector, angularVersion: string): void
             url: `${api}/sse-always-fail`,
             autoReconnect: true,
             retryPolicy: { initialInterval: 20, jitter: 0, maxRetries: 2 },
-          }),
+          })
         );
         return { error: null };
       } catch (error: any) {
@@ -134,9 +136,7 @@ export function installHarness(injector: Injector, angularVersion: string): void
 
     /** SSE without autoReconnect completes when the server closes the stream. */
     async sseCompletes() {
-      const events = await lastValueFrom(
-        http.sse({ method: 'GET', url: `${api}/sse?count=2&delay=10` }).pipe(toArray()),
-      );
+      const events = await lastValueFrom(http.sse({ method: 'GET', url: `${api}/sse?count=2&delay=10` }).pipe(toArray()));
       return events.length;
     },
   };

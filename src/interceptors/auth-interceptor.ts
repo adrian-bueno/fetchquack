@@ -4,7 +4,6 @@ import { setHeader } from '../common/headers';
 
 export type { OriginMatcher } from './origin';
 
-
 /**
  * Configuration for the authentication interceptor.
  *
