@@ -113,7 +113,7 @@ The versions live in `test/matrix.json`, the single source of truth for CI and f
 
 | Job | Versions |
 |---|---|
-| Node.js | 20, 22, 24, 26 on Ubuntu [22, 24] |
+| Node.js | 22, 24, 26 (the maintained LTS versions) on Ubuntu [22, 26] |
 | Bun | 1.2, 1.3, latest [latest] |
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
@@ -178,6 +178,6 @@ Start the mock server first with `bun run mock-server`.
 ## Requirements
 
 - **Bun**: runner, mock server, Bun tests
-- **Node.js 20+**: Vitest (Node.js and browser projects)
+- **Node.js 22+**: Vitest (Node.js and browser projects)
 - **Deno 2.x**: Deno tests
 - **Playwright browsers**: installed automatically by the runner (`--with-deps` on CI)

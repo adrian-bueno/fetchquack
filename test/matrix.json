@@ -1,8 +1,8 @@
 {
   "$comment": "Single source of truth for the test matrix. Read by .github/workflows/ci.yml and by test/docker/run-matrix.ts (bun run test:matrix). 'pr' is the reduced set for pull requests.",
   "node": {
-    "full": ["20", "22", "24", "26"],
-    "pr": ["22", "24"]
+    "full": ["22", "24", "26"],
+    "pr": ["22", "26"]
   },
   "bun": {
     "full": ["1.2", "1.3", "latest"],

@@ -1,6 +1,6 @@
 # fetchquack
 
-> fetchquack is a lightweight, universal HTTP client built on the standard Fetch API. It provides first-class support for streaming responses, Server-Sent Events (SSE) with auto-reconnect, upload/download progress tracking, and an interceptor middleware system. It works on evergreen browsers (Chromium, Firefox, WebKit), Node.js 20+, Bun 1.2+ and Deno 2.x, and has an Angular 17+ wrapper with RxJS Observable support. Zero runtime dependencies, ~4KB minified+gzipped.
+> fetchquack is a lightweight, universal HTTP client built on the standard Fetch API. It provides first-class support for streaming responses, Server-Sent Events (SSE) with auto-reconnect, upload/download progress tracking, and an interceptor middleware system. It works on evergreen browsers (Chromium, Firefox, WebKit), Node.js 22+, Bun 1.2+ and Deno 2.x, and has an Angular 17+ wrapper with RxJS Observable support. Zero runtime dependencies, ~4KB minified+gzipped.
 
 Key things to know:
 

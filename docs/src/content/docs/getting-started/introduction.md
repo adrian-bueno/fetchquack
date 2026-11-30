@@ -17,7 +17,7 @@ fetchquack uses the native Fetch API under the hood, ensuring compatibility and 
 ### Universal Runtime Support
 Write once, run anywhere:
 - **Browser** — Modern browsers with full feature support
-- **Node.js** — Version 20+
+- **Node.js** — Version 22+
 - **Bun** — Version 1.2+
 - **Deno** — Version 2.x
 

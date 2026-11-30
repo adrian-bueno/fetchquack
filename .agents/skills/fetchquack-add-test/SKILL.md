@@ -70,7 +70,7 @@ Angular jobs are heavy). Use it to reproduce a CI failure on a specific version,
 Don't run the whole matrix in parallel on a developer machine. See `README-tests.md`.
 
 ## CI matrix (`.github/workflows/ci.yml`)
-Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (Linux only), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
+Build once (`dist` artifact), then run jobs for Node.js 22/24/26 (Linux only), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
 WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 (each on Node.js 26), and TypeScript consumers. PRs run a reduced matrix.
 The versions live in `test/matrix.json` (shared by CI and `bun run test:matrix`). When you add a runtime/framework version, add it there and to `README-tests.md`.
 
