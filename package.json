@@ -36,7 +36,8 @@
     "test:deno": "bun test/run-tests.ts deno",
     "test:bun": "bun test/run-tests.ts bun",
     "test:browser": "bun test/run-tests.ts browser",
-    "test:angular": "bun test/run-tests.ts angular"
+    "test:angular": "bun test/run-tests.ts angular",
+    "test:types": "bun test/run-tests.ts types"
   },
   "type": "module",
   "peerDependencies": {

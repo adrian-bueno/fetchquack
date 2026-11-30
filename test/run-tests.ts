@@ -8,6 +8,8 @@
  *   - bun      → bun:test
  *   - deno     → deno test (@std/testing/bdd + @std/expect)
  *   - browser  → Vitest browser mode (Playwright: chromium, firefox, webkit)
+ *   - types    → type-checks a consumer of dist/*.d.ts with several TypeScript versions
+ *                (TS_VERSIONS=5.5.4,7.0.2 to limit; bundler and NodeNext resolution)
  *   - angular  → one app per Angular major (test/angular/vNN) built from the shared source in
  *                test/angular/app, checked by the shared Playwright suite in test/angular/e2e
  *
@@ -78,6 +80,13 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     requires: 'node',
     prepare: installBrowsers,
     command: [...VITEST, 'run', '--project', 'browser'],
+  },
+  types: {
+    name: 'types',
+    displayName: 'TypeScript consumers',
+    port: 0, // no mock server needed
+    requires: 'bun',
+    runWith: runTypeChecks,
   },
   angular: {
     name: 'angular',
@@ -156,6 +165,13 @@ function newestMtime(dir: string): number {
   return newest;
 }
 
+/** Points `link` at dist/ (a junction on Windows, which needs no special privileges). */
+function linkDist(link: string) {
+  fs.rmSync(link, { recursive: true, force: true });
+  if (process.platform === 'win32') fs.symlinkSync(DIST_DIR, link, 'junction');
+  else fs.symlinkSync(path.relative(path.dirname(link), DIST_DIR), link, 'dir');
+}
+
 /** Ensures dist/ exists and warns when sources are newer than the build. */
 function checkDist(): boolean {
   const distPkg = path.join(DIST_DIR, 'package.json');
@@ -182,9 +198,7 @@ async function setup(): Promise<boolean> {
     logError('bun install failed');
     return false;
   }
-  const link = path.join(TEST_DIR, 'node_modules', 'fetchquack');
-  fs.rmSync(link, { recursive: true, force: true });
-  fs.symlinkSync(path.relative(path.dirname(link), DIST_DIR), link, 'dir');
+  linkDist(path.join(TEST_DIR, 'node_modules', 'fetchquack'));
   logSuccess('Linked node_modules/fetchquack → dist/');
   return true;
 }
@@ -227,8 +241,8 @@ async function runRuntime(config: RuntimeConfig): Promise<boolean> {
     }
   }
 
-  const server = await startMockServer(config.port);
-  if (!server) return false;
+  const server = config.port ? await startMockServer(config.port) : null;
+  if (config.port && !server) return false;
 
   try {
     const mockServerUrl = `http://localhost:${config.port}`;
@@ -244,6 +258,30 @@ async function runRuntime(config: RuntimeConfig): Promise<boolean> {
   } finally {
     await stopMockServer(server);
   }
+}
+
+// ---------------------------------------------------------------------------
+// TypeScript consumers
+// ---------------------------------------------------------------------------
+
+/** TypeScript versions used to type-check test/types/consumer.ts against dist/*.d.ts. */
+const DEFAULT_TS_VERSIONS = ['5.5.4', '5.9.3', '6.0.3', '7.0.2'];
+
+async function runTypeChecks(): Promise<boolean> {
+  const versions = process.env.TS_VERSIONS?.split(',').map((v) => v.trim()).filter(Boolean) ?? DEFAULT_TS_VERSIONS;
+  const results: Array<[string, boolean]> = [];
+  for (const version of versions) {
+    for (const resolution of ['bundler', 'nodenext']) {
+      const label = `TypeScript ${version} (${resolution})`;
+      logStep(`Type-checking with ${label}...`);
+      const ok = await run(['bun', 'x', '--package', `typescript@${version}`, 'tsc', '-p', `types/tsconfig.${resolution}.json`]);
+      results.push([label, ok]);
+    }
+  }
+  for (const [label, ok] of results) {
+    ok ? logSuccess(`${label}: ok`) : logError(`${label}: failed`);
+  }
+  return results.every(([, ok]) => ok);
 }
 
 // ---------------------------------------------------------------------------
@@ -324,9 +362,7 @@ async function runAngularApps(mockServerUrl: string): Promise<boolean> {
       continue;
     }
     fs.copyFileSync(path.join(workDir, 'bun.lock'), lockfile);
-    const link = path.join(workDir, 'node_modules', 'fetchquack');
-    fs.rmSync(link, { recursive: true, force: true });
-    fs.symlinkSync(path.relative(path.dirname(link), DIST_DIR), link, 'dir');
+    linkDist(path.join(workDir, 'node_modules', 'fetchquack'));
 
     // 3. Build
     logStep(`Building the Angular ${version} app...`);

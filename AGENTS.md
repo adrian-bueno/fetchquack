@@ -66,7 +66,7 @@ Interceptor signature: `(ctx, next) => Promise<HttpInterceptorResponse>`. `HttpI
 bun install                 # install root dev dependencies
 bun run build               # build everything into dist/
 bun run test                # all runtimes (Node, Deno, Bun, browser) with isolated mock servers
-bun run test:node           # one runtime: test:node | test:bun | test:deno | test:browser | test:angular
+bun run test:node           # one target: test:node | test:bun | test:deno | test:browser | test:angular | test:types
 bun run mock-server         # mock server on :3000 (with static files for manual browser testing)
 bun run pack                # npm pack dist/
 ```

@@ -10,6 +10,12 @@ const browsers = (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit')
   .map((name) => name.trim())
   .filter(Boolean) as Array<'chromium' | 'firefox' | 'webkit'>;
 
+/**
+ * Optional branded browser channel for the chromium instance, e.g. TEST_BROWSER_CHANNEL=chrome or msedge
+ * (uses the browser installed on the machine instead of Playwright's Chromium build).
+ */
+const channel = process.env.TEST_BROWSER_CHANNEL || undefined;
+
 export default defineConfig({
   define: {
     __MOCK_SERVER_URL__: JSON.stringify(mockServerUrl),
@@ -31,7 +37,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
+            provider: playwright(channel ? { launchOptions: { channel } } : {}),
             instances: browsers.map((browser) => ({ browser })),
           },
         },

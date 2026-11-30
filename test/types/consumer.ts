@@ -1,0 +1,85 @@
+/**
+ * Type-level consumer of the published package (dist/*.d.ts).
+ * Compiled with several TypeScript versions by `bun test/run-tests.ts types`.
+ * Only checks types: it is never executed.
+ */
+import {
+  HttpClient,
+  HttpError,
+  HttpJsonParseError,
+  type HttpInterceptorFn,
+  type HttpSseRequest,
+  type HttpStreamRequest,
+  type SseEvent,
+  type RetryPolicyConfig,
+} from 'fetchquack';
+import { authInterceptor } from 'fetchquack/interceptors/auth';
+import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
+import { headerInterceptor } from 'fetchquack/interceptors/header';
+import { loggingInterceptor } from 'fetchquack/interceptors/logging';
+
+const timing: HttpInterceptorFn = async (ctx, next) => {
+  ctx.headers['X-Start'] = String(Date.now());
+  const response = await next(ctx);
+  const status: number = response.status;
+  void status;
+  return response;
+};
+
+const client = new HttpClient({
+  globalInterceptors: [
+    authInterceptor({ getToken: () => 'token' }),
+    csrfInterceptor(),
+    headerInterceptor({ headers: { 'X-App': 'types' } }),
+    loggingInterceptor({ prefix: '[types]' }),
+    timing,
+  ],
+});
+
+interface User {
+  id: number;
+  name: string;
+}
+
+async function requests() {
+  const user: User = await client.fetch<User>({ method: 'GET', url: '/user' });
+  const text: string = await client.fetch({ method: 'GET', url: '/page', parseJson: false });
+  const bytes: Uint8Array = await client.fetch({ method: 'GET', url: '/file', decodeToString: false });
+  void user;
+  void text;
+  void bytes;
+
+  const upload = await client.fetch<{ ok: boolean }>({ method: 'POST', url: '/upload', body: { a: 1 }, onUploadProgress: (p) => p.loaded });
+  void upload;
+}
+
+function streaming(controller: AbortController) {
+  const textStream: HttpStreamRequest = {
+    method: 'GET',
+    url: '/stream',
+    decodeToString: true,
+    signal: controller.signal,
+    onData: (chunk: string) => chunk.length,
+  };
+  client.fetchStream(textStream);
+  client.fetchStream({ method: 'GET', url: '/bin', onData: (chunk: Uint8Array) => chunk.byteLength });
+
+  const retryPolicy: RetryPolicyConfig = { maxRetries: 3, initialInterval: 1000, jitter: 100 };
+  const sse: HttpSseRequest = {
+    method: 'GET',
+    url: '/events',
+    autoReconnect: true,
+    retryPolicy,
+    onEvent: (event: SseEvent) => event.data,
+    onError: (error) => (error instanceof HttpError ? error.statusCode : 0),
+  };
+  client.sse(sse);
+}
+
+function errors(error: unknown): string | undefined {
+  if (error instanceof HttpJsonParseError) return error.responseText;
+  if (error instanceof HttpError) return `${error.statusCode}`;
+  return undefined;
+}
+
+export { requests, streaming, errors };

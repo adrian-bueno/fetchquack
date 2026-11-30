@@ -13,10 +13,13 @@ bun run test:bun       # Bun (bun:test)
 bun run test:deno      # Deno (@std/testing/bdd + @std/expect)
 bun run test:browser   # browsers (Vitest browser mode + Playwright)
 bun run test:angular   # Angular apps (one per major) + Playwright e2e
+bun run test:types     # type-check a consumer of dist/*.d.ts with TypeScript 5.5, 5.9, 6.0, 7.0
 
 ANGULAR_VERSIONS=19,22 bun run test:angular   # limit Angular majors
 
 TEST_BROWSERS=chromium bun run test:browser   # limit browsers
+TEST_BROWSERS=chromium TEST_BROWSER_CHANNEL=chrome bun run test:browser   # installed Chrome/Edge (chrome, msedge)
+TS_VERSIONS=5.5.4,7.0.2 bun run test:types
 ```
 
 The runner (`test/run-tests.ts`) does the following:
@@ -43,6 +46,7 @@ test/
 │   ├── vitest/test-api.ts    # Node.js and browsers
 │   ├── bun/test-api.ts
 │   └── deno/test-api.ts
+├── types/                    # consumer.ts + tsconfigs (bundler, NodeNext) type-checked against dist/*.d.ts
 ├── angular/
 │   ├── app/                  # shared Angular app source (harness + component), identical for every major
 │   ├── vNN/                  # per-major package.json, bun.lock and src/change-detection.ts (zone.js or zoneless)
@@ -91,6 +95,19 @@ The app exposes scenarios on `window.ngxHarness` (`test/angular/app/src/harness.
 
 Adding a new Angular major: copy the latest `vNN` folder, bump the versions in its `package.json` (check the peer ranges of `@angular/compiler-cli` for TypeScript),
 adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular`. Add the major to the CI matrix too.
+
+## CI matrix
+
+`.github/workflows/ci.yml` builds once, uploads `dist/`, and runs these jobs in parallel. Pull requests run the reduced set in brackets.
+
+| Job | Versions |
+|---|---|
+| Node.js | 20, 22, 24, 26 on Ubuntu, plus 24 on Windows and macOS [22, 24] |
+| Bun | 1.2, 1.3, latest [latest] |
+| Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
+| Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
+| Angular | 19, 20, 21, 22 × Node.js 22 and 24, three browsers [Node.js 24, Chromium] |
+| TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext |
 
 ## Mock server
 

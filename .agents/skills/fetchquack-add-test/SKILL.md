@@ -58,16 +58,14 @@ Write each test once. It runs on every runtime:
 - To add a new major, copy the latest `vNN`, bump the versions (TypeScript range from the `@angular/compiler-cli` peer), pick zone.js or zoneless,
   run the suite, and add it to the CI matrix.
 
-## CI matrix (planned)
-Build once, then fan out over:
-- Node 20/22/24/26
-- Bun 1.2/1.3/latest
-- Deno 2.0/latest
-- Chromium/Firefox/WebKit
-- Angular 18–22
-- TypeScript consumer typecheck (5.5 → 7.x)
+## TypeScript consumers (`test/types/`)
+`consumer.ts` uses the public API the way an application would. `bun run test:types` type-checks it against `dist/*.d.ts` with TypeScript 5.5 → 7.x
+(`TS_VERSIONS` to limit), in both bundler and NodeNext resolution, with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 
-PRs run a reduced matrix.
+## CI matrix (`.github/workflows/ci.yml`)
+Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (+ Windows/macOS), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
+WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 19–22 × Node.js 22/24, and TypeScript consumers. PRs run a reduced matrix.
+When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
 
 ## Rules
 - Regression test first for every bug (see `fetchquack-fix-bug`).
