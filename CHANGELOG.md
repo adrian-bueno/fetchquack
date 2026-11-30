@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- `sse()` now calls `onComplete` (once) when the connection ends and `autoReconnect` is off: the server closed the stream or the request failed
+  (after `onError`). Previously it was never called, and `NgxHttpClient.sse()` Observables never completed.
 - `fetch()` with `onUploadProgress`/`onDownloadProgress` now honors `signal`: the request (XMLHttpRequest in browsers, fetch on server runtimes) is aborted,
   and an already-aborted signal rejects immediately. Previously these requests could not be cancelled (including unsubscribing from `NgxHttpClient.fetch` Observables).
 - `fetchquack/ngx` is now published in Angular **partial compilation** mode, built with the Angular 18 toolchain. Previous releases shipped full-mode output

@@ -38,7 +38,6 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
 
 ## Known issues
 - `sse()` maps every `onError` to `observer.error()`. That ends the Observable and aborts auto-reconnect.
-- When the core `onComplete` isn't fired (SSE without autoReconnect), the Observable never completes.
 
 ## Tests
 Angular test apps per major (`test/angular/vNN`) share one harness and one Playwright e2e suite (see `fetchquack-add-test`).

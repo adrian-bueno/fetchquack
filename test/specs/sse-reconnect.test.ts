@@ -69,4 +69,49 @@ describe('HttpClient - SSE Reconnection', () => {
         expect(events.length).toBe(1);
         expect(events[0].data).toBe('First');
     });
+
+    it('calls onComplete when the stream ends and autoReconnect is false', async () => {
+        const client = new HttpClient();
+        const events: any[] = [];
+        let completions = 0;
+
+        await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('onComplete was not called')), 2000);
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/sse?count=2&delay=10`,
+                onEvent: (event) => events.push(event),
+                onComplete: () => {
+                    completions++;
+                    clearTimeout(timeout);
+                    resolve();
+                }
+            });
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 100));
+        expect(events.length).toBe(2);
+        expect(completions).toBe(1);
+    });
+
+    it('calls onError and then onComplete when the request fails and autoReconnect is false', async () => {
+        const client = new HttpClient();
+        const calls: string[] = [];
+
+        await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('onComplete was not called')), 2000);
+            client.sse({
+                method: 'GET',
+                url: `${baseUrl}/status?code=500`,
+                onError: () => calls.push('error'),
+                onComplete: () => {
+                    calls.push('complete');
+                    clearTimeout(timeout);
+                    resolve();
+                }
+            });
+        });
+
+        expect(calls).toEqual(['error', 'complete']);
+    });
 });

@@ -71,6 +71,7 @@ export function fetchSse<T = any>(
   let lastEventId = request.headers?.['Last-Event-ID'] ?? '';  // For resumable connections
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let currentReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let isFinished = false;  // True once onComplete has been called (it is called at most once)
 
   // Initialize retry policy with exponential backoff
   // Uses jitter to prevent thundering herd when many clients reconnect simultaneously
@@ -103,15 +104,31 @@ export function fetchSse<T = any>(
   }
 
   /**
+   * Ends the SSE connection for good (no more reconnects) and calls onComplete once.
+   * Not called when the user aborts.
+   */
+  function finish() {
+    if (isFinished || isAborted) return;
+    isFinished = true;
+    request.onComplete?.();
+  }
+
+  /**
    * Schedules a reconnection attempt after the appropriate delay.
    * Respects max retries and uses exponential backoff with jitter.
+   * Without autoReconnect, the connection is finished instead.
    */
   function scheduleReconnect() {
-    if (isAborted || !autoReconnect) return;
+    if (isAborted) return;
+
+    if (!autoReconnect) {
+      finish();
+      return;
+    }
 
     if (!retryPolicy.shouldRetry()) {
       request.onError?.(new HttpError(0, `Maximum retry attempts (${retryPolicy.getRetryCount()}) reached`));
-      request.onComplete?.();
+      finish();
       return;
     }
 
@@ -164,7 +181,7 @@ export function fetchSse<T = any>(
           response.response.body?.cancel().catch(() => {});
           // 204 No Content = server intentionally closed, don't reconnect
           if (response.status === 204) {
-            request.onComplete?.();
+            finish();
             return;
           }
           request.onError?.(new HttpError(response.status, `HTTP error! status: ${response.status}`));
@@ -178,7 +195,7 @@ export function fetchSse<T = any>(
           response.response.body?.cancel().catch(() => {});
           request.onError?.(new HttpError(0, `Invalid Content-Type for SSE: ${contentType}`));
           // Per SSE spec: wrong content-type = fail without retry
-          request.onComplete?.();
+          finish();
           return;
         }
 

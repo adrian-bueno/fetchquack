@@ -32,9 +32,9 @@ Follows the WHATWG "event stream interpretation" rules:
   - Wrong `Content-Type`: `onError` + `onComplete`, no reconnect (as the spec requires).
   - Success: `retryPolicy.reset()`, then read the stream.
 - **Per event:** `event.id` updates `lastEventId`, and `event.retry` calls `retryPolicy.setCustomInterval()`.
-- **Stream end or error:** `scheduleReconnect()`. When `autoReconnect` is false nothing is scheduled.
+- **Stream end or error:** `scheduleReconnect()`. When `autoReconnect` is false, `finish()` calls `onComplete` (at most once, never after a user abort).
 - **User abort:** the `signal` triggers `cleanup()`, which sets `isAborted`, clears the timer, cancels the reader *before* aborting the controller (Deno leak), and doesn't call `onComplete`.
-- **Max retries:** `onError('Maximum retry attempts (n) reached')` + `onComplete`.
+- **Max retries:** `onError('Maximum retry attempts (n) reached')` + `finish()`.
 
 ## RetryPolicy (`src/common/retry-policy.ts`)
 - `delay = min(initial × multiplier^n, maxInterval) + random(0, jitter)`. The first retry uses `currentInterval` (which may come from the server).
@@ -43,7 +43,6 @@ Follows the WHATWG "event stream interpretation" rules:
 - **Note:** `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is 100 ms, while the docs say 1000.
 
 ## Known issues (see the maintainer's roadmap)
-- `onComplete` isn't called when `autoReconnect` is false and the stream ends.
 - An already-aborted signal is ignored.
 - Exceptions thrown by `onEvent` are treated as stream errors and trigger a reconnect.
 - `reset()` discards the server `retry:` value.

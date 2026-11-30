@@ -10,7 +10,7 @@ fetchquack provides a complete implementation of the [SSE specification](https:/
 `sse()` returns `void` and delivers events through callbacks:
 - `onEvent` -- Called for each parsed SSE event
 - `onError` -- Called on connection errors
-- `onComplete` -- Called when the connection closes
+- `onComplete` -- Called once when the connection ends for good: the server closed the stream (or failed) and `autoReconnect` is off, the server replied `204`, the `Content-Type` is not `text/event-stream`, or the maximum number of retries was reached. Not called when you abort.
 
 Use `AbortController` to close the connection.
 
