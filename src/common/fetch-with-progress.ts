@@ -24,6 +24,7 @@ export interface FetchWithProgressStrategy {
    * @param decodeToString Whether to decode response to string (true=text, false=binary)
    * @param onUploadProgress Callback for upload progress updates
    * @param onDownloadProgress Callback for download progress updates
+   * @param signal Aborts the request (and the body transfer) when triggered
    * @returns Promise resolving to the response with metadata
    */
   execute<T = any>(
@@ -31,7 +32,8 @@ export interface FetchWithProgressStrategy {
     parseJson: boolean,
     decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
-    onDownloadProgress?: (progress: HttpProgressEvent) => void
+    onDownloadProgress?: (progress: HttpProgressEvent) => void,
+    signal?: AbortSignal
   ): Promise<StrategyResponse<T>>;
 
   /**
@@ -66,6 +68,7 @@ export function getFetchWithProgressStrategy(): FetchWithProgressStrategy {
  * @param decodeToString - Whether to decode the response as text (`true`) or binary (`false`). Defaults to `true` if `undefined`.
  * @param onUploadProgress - Callback for upload progress updates
  * @param onDownloadProgress - Callback for download progress updates
+ * @param signal - Aborts the request when triggered
  * @returns Promise resolving to the parsed response data
  * @throws {HttpError} On HTTP errors (non-2xx status)
  * @throws {HttpJsonParseError} When JSON parsing fails and `parseJson` is `true`
@@ -76,7 +79,8 @@ export async function fetchWithProgress<T = any>(
   parseJson: boolean,
   decodeToString: boolean | undefined,
   onUploadProgress?: (progress: HttpProgressEvent) => void,
-  onDownloadProgress?: (progress: HttpProgressEvent) => void
+  onDownloadProgress?: (progress: HttpProgressEvent) => void,
+  signal?: AbortSignal
 ): Promise<T> {
   // Default decodeToString to true if not explicitly set
   const shouldDecodeToString = decodeToString !== false;
@@ -90,7 +94,7 @@ export async function fetchWithProgress<T = any>(
     } else {
       // Last in chain: execute the actual request with progress tracking
       const strategy = getStrategy();
-      const strategyResponse = await strategy.execute<T>(ctx, parseJson, shouldDecodeToString, onUploadProgress, onDownloadProgress);
+      const strategyResponse = await strategy.execute<T>(ctx, parseJson, shouldDecodeToString, onUploadProgress, onDownloadProgress, signal);
 
       // Prepare response body based on data type
       let responseBody: any;

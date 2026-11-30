@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `llms.txt` for LLM-friendly documentation discovery.
 
 ### Fixed
+- `fetch()` with `onUploadProgress`/`onDownloadProgress` now honors `signal`: the request (XMLHttpRequest in browsers, fetch on server runtimes) is aborted,
+  and an already-aborted signal rejects immediately. Previously these requests could not be cancelled (including unsubscribing from `NgxHttpClient.fetch` Observables).
 - `fetchquack/ngx` is now published in Angular **partial compilation** mode, built with the Angular 18 toolchain. Previous releases shipped full-mode output
   compiled against Angular 19 internals, which isn't meant for publishing and only worked across versions by chance. The peer range is unchanged (`>=17`),
   and Angular 17, 18, 19, 20, 21 and 22 are now tested.

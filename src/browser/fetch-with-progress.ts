@@ -17,10 +17,19 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
     parseJson: boolean,
     decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
-    onDownloadProgress?: (progress: HttpProgressEvent) => void
+    onDownloadProgress?: (progress: HttpProgressEvent) => void,
+    signal?: AbortSignal
   ): Promise<StrategyResponse<T>> {
     return new Promise<StrategyResponse<T>>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new HttpError(0, 'Request aborted', signal.reason instanceof Error ? signal.reason : undefined));
+        return;
+      }
+
       const xhr = new XMLHttpRequest();
+      const onAbort = () => xhr.abort();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      xhr.addEventListener('loadend', () => signal?.removeEventListener('abort', onAbort));
 
       xhr.open(context.method, context.url, true);
 

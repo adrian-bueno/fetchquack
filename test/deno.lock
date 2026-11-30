@@ -47,6 +47,7 @@
     ],
     "packageJson": {
       "dependencies": [
+        "npm:@playwright/test@1.65.1",
         "npm:@types/bun@1.4.5",
         "npm:@vitest/browser-playwright@4.1.12",
         "npm:fast-check@4.11.0",

@@ -92,7 +92,8 @@ export async function fetchHttp<T = any>(
         parseJson,
         decodeToString,
         request.onUploadProgress,
-        request.onDownloadProgress
+        request.onDownloadProgress,
+        request.signal
       );
     }
 

@@ -17,7 +17,8 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     parseJson: boolean,
     decodeToString: boolean,
     onUploadProgress?: (progress: HttpProgressEvent) => void,
-    onDownloadProgress?: (progress: HttpProgressEvent) => void
+    onDownloadProgress?: (progress: HttpProgressEvent) => void,
+    signal?: AbortSignal
   ): Promise<StrategyResponse<T>> {
     let requestBody: string | ReadableStream | null = null;
     let usedStreamForUpload = false;
@@ -47,6 +48,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
       method: context.method,
       headers: context.headers,
       body: requestBody as any,
+      signal,
     };
 
     // Required for streaming request bodies in Node.js
