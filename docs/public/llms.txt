@@ -1,6 +1,6 @@
 # fetchquack
 
-> fetchquack is a lightweight, universal HTTP client built on the standard Fetch API. It provides first-class support for streaming responses, Server-Sent Events (SSE) with auto-reconnect, upload/download progress tracking, and an interceptor middleware system. It works on Browser, Node.js 18+, Bun 1.0+, Deno 1.11+, and has an Angular 17+ wrapper with RxJS Observable support. Zero runtime dependencies, ~4KB minified+gzipped.
+> fetchquack is a lightweight, universal HTTP client built on the standard Fetch API. It provides first-class support for streaming responses, Server-Sent Events (SSE) with auto-reconnect, upload/download progress tracking, and an interceptor middleware system. It works on evergreen browsers (Chromium, Firefox, WebKit), Node.js 20+, Bun 1.2+ and Deno 2.x, and has an Angular 17+ wrapper with RxJS Observable support. Zero runtime dependencies, ~4KB minified+gzipped.
 
 Key things to know:
 
@@ -12,6 +12,13 @@ Key things to know:
 - All `RetryPolicyConfig` fields are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=100 (ms)
 - The Angular wrapper (`fetchquack/ngx`) returns Observables for `fetchStream()` and `sse()`, and supports both Promise and Observable modes for `fetch()`
 - Built-in interceptors are imported from subpaths: `fetchquack/interceptors/auth`, `fetchquack/interceptors/logging`, `fetchquack/interceptors/header`, `fetchquack/interceptors/csrf`
+- Native bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is and the runtime sets `Content-Type`. Only plain objects/arrays are JSON-stringified
+- `csrfInterceptor` only adds the token to same-origin and relative URLs; other origins must be listed in its `allowedOrigins` option
+- `authInterceptor` adds the token to every request unless `allowedOrigins` is set (recommended); same-origin and relative URLs are always allowed
+- `loggingInterceptor` masks credential headers in requests and responses by default; `redactUrl` and `redactBody` hide tokens in URLs and bodies
+- `sse()` calls `onComplete` once when the connection ends for good (not on abort). `maxEventSize` (default 16 MiB characters) caps a line or an event's data; larger → `onError`
+- `NgxHttpClient.sse()` with `autoReconnect: true` only errors the Observable on terminal failures (max retries, wrong Content-Type)
+- `signal` cancels every request kind, including `fetch()` with `onUploadProgress`/`onDownloadProgress`
 
 ## Getting Started
 

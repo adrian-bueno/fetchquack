@@ -23,6 +23,11 @@ Streaming is beneficial when:
 
 Use `AbortController` to cancel the stream at any time.
 
+A few guarantees:
+- If `onData` throws, the exception is passed unchanged to `onError` and the stream keeps going. Without `onError`, it's rethrown asynchronously.
+- With `decodeToString: true`, multi-byte UTF-8 characters split across chunks are decoded correctly. An incomplete sequence at the very end of the stream is emitted as `U+FFFD` instead of being dropped.
+- A non-2xx response calls `onError` with an `HttpError` and releases the response body, so the connection isn't leaked.
+
 ## Basic Text Streaming
 
 Stream text responses chunk by chunk:
