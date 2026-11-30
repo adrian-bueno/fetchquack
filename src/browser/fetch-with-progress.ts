@@ -1,4 +1,4 @@
-import { HttpError, HttpInterceptorContext, HttpProgressEvent } from '../common/types';
+import { HttpAbortError, HttpError, HttpInterceptorContext, HttpProgressEvent } from '../common/types';
 import { serializeBody } from '../common/fetch-common';
 import { FetchWithProgressStrategy, StrategyResponse } from '../common/fetch-with-progress';
 
@@ -24,7 +24,7 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
 
     return new Promise<StrategyResponse>((resolve, reject) => {
       if (signal?.aborted) {
-        reject(new HttpError(0, 'Request aborted', signal.reason instanceof Error ? signal.reason : undefined));
+        reject(new HttpAbortError('Request aborted', signal.reason instanceof Error ? signal.reason : undefined, { url: context.url, method: context.method }));
         return;
       }
 
@@ -74,16 +74,18 @@ export class BrowserFetchWithProgress implements FetchWithProgressStrategy {
         });
       });
 
+      const details = { url: context.url, method: context.method };
+
       xhr.addEventListener('error', () => {
-        reject(new HttpError(0, 'Network error'));
+        reject(new HttpError(0, 'Network error', undefined, details));
       });
 
       xhr.addEventListener('abort', () => {
-        reject(new HttpError(0, 'Request aborted'));
+        reject(new HttpAbortError('Request aborted', signal?.reason instanceof Error ? signal.reason : undefined, details));
       });
 
       xhr.addEventListener('timeout', () => {
-        reject(new HttpError(0, 'Request timeout'));
+        reject(new HttpError(0, 'Request timeout', undefined, details));
       });
 
       xhr.send(requestBody as XMLHttpRequestBodyInit | null);

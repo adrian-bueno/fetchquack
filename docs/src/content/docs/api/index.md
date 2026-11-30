@@ -254,10 +254,28 @@ HTTP error with status information. Extends `Error`.
 
 ```typescript
 class HttpError extends Error {
-  readonly statusCode: number;  // HTTP status code (0 for network/abort errors)
-  readonly message: string;     // Error description
-  readonly error?: Error;       // Original error (for chaining)
-  readonly name: string;        // Always 'HttpError'
+  readonly statusCode: number;   // HTTP status code (0 for network/abort/timeout errors)
+  readonly message: string;      // Error description
+  readonly cause?: unknown;      // Original error (standard Error cause)
+  readonly url?: string;         // Request URL (after interceptors)
+  readonly method?: string;      // Request method (uppercased)
+  readonly statusText?: string;  // Response status text, when there was a response
+  readonly headers?: Headers;    // Response headers, when there was a response
+  readonly responseBody?: string; // fetch() status errors: response body, truncated to 500 chars
+  /** @deprecated Use `cause`. Removed in 2.0. */
+  readonly error?: Error;
+  readonly name: string;         // 'HttpError' (subclasses use their own name)
+}
+```
+
+### HttpAbortError
+
+Thrown by `fetch()` when the request is cancelled through `signal`. Extends `HttpError`, `statusCode` is always `0`.
+(`fetchStream()` and `sse()` don't report aborts.)
+
+```typescript
+class HttpAbortError extends HttpError {
+  readonly name: string;  // Always 'HttpAbortError'
 }
 ```
 

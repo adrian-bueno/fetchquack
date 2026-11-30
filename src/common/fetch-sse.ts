@@ -1,4 +1,12 @@
-import { executeFetch, executeInterceptorChain, invokeCallback, createRequestContext, mergeInterceptors } from './fetch-common';
+import {
+  executeFetch,
+  executeInterceptorChain,
+  invokeCallback,
+  createRequestContext,
+  mergeInterceptors,
+  createStatusError,
+  toHttpError,
+} from './fetch-common';
 import { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
 import { SseParser } from './sse-parser';
 import { deleteHeader, findHeaderName, hasHeader } from './headers';
@@ -167,8 +175,13 @@ export function fetchSse<T = any>(
     const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
     // Execute request through interceptor chain
-    executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, abortController!))
-      .then((response) => {
+    // The context actually sent (interceptors may replace it), for error details
+    let sentContext = context;
+    executeInterceptorChain(context, interceptors, (ctx) => {
+      sentContext = ctx;
+      return executeFetch(ctx, abortController!);
+    })
+      .then(async (response) => {
         // Check if aborted while waiting for response
         if (isAborted) {
           response.response.body?.cancel().catch(() => {});
@@ -177,13 +190,10 @@ export function fetchSse<T = any>(
 
         // Handle HTTP errors
         if (!response.ok) {
-          response.response.body?.cancel().catch(() => {});
-          // 204 No Content = server intentionally closed, don't reconnect
-          if (response.status === 204) {
-            finish();
-            return;
-          }
-          request.onError?.(new HttpError(response.status, `HTTP error! status: ${response.status}`));
+          // Releases the body (it is not read)
+          const error = await createStatusError(response, sentContext, false);
+          if (isAborted) return;
+          request.onError?.(error);
           scheduleReconnect();
           return;
         }
@@ -192,14 +202,19 @@ export function fetchSse<T = any>(
         const contentType = response.headers.get('Content-Type');
         if (contentType && !contentType.toLowerCase().includes('text/event-stream')) {
           response.response.body?.cancel().catch(() => {});
-          request.onError?.(new HttpError(0, `Invalid Content-Type for SSE: ${contentType}`));
+          request.onError?.(new HttpError(0, `Invalid Content-Type for SSE: ${contentType}`, undefined, {
+            url: sentContext.url,
+            method: sentContext.method,
+            statusText: response.statusText,
+            headers: response.headers,
+          }));
           // Per SSE spec: wrong content-type = fail without retry
           finish();
           return;
         }
 
         if (!response.response.body) {
-          request.onError?.(new HttpError(0, 'No response body'));
+          request.onError?.(new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method }));
           scheduleReconnect();
           return;
         }
@@ -236,10 +251,7 @@ export function fetchSse<T = any>(
       })
       .catch((error) => {
         if (isAborted || error.name === 'AbortError') return;
-        const httpError = error instanceof HttpError
-          ? error
-          : new HttpError(0, `Fetch failed: ${error.message}`, error);
-        request.onError?.(httpError);
+        request.onError?.(toHttpError(error, sentContext));
         scheduleReconnect();
       });
   }

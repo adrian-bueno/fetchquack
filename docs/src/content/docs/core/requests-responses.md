@@ -235,7 +235,9 @@ try {
   if (error instanceof HttpError) {
     console.log('Status code:', error.statusCode);  // e.g., 404, 500
     console.log('Message:', error.message);          // Error description
-    console.log('Original error:', error.error);     // Underlying Error, if any
+    console.log('Request:', error.method, error.url); // Request that failed
+    console.log('Response body:', error.responseBody); // Truncated to 500 chars
+    console.log('Original error:', error.cause);     // Underlying Error, if any
 
     if (error.statusCode === 404) {
       console.log('User not found');
@@ -245,6 +247,23 @@ try {
       console.log('Network error or request aborted');
     }
   }
+}
+```
+
+`error.error` is the deprecated name of `cause` and will be removed in 2.0.
+
+### HttpAbortError
+
+Thrown when you cancel a `fetch()` through its `signal` (extends `HttpError`, `statusCode` is `0`):
+
+```typescript
+import { HttpAbortError } from 'fetchquack';
+
+try {
+  await client.fetch({ method: 'GET', url: '/api/search', signal: controller.signal });
+} catch (error) {
+  if (error instanceof HttpAbortError) return; // cancelled on purpose
+  throw error;
 }
 ```
 
@@ -269,10 +288,18 @@ try {
 
 ```typescript
 class HttpError extends Error {
-  readonly statusCode: number;  // HTTP status code (0 for network/abort errors)
-  readonly message: string;     // Error description
-  readonly error?: Error;       // Original error (for chaining)
+  readonly statusCode: number;    // HTTP status code (0 for network/abort errors)
+  readonly message: string;       // Error description
+  readonly cause?: unknown;       // Original error (standard Error cause)
+  readonly url?: string;          // Request URL (after interceptors)
+  readonly method?: string;       // Request method
+  readonly statusText?: string;   // Response status text
+  readonly headers?: Headers;     // Response headers
+  readonly responseBody?: string; // fetch() status errors only, truncated to 500 chars
+  readonly error?: Error;         // Deprecated: use cause
 }
+
+class HttpAbortError extends HttpError {} // fetch() cancelled through signal; statusCode 0
 
 class HttpJsonParseError extends HttpError {
   readonly responseText: string; // Raw response text (truncated to ~500 chars)

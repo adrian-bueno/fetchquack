@@ -7,6 +7,7 @@ import {
   HttpClient,
   HttpError,
   HttpJsonParseError,
+  HttpAbortError,
   type HttpInterceptorFn,
   type HttpRequest,
   type HttpSseRequest,
@@ -84,7 +85,14 @@ function streaming(controller: AbortController) {
 
 function errors(error: unknown): string | undefined {
   if (error instanceof HttpJsonParseError) return error.responseText;
-  if (error instanceof HttpError) return `${error.statusCode}`;
+  if (error instanceof HttpAbortError) return 'aborted';
+  if (error instanceof HttpError) {
+    const cause: unknown = error.cause;
+    const headers: Headers | undefined = error.headers;
+    void cause;
+    void headers;
+    return `${error.statusCode} ${error.method} ${error.url} ${error.statusText} ${error.responseBody}`;
+  }
   return undefined;
 }
 

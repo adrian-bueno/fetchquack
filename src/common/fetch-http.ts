@@ -5,12 +5,13 @@ import {
   executeInterceptorChain,
   createRequestContext,
   mergeInterceptors,
+  createStatusError,
+  toHttpError,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
   HttpInterceptorContext,
   HttpRequest,
-  HttpError,
 } from './types';
 
 
@@ -42,6 +43,7 @@ export interface FetchHttpOptions {
  * @param options - Global options including interceptors
  * @returns Promise resolving to the response data
  * @throws {HttpError} On HTTP errors (non-2xx status) or network failures
+ * @throws {HttpAbortError} When the request is cancelled through `signal`
  * @throws {HttpJsonParseError} When JSON parsing fails
  *
  * @example
@@ -72,19 +74,20 @@ export async function fetchHttp<T = any>(
   // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).
   // Both end the same interceptor chain, so interceptors, the status check and parsing are identical.
   const trackProgress = Boolean(request.onUploadProgress || request.onDownloadProgress);
-  const finalHandler = trackProgress
-    ? (ctx: HttpInterceptorContext) =>
-        executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, request.signal)
-    : (ctx: HttpInterceptorContext) => executeFetch(ctx, request.signal);
+  // The context actually sent (interceptors may replace it), for error details
+  let sentContext = context;
+  const finalHandler = (ctx: HttpInterceptorContext) => {
+    sentContext = ctx;
+    return trackProgress
+      ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, request.signal)
+      : executeFetch(ctx, request.signal);
+  };
 
   try {
     const response = await executeInterceptorChain(context, interceptors, finalHandler);
 
     if (!response.ok) {
-      // Always consume error response body to prevent resource leaks
-      // This is especially important for Deno which tracks resources strictly
-      await response.response.text().catch(() => {});
-      throw new HttpError(response.status, `HTTP error! status: ${response.status}`);
+      throw await createStatusError(response, sentContext, true);
     }
 
     // Parse response based on configuration
@@ -97,9 +100,7 @@ export async function fetchHttp<T = any>(
     const buffer = await response.response.arrayBuffer();
     return new Uint8Array(buffer);
   } catch (error) {
-    // Re-throw HttpError as-is, wrap other errors
-    if (error instanceof HttpError) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    throw new HttpError(0, `Fetch failed: ${message}`, error as Error);
+    // HttpErrors are re-thrown as-is; aborts become HttpAbortError; other errors are wrapped
+    throw toHttpError(error, sentContext, request.signal);
   }
 }

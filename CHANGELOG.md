@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `HttpError` describes the failed request: `url` (after interceptors), `method`, `statusText`, response `headers`, and for `fetch()` status errors
+  the response body as `responseBody` (truncated to 500 characters). The underlying error is available as the standard `cause`.
+- `HttpAbortError` (extends `HttpError`, `statusCode` 0): `fetch()` rejects with it when the request is cancelled through `signal`, on every code path.
+  Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
+
+### Deprecated
+- `HttpError.error`: use the standard `cause` property. `error` will be removed in 2.0.
+
 ### Fixed
 - `fetch()` with `onUploadProgress`/`onDownloadProgress` passes error responses (`4xx`/`5xx`) through the interceptors, like requests without progress callbacks.
   Previously the request failed inside the transport, so interceptors never saw the response (e.g. "refresh the token on 401 and retry" didn't work).

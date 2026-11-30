@@ -4,7 +4,9 @@ import {
   HttpInterceptorFn,
   HttpInterceptorNext,
   HttpInterceptorResponse,
-  HttpJsonParseError
+  HttpJsonParseError,
+  HttpError,
+  HttpAbortError,
 } from "./types";
 import { hasHeader } from "./headers";
 
@@ -253,4 +255,58 @@ export function mergeInterceptors(
     requestInterceptors: HttpInterceptorFn[] | undefined
 ): HttpInterceptorFn[] {
     return [...(globalInterceptors ?? []), ...(requestInterceptors ?? [])];
+}
+
+/**
+ * Builds the {@link HttpError} for a non-2xx response, with the request and response details.
+ * With `readBody`, the body is read (which also releases it) and attached as `responseBody`, truncated.
+ * Otherwise it is cancelled.
+ *
+ * @internal
+ */
+export async function createStatusError(
+    response: HttpInterceptorResponse,
+    context: HttpInterceptorContext,
+    readBody: boolean
+): Promise<HttpError> {
+    let responseBody: string | undefined;
+    if (readBody) {
+        // Always consume the error body: prevents resource leaks (Deno tracks resources strictly)
+        responseBody = await response.response.text().then((text) => truncateText(text), () => undefined);
+    } else {
+        await response.response.body?.cancel().catch(() => {});
+    }
+    return new HttpError(response.status, `HTTP error! status: ${response.status}`, undefined, {
+        url: context.url,
+        method: context.method,
+        statusText: response.statusText,
+        headers: response.headers,
+        responseBody,
+    });
+}
+
+/**
+ * Turns anything thrown while sending a request or reading its response into an {@link HttpError}.
+ * `HttpError`s pass through unchanged. Aborts (the user's `signal`) become {@link HttpAbortError}.
+ * Other errors are wrapped as `HttpError(0, 'Fetch failed: …')` with the original error as `cause`.
+ *
+ * @internal
+ */
+export function toHttpError(error: unknown, context: HttpInterceptorContext, signal?: AbortSignal): HttpError {
+    if (error instanceof HttpError) return error;
+    const cause = error instanceof Error ? error : undefined;
+    const message = `Fetch failed: ${error instanceof Error ? error.message : String(error)}`;
+    const details = { url: context.url, method: context.method };
+    if (signal?.aborted || (error as { name?: string } | null)?.name === 'AbortError') {
+        return new HttpAbortError(message, cause, details);
+    }
+    return new HttpError(0, message, cause, details);
+}
+
+/**
+ * Checks whether an error comes from an abort (the user's signal, or a runtime AbortError).
+ * @internal
+ */
+export function isAbortError(error: unknown, signal?: AbortSignal): boolean {
+    return Boolean(signal?.aborted) || error instanceof HttpAbortError || (error as { name?: string } | null)?.name === 'AbortError';
 }

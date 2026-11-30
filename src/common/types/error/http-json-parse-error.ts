@@ -23,8 +23,8 @@ export class HttpJsonParseError extends HttpError {
    * Creates a new HttpJsonParseError.
    *
    * @param message - Error description
-    * @param responseText - Raw response text that failed to parse
-   * @param error - Original JSON parse error
+   * @param responseText - Raw response text that failed to parse
+   * @param error - Original JSON parse error, set as `cause`
    */
   constructor(
     message: string,

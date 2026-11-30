@@ -4,6 +4,9 @@ import {
   invokeCallback,
   createRequestContext,
   mergeInterceptors,
+  createStatusError,
+  toHttpError,
+  isAbortError,
 } from './fetch-common';
 import {
   HttpInterceptorFn,
@@ -60,16 +63,20 @@ export function fetchHttpStream(
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response
-  executeInterceptorChain(context, interceptors, (ctx) => executeFetch(ctx, request.signal))
-    .then((response) => {
+  // The context actually sent (interceptors may replace it), for error details
+  let sentContext = context;
+  executeInterceptorChain(context, interceptors, (ctx) => {
+    sentContext = ctx;
+    return executeFetch(ctx, request.signal);
+  })
+    .then(async (response) => {
       if (!response.ok) {
         // Release the error response body (keep-alive connections, Deno resource tracking)
-        response.response.body?.cancel().catch(() => {});
-        request.onError?.(new HttpError(response.status, `HTTP error! status: ${response.status}`));
+        request.onError?.(await createStatusError(response, sentContext, false));
         return;
       }
       if (!response.response.body) {
-        request.onError?.(new HttpError(0, 'No response body'));
+        request.onError?.(new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method }));
         return;
       }
 
@@ -81,12 +88,9 @@ export function fetchHttpStream(
       void readStream(reader, decoder, request.onData as any, request.onError, request.onComplete);
     })
     .catch((error) => {
-      // AbortError is expected when user cancels - don't report as error
-      if (error.name === 'AbortError') return;
-      const httpError = error instanceof HttpError
-        ? error
-        : new HttpError(0, `Fetch failed: ${error.message}`, error);
-      request.onError?.(httpError);
+      // An abort is expected when the user cancels - don't report it as an error
+      if (isAbortError(error, request.signal)) return;
+      request.onError?.(toHttpError(error, sentContext, request.signal));
     });
 }
 

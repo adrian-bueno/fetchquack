@@ -228,6 +228,14 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // Different status codes
       if (path === '/status') {
         const code = parseInt(url.searchParams.get('code') || '200');
+        // ?size=N sends an N-character text body instead of JSON
+        const size = url.searchParams.get('size');
+        if (size) {
+          return new Response('x'.repeat(parseInt(size)), {
+            status: code,
+            headers: { 'Content-Type': 'text/plain', 'X-Error-Id': 'err-1', ...corsHeaders }
+          });
+        }
         return new Response(JSON.stringify({ status: code }), {
           status: code,
           headers: { 'Content-Type': 'application/json', ...corsHeaders }
