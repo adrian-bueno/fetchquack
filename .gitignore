@@ -4,3 +4,6 @@ dist
 playwright-report
 test-results
 
+
+# Local working roadmap (not committed)
+improvements-plan.md
