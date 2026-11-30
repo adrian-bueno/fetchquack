@@ -45,10 +45,15 @@ Follows the WHATWG "event stream interpretation" rules:
 - `RETRY_DEFAULTS`: initial 3000, max 30000, multiplier 2, jitter 1000, maxRetries 0.
 - `fetchSse` passes `jitter ?? 100`, so the effective SSE default jitter is **100 ms** (documented; pinned by a test). `RETRY_DEFAULTS.JITTER` (1000) only applies to a bare `RetryPolicy`.
 
-## Known issues (see the maintainer's roadmap)
+## Known deviations
+- Events without `data` are still dispatched (see "Parser" above). This is planned for v2.0.0 because changing it is breaking.
 
-When fixing one of these, follow `fetchquack-fix-bug` and update this list.
+When fixing one, follow `fetchquack-fix-bug` and update this list.
 
 ## Testing SSE
-Mock endpoints: `/sse`, `/sse-text`, `/sse-multiline`, `/sse-custom-events`, `/sse-retry`, `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/openai-stream`.
+Mock endpoints:
+- Basic events: `/sse`, `/sse-text`, `/sse-multiline`, `/sse-custom-events`, `/sse-retry`, `/openai-stream`
+- Reconnection: `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/sse-flaky?key=&failures=` (HTTP 500 N times, then events)
+- Last-Event-ID: `/sse-last-event-id?key=&ids=5,,7` (echoes the received `Last-Event-ID`, sets ids per connection)
+- Size limits: `/sse-huge-line?size=` (a data line without a line break)
 Use small `retry`/`initialInterval` values and `jitter: 0` in tests for deterministic timing.

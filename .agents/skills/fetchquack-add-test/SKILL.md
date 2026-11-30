@@ -44,7 +44,9 @@ Write each test once. It runs on every runtime:
 ## Mock server (`test/mock-server/server.ts`)
 - Bun server with CORS enabled. Endpoints are selected by `path === '/…'` blocks.
 - Existing endpoints: `/json`, `/json-delayed`, `/echo`, `/headers`, `/status?code=`, `/stream`, `/stream-binary`, `/sse`, `/sse-text`, `/sse-multiline`,
-  `/sse-custom-events`, `/sse-retry`, `/upload`, `/download`, `/auth`, `/cors`, `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/openai-stream`.
+  `/sse-custom-events`, `/sse-retry`, `/upload`, `/download`, `/auth`, `/cors`, `/sse-drop`, `/sse-retry-policy`, `/sse-always-fail`, `/openai-stream`,
+  `/form-echo`, `/echo-binary`, `/stream-raw?chunks=97,98|99`, `/redirect-307` + `/hits`, `/sse-flaky`, `/sse-last-event-id`, `/sse-huge-line`.
+- Stateful endpoints take a random `key` query param, so tests never share state.
 - When adding an endpoint, keep it deterministic and parametrize it through query params (`count`, `delay`, `retry`, …). Use small delays.
 
 ## Angular test apps (`test/angular/`)
