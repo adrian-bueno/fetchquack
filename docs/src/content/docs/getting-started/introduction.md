@@ -17,9 +17,9 @@ fetchquack uses the native Fetch API under the hood, ensuring compatibility and 
 ### Universal Runtime Support
 Write once, run anywhere:
 - **Browser** — Modern browsers with full feature support
-- **Node.js** — Version 18+ with native fetch
-- **Bun** — Full compatibility with Bun's optimized runtime
-- **Deno** — Works seamlessly in Deno's secure runtime
+- **Node.js** — Version 20+
+- **Bun** — Version 1.2+
+- **Deno** — Version 2.x
 
 ### First-Class Streaming Support
 Unlike traditional HTTP clients, fetchquack treats streaming as a first-class citizen:

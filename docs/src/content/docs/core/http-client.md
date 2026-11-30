@@ -171,7 +171,7 @@ console.log(user.name);
 The `HttpClient` works seamlessly across all platforms:
 
 - **Browser** - Uses native Fetch API and XMLHttpRequest for progress tracking
-- **Node.js** - Requires Node.js 18+ with native fetch support
+- **Node.js** - Node.js 20+
 - **Bun** - Full support with Bun's optimized runtime
 - **Deno** - Works with Deno's secure runtime
 

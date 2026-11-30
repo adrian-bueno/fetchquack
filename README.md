@@ -8,7 +8,7 @@
 
 A lightweight, universal HTTP client built on the standard Fetch API. First-class support for **streaming**, **Server-Sent Events (SSE)**, and **progress tracking**.
 
-Works on **Browser**, **Node.js 18+**, **Bun**, **Deno**, and **Angular 17+**.
+Works on **Browser**, **Node.js 20+**, **Bun 1.2+**, **Deno 2**, and **Angular 17+**.
 
 ## Features
 

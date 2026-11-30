@@ -34,19 +34,22 @@ fetchquack is available on npm and can be installed using your preferred package
 
 ## Requirements
 
+Every release is tested on the versions below. Older versions with native `fetch` may work, but they aren't tested.
+
 ### Browser
-- Modern browsers with native `fetch` support (Chrome 42+, Firefox 39+, Safari 10.1+, Edge 14+)
-- For older browsers, you may need a fetch polyfill
+- Evergreen Chromium (Chrome, Edge), Firefox and Safari/WebKit
 
 ### Node.js
-- Node.js 18.0.0 or higher (native fetch support)
-- For older versions, consider using a fetch polyfill like `node-fetch`
+- Node.js 20 or higher (every maintained LTS and the current release)
 
 ### Bun
-- Bun 1.0.0 or higher
+- Bun 1.2 or higher
 
 ### Deno
-- Deno 1.0.0 or higher
+- Deno 2.x
+
+### Angular
+- Angular 17 or higher (17 through 22 are tested), with zone.js or zoneless
 
 ## Angular Integration
 
