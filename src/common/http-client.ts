@@ -294,7 +294,7 @@ export class HttpClient {
    * controller.abort();
    * ```
    */
-  sse<T = any>(request: HttpSseRequest): void {
+  sse<T = any>(request: HttpSseRequest<T>): void {
     fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 

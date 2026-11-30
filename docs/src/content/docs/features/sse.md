@@ -247,7 +247,7 @@ This allows the server to resume streaming from where it left off.
 ## Request Options
 
 ```typescript
-interface HttpSseRequest {
+interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it)
   method: string;                         // HTTP method (any method, not just GET)
   url: string;                            // SSE endpoint URL
   body?: any;                             // Request body
@@ -260,7 +260,7 @@ interface HttpSseRequest {
   maxEventSize?: number;                  // Max characters per line / event data (default: 16 MiB); larger → onError
   autoReconnect?: boolean;                // Auto-reconnect on disconnect (default: false)
   retryPolicy?: RetryPolicyConfig;        // Reconnection policy (all fields optional)
-  onEvent?: (event: SseEvent) => void;    // Event callback
+  onEvent?: (event: SseEvent<T>) => void;    // Event callback
   onError?: (error: Error) => void;       // Error callback
   onComplete?: () => void;                // Completion callback
 }

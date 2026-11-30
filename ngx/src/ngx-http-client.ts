@@ -110,12 +110,12 @@ export class NgxHttpClient {
       return new Observable<T | string | Uint8Array>(observer => {
         const abortController = new AbortController();
 
-        this.httpClient.fetch({ ...wrappedRequest, signal: abortController.signal } as any)
+        this.httpClient.fetch<T>({ ...wrappedRequest, signal: abortController.signal })
           .then((result: T | string | Uint8Array) => {
             observer.next(result);
             observer.complete();
           })
-          .catch((error: any) => {
+          .catch((error: unknown) => {
             observer.error(error);
           });
 
@@ -125,7 +125,7 @@ export class NgxHttpClient {
     }
 
     // Promise mode: pass through to base client
-    return this.httpClient.fetch(wrappedRequest as any) as Promise<T | string | Uint8Array>;
+    return this.httpClient.fetch<T>(wrappedRequest);
   }
 
   /**
@@ -171,7 +171,7 @@ export class NgxHttpClient {
         onData: (chunk: Uint8Array | string) => observer.next(chunk),
         onError: (error: Error) => observer.error(error),
         onComplete: () => observer.complete(),
-      } as any);
+      });
 
       // Cleanup: abort stream when Observable unsubscribed
       return () => abortController.abort();
@@ -221,7 +221,7 @@ export class NgxHttpClient {
    *   error: (err) => this.handleDisconnect(err)
    * });
    */
-  sse<T = any>(request: NgxHttpSseRequest): Observable<SseEvent<T>> {
+  sse<T = any>(request: NgxHttpSseRequest<T>): Observable<SseEvent<T>> {
 
     return new Observable<SseEvent<T>>(observer => {
       const abortController = new AbortController();

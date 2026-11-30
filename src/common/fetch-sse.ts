@@ -71,7 +71,7 @@ export interface FetchSseOptions {
  * ```
  */
 export function fetchSse<T = any>(
-  request: HttpSseRequest,
+  request: HttpSseRequest<T>,
   options?: FetchSseOptions
 ): void {
   // Parse configuration with defaults

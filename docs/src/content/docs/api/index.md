@@ -128,7 +128,7 @@ interface HttpStreamRequestString {
 Server-Sent Events request configuration.
 
 ```typescript
-interface HttpSseRequest {
+interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it)
   method: string;                           // Any HTTP method (not just GET)
   url: string;
   query?: HttpQueryParams;
@@ -142,7 +142,7 @@ interface HttpSseRequest {
   maxEventSize?: number;       // Max characters per SSE line / event data. Default: 16 MiB
   autoReconnect?: boolean;                  // Auto-reconnect on disconnect (default: false)
   retryPolicy?: RetryPolicyConfig;          // Reconnection policy
-  onEvent?: (event: SseEvent) => void;
+  onEvent?: (event: SseEvent<T>) => void;
   onError?: (error: Error) => void;
   onComplete?: () => void;
 }

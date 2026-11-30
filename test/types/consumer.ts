@@ -94,6 +94,27 @@ function streaming(controller: AbortController) {
     onError: (error) => (error instanceof HttpError ? error.statusCode : 0),
   };
   client.sse(sse);
+
+  // sse<T>() types the event data passed to onEvent
+  client.sse<User>({
+    method: 'GET',
+    url: '/users/events',
+    parseJson: true,
+    onEvent: (event) => {
+      const name: string | undefined = event.data?.name;
+      void name;
+    },
+  });
+  client.sse<User>({
+    method: 'GET',
+    url: '/users/events',
+    parseJson: true,
+    onEvent: (event) => {
+      // @ts-expect-error data is User, so name is a string
+      const wrong: number | undefined = event.data?.name;
+      void wrong;
+    },
+  });
 }
 
 function errors(error: unknown): string | undefined {

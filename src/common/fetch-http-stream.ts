@@ -92,7 +92,9 @@ export function fetchHttpStream(
       const decoder = request.decodeToString ? new TextDecoder() : null;
 
       // Read chunks until the stream ends
-      void readStream(reader, decoder, request.onData as any, request.onError, request.onComplete);
+      // onData's chunk type matches decodeToString (string with a decoder, Uint8Array without)
+      const onData = request.onData as ((chunk: Uint8Array | string) => void) | undefined;
+      void readStream(reader, decoder, onData, request.onError, request.onComplete);
     })
     .catch((error) => {
       deadline.clear();

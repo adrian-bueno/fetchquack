@@ -15,6 +15,8 @@ import { SseEvent } from "./sse-event";
  * - Server-sent retry interval support
  * - JSON parsing of event data
  *
+ * @typeParam T - Type of the event `data` (when `parseJson` is true). `sse<T>()` uses it to type `onEvent`.
+ *
  * @example
  * ```typescript
  * // Basic SSE connection
@@ -46,7 +48,7 @@ import { SseEvent } from "./sse-event";
  * abort();
  * ```
  */
-export interface HttpSseRequest extends HttpRequestBase {
+export interface HttpSseRequest<T = any> extends HttpRequestBase {
   /** Parse event data as JSON. Default: false (data is string) */
   parseJson?: boolean;
 
@@ -71,7 +73,7 @@ export interface HttpSseRequest extends HttpRequestBase {
   retryPolicy?: RetryPolicyConfig;
 
   /** Event callback - receives each parsed SSE event */
-  onEvent?: (event: SseEvent<any>) => void;
+  onEvent?: (event: SseEvent<T>) => void;
 
   /** Error callback - receives connection and parse errors */
   onError?: (error: Error) => void;

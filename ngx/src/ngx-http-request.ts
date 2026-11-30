@@ -102,5 +102,5 @@ export type NgxHttpStreamRequest = NgxHttpStreamRequestBinary | NgxHttpStreamReq
  * ).subscribe(event => showNotification(event.data));
  * ```
  */
-export interface NgxHttpSseRequest
-  extends Omit<HttpSseRequest, "onEvent" | "onError" | "onComplete" | "signal"> { }
+export interface NgxHttpSseRequest<T = any>
+  extends Omit<HttpSseRequest<T>, "onEvent" | "onError" | "onComplete" | "signal"> { }
