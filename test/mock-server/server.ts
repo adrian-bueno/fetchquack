@@ -29,6 +29,10 @@ async function createMockServer(config: MockServerConfig): Promise<{
   const port = config.port;
   const host = config.host || 'localhost';
   const baseUrl = `http://${host}:${port}`;
+  // Listen on IPv4 loopback explicitly. With hostname 'localhost', Bun 1.2 listens only on ::1 while its own
+  // fetch('http://localhost') only tries 127.0.0.1, so the runner could never reach the server (e.g. in Docker).
+  // Clients still use http://localhost: browsers, Node.js, Deno and newer Bun fall back to 127.0.0.1.
+  const listenHost = host === 'localhost' ? '127.0.0.1' : host;
   const serveStatic = config.serveStatic || false;
 
   // Static file paths (only used if serveStatic is true)
@@ -46,7 +50,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
 
   const server = Bun.serve({
     port,
-    hostname: host,
+    hostname: listenHost,
     maxRequestBodySize: 1024 * 1024 * 1024 * 2, // 2GB max request body size
     fetch: async (request: Request) => {
       const url = new URL(request.url);
