@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its `name` is `'HttpAbortError'`; `instanceof HttpError` checks keep working.
 
 ### Changed
+- `package.json` declares `engines.node` `>=20` (npm only warns on older versions). Node.js 18 has reached end of life and was never tested;
+  the tested versions are 22, 24 and 26.
 - `package.json` `sideEffects` lists the core entry files, which register the platform's progress transport when they load, instead of `false`.
   Bundlers keep tree-shaking everything else.
 - CI also checks the tarball npm publishes: `publint`, `arethetypeswrong`, and ESM/CJS/bundled smoke tests on Node.js, Bun and Deno (`bun run test:package`).

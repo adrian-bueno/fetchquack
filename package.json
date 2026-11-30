@@ -42,6 +42,9 @@
     "test:matrix": "bun test/docker/run-matrix.ts"
   },
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "peerDependencies": {
     "@angular/common": ">=17.0.0",
     "@angular/core": ">=17.0.0",
