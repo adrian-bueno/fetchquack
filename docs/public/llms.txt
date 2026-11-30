@@ -9,7 +9,7 @@ Key things to know:
 - `HttpError` has `statusCode`, `message`, and `error?` properties only (no `statusText` or `response`)
 - `HttpJsonParseError` extends `HttpError` (not `Error` directly)
 - All `SseEvent` fields (`id`, `event`, `data`, `retry`) are optional
-- All `RetryPolicyConfig` fields are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=100 (ms)
+- All `RetryPolicyConfig` fields are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=1000 (ms)
 - The Angular wrapper (`fetchquack/ngx`) returns Observables for `fetchStream()` and `sse()`, and supports both Promise and Observable modes for `fetch()`
 - Built-in interceptors are imported from subpaths: `fetchquack/interceptors/auth`, `fetchquack/interceptors/logging`, `fetchquack/interceptors/header`, `fetchquack/interceptors/csrf`
 - Native bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is and the runtime sets `Content-Type`. Only plain objects/arrays are JSON-stringified

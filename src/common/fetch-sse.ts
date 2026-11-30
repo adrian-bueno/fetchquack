@@ -83,7 +83,7 @@ export function fetchSse<T = any>(
     initialInterval: request.retryPolicy?.initialInterval ?? RETRY_DEFAULTS.INITIAL_INTERVAL,
     maxInterval: request.retryPolicy?.maxInterval ?? RETRY_DEFAULTS.MAX_INTERVAL,
     backoffMultiplier: request.retryPolicy?.backoffMultiplier ?? RETRY_DEFAULTS.BACKOFF_MULTIPLIER,
-    jitter: request.retryPolicy?.jitter ?? 100,
+    jitter: request.retryPolicy?.jitter ?? RETRY_DEFAULTS.JITTER,
   });
 
   // An already-aborted signal means there is nothing to do

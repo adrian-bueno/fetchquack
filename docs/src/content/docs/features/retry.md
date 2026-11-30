@@ -15,7 +15,7 @@ interface RetryPolicyConfig {
   initialInterval?: number;    // Initial delay in ms. Default: 3000
   maxInterval?: number;        // Maximum delay cap in ms. Default: 30000
   backoffMultiplier?: number;  // Exponential backoff multiplier. Default: 2
-  jitter?: number;             // Random jitter range in ms. Default: 100
+  jitter?: number;             // Random jitter range in ms. Default: 1000
 }
 ```
 
@@ -29,7 +29,7 @@ The default retry policy:
 | `initialInterval` | `3000` | 3 second initial delay |
 | `maxInterval` | `30000` | 30 second maximum delay |
 | `backoffMultiplier` | `2` | Double the delay each retry |
-| `jitter` | `100` | 0-100 ms random jitter |
+| `jitter` | `1000` | 0-1 second random jitter |
 
 ## SSE with Retry Policy
 
