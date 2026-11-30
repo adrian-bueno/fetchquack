@@ -48,8 +48,9 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // CORS headers for all responses
       const corsHeaders = {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': '*',
+        'Access-Control-Expose-Headers': '*',
       };
 
       // Handle CORS preflight

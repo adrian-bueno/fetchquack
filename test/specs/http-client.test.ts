@@ -1,18 +1,13 @@
 /**
- * Bun Test Suite for HttpClient
- * Black-box tests covering all functionality
- *
- * Prerequisites: Mock server must be running on port 3003
- * Start with: bun ../mock-server/server.ts --port=3003
+ * Shared HttpClient integration suite.
+ * Runs unchanged on Node.js (Vitest), Bun (bun:test), Deno (@std/testing) and browsers (Vitest browser mode).
+ * `#test-api` resolves to the runtime adapter in test/runtimes/; `baseUrl` points at the mock server started by test/run-tests.ts.
  */
-
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, baseUrl } from '#test-api';
 import { HttpClient } from 'fetchquack';
 
-// Mock server should be running on port 3003
-const baseUrl = 'http://localhost:3003';
 
-describe('HttpClient - Basic Requests (Bun)', () => {
+describe('HttpClient - Basic Requests', () => {
   it('should fetch JSON data', async () => {
     const client = new HttpClient();
     const response = await client.fetch<{ message: string; timestamp: number }>({
@@ -106,6 +101,7 @@ describe('HttpClient - Basic Requests (Bun)', () => {
   it('should handle different HTTP methods', async () => {
     const client = new HttpClient();
 
+    // Test with different methods
     const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
 
     for (const method of methods) {
@@ -119,7 +115,7 @@ describe('HttpClient - Basic Requests (Bun)', () => {
   });
 });
 
-describe('HttpClient - Streaming (Bun)', () => {
+describe('HttpClient - Streaming', () => {
   it('should stream text data', async () => {
     const client = new HttpClient();
     const chunks: string[] = [];
@@ -211,7 +207,7 @@ describe('HttpClient - Streaming (Bun)', () => {
   });
 });
 
-describe('HttpClient - SSE (Bun)', () => {
+describe('HttpClient - SSE', () => {
   it('should receive SSE events with JSON parsing', async () => {
     const client = new HttpClient();
     const events: any[] = [];
@@ -382,7 +378,7 @@ describe('HttpClient - SSE (Bun)', () => {
   });
 });
 
-describe('HttpClient - Interceptors (Bun)', () => {
+describe('HttpClient - Interceptors', () => {
   it('should apply request interceptor to modify headers', async () => {
     const client = new HttpClient({
       globalInterceptors: [
@@ -491,6 +487,7 @@ describe('HttpClient - Interceptors (Bun)', () => {
     const client = new HttpClient({
       globalInterceptors: [
         async (context, next) => {
+          // Simulate auth interceptor
           const token = 'test-token-12345';
           context.headers['Authorization'] = `Bearer ${token}`;
           return next(context);
@@ -508,7 +505,7 @@ describe('HttpClient - Interceptors (Bun)', () => {
   });
 });
 
-describe('HttpClient - Error Handling (Bun)', () => {
+describe('HttpClient - Error Handling', () => {
   it('should handle network errors gracefully', async () => {
     const client = new HttpClient();
 
@@ -570,7 +567,7 @@ describe('HttpClient - Error Handling (Bun)', () => {
   });
 });
 
-describe('HttpClient - Progress Tracking (Bun)', () => {
+describe('HttpClient - Progress Tracking', () => {
   it('should track upload progress', async () => {
     const client = new HttpClient();
     const progressEvents: any[] = [];
@@ -644,7 +641,7 @@ describe('HttpClient - Progress Tracking (Bun)', () => {
   });
 });
 
-describe('HttpClient - Edge Cases (Bun)', () => {
+describe('HttpClient - Edge Cases', () => {
   it('should handle empty response body', async () => {
     const client = new HttpClient();
 

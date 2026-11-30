@@ -1,0 +1,12 @@
+{
+  "nodeModulesDir": "manual",
+  "imports": {
+    "#test-api": "./runtimes/deno/test-api.ts",
+    "@std/expect": "jsr:@std/expect@^1.0.20",
+    "@std/testing": "jsr:@std/testing@^1.0.21",
+    "@std/testing/bdd": "jsr:@std/testing@^1.0.21/bdd"
+  },
+  "test": {
+    "include": ["specs/"]
+  }
+}

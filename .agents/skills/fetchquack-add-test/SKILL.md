@@ -12,23 +12,31 @@ description: How fetchquack's test infrastructure works — runtime test project
 bun run test               # all runtimes
 bun run test:node          # also: test:bun, test:deno, test:browser
 bun test/run-tests.ts node deno
+TEST_BROWSERS=chromium bun run test:browser
 ```
 
-For each runtime it starts its own mock server on its own port (node 3001, deno 3002, bun 3003, browser 3004 with static files), installs the project's dependencies,
-runs the suite and kills the server. The test projects consume the **built** package (`fetchquack: file:../../dist`; Deno maps `fetchquack` to
-`../../dist/server/index.js`), so run `bun run build` first.
+What it does:
+1. Checks that `dist/` exists and warns if `src/`/`ngx/src/` are newer.
+2. Runs `bun install` in `test/` and symlinks `test/node_modules/fetchquack` → `dist/`.
+   Don't use `file:` dependencies, because they get copied at install time and go stale.
+3. For each runtime, starts a mock server on that runtime's port (node 3001, deno 3002, bun 3003, browser 3004), runs the suite with `MOCK_SERVER_URL` set, and stops the server.
 
-## Runtime projects (current layout)
-| Runtime | Folder | Framework | Notes |
-|---|---|---|---|
-| Node.js | `test/node` | Vitest | `vitest.config.ts`, `npm test` |
-| Bun | `test/bun` | `bun:test` | `bun test tests/` |
-| Deno | `test/deno` | `Deno.test` + `@std/assert` | `deno task test` (`--allow-net`) |
-| Browser | `test/browser` | Playwright (Chromium) | Code runs in `page.evaluate` on `test-page.esm.html` / `test-page.iife.html` |
+**Always run `bun run build` before testing.**
 
-The four folders hold the **same** test files (`http-client`, `sse-retry-policy`, `gen-ai-compatibility`, `repro-sse-reconnect`). Any new or changed test has to be applied to
-all of them, keeping test names identical so parity is easy to check. The planned shared suite (`test/shared/specs` with a per-runtime `#test-api` adapter, and vitest browser mode for
-browsers) removes this duplication. When it lands, update this skill.
+## Shared suite (`test/specs/*.test.ts`)
+Write each test once. It runs on every runtime:
+
+| Runtime | Engine | `#test-api` adapter |
+|---|---|---|
+| Node.js | Vitest project `node` | `runtimes/vitest/test-api.ts` |
+| Browsers | Vitest project `browser` (Playwright: chromium, firefox, webkit) | `runtimes/vitest/test-api.ts` |
+| Bun | `bun test ./specs` | `runtimes/bun/test-api.ts` |
+| Deno | `deno test` (`@std/testing/bdd` + `@std/expect`) | `runtimes/deno/test-api.ts` |
+
+- `#test-api` is a package.json subpath import with `bun`/`deno`/`default` conditions (Deno maps it in `test/deno.json`).
+  It exports `describe`, `it(name, fn, timeout?)`, `expect`, `beforeEach`, `afterEach`, `baseUrl` and `runtime`.
+- Use Jest-compatible matchers only, and web-standard globals only. Branch on `runtime` only when behavior legitimately differs.
+- Browser tests run **cross-origin**: the page is served by Vite, the mock server is on its port. Anything the browser must read needs CORS on the mock server.
 
 ## Mock server (`test/mock-server/server.ts`)
 - Bun server with CORS enabled. Endpoints are selected by `path === '/…'` blocks.

@@ -1,8 +1,6 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, baseUrl } from '#test-api';
 import { HttpClient } from 'fetchquack';
 
-// Mock server should be running on port 3003
-const baseUrl = 'http://localhost:3003';
 
 describe('HttpClient - GenAI API Compatibility', () => {
     it('should handle OpenAI-style streaming responses', async () => {

@@ -71,15 +71,16 @@ bun run mock-server         # mock server on :3000 (with static files for manual
 bun run pack                # npm pack dist/
 ```
 
-Required tools: Bun, Node.js (Node tests, Playwright), Deno 2.x. `test/run-tests.ts` starts one mock server per runtime
-(ports 3001–3004), installs each test project's dependencies, runs the suite, and cleans up.
+Required tools: Bun, Node.js (Vitest), Deno 2.x. `test/run-tests.ts` installs `test/` dependencies, links `dist/`, starts one mock server per runtime
+(ports 3001–3004), runs the shared suite, and cleans up. `TEST_BROWSERS=chromium` limits the browsers.
 
 ## Testing
 
-- **Current layout:** the same integration suite exists per runtime in `test/{node,bun,deno,browser}/tests/`.
-  - Node uses Vitest, Bun uses `bun:test`, Deno uses `Deno.test`, and the browser uses Playwright with `page.evaluate` against `test/mock-server/test-page.*.html`.
-  - All suites run against `test/mock-server/server.ts`.
-  - A behavior change must be reflected in **every** runtime copy until the shared suite (roadmap item I1) replaces them.
+- **Shared suite:** every spec in `test/specs/*.test.ts` is written once and runs on Node.js (Vitest), Bun (`bun:test`), Deno (`@std/testing/bdd` + `@std/expect`)
+  and in Chromium/Firefox/WebKit (Vitest browser mode).
+  - Specs import `{ describe, it, expect, beforeEach, afterEach, baseUrl, runtime }` from `#test-api` (adapters in `test/runtimes/`) and the library from `fetchquack`.
+  - `test/node_modules/fetchquack` is a symlink to `dist/`, so specs exercise the real `exports` map.
+  - See `README-tests.md`.
 - **Mock server:** add endpoints to `test/mock-server/server.ts`. Existing endpoints include `/json`, `/echo`, `/headers`, `/status`, `/stream`, `/stream-binary`,
   `/sse*`, `/upload`, `/download`, `/auth` and `/openai-stream`.
 - **Test-first rule (mandatory for bug fixes):**

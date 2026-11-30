@@ -1,11 +1,9 @@
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, baseUrl } from '#test-api';
 import { HttpClient } from 'fetchquack';
 
-// Mock server should be running on port 3001
-const baseUrl = 'http://localhost:3001';
 
-describe('HttpClient - SSE Reconnection (Reproduction)', () => {
+describe('HttpClient - SSE Reconnection', () => {
     it('should reconnect when server closes connection', async () => {
         const client = new HttpClient();
         const events: any[] = [];

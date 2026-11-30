@@ -1,0 +1,19 @@
+{
+  "name": "fetchquack-tests",
+  "private": true,
+  "type": "module",
+  "description": "Shared test suite for fetchquack, run on Node.js, Bun, Deno and browsers by test/run-tests.ts",
+  "imports": {
+    "#test-api": {
+      "bun": "./runtimes/bun/test-api.ts",
+      "deno": "./runtimes/deno/test-api.ts",
+      "default": "./runtimes/vitest/test-api.ts"
+    }
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@vitest/browser-playwright": "4.1.12",
+    "playwright": "1.65.1",
+    "vitest": "4.1.12"
+  }
+}
