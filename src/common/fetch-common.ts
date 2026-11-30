@@ -113,8 +113,8 @@ export function isNativeBody(body: unknown): body is BodyInit {
  */
 export function serializeBody(body: unknown): BodyInit | null {
     if (body === null || body === undefined) return null;
-    // Falsy primitives (0, false, '') keep their historical behavior: sent as-is
-    if (!body || typeof body === 'string' || isNativeBody(body)) return body as BodyInit;
+    if (typeof body === 'string' || isNativeBody(body)) return body;
+    // Objects, arrays and other JSON values (numbers and booleans, including 0 and false)
     return JSON.stringify(body);
 }
 
@@ -202,7 +202,7 @@ export function executeInterceptorChain(
  *
  * Auto-detects type:
  * - String body → 'text/plain'
- * - Plain object body → 'application/json'
+ * - Objects, arrays, numbers and booleans → 'application/json'
  * - Native bodies (FormData, URLSearchParams, Blob, binary, streams) → left to the runtime,
  *   which sets e.g. the multipart boundary or the Blob type
  *
@@ -211,7 +211,9 @@ export function executeInterceptorChain(
  * @internal
  */
 export function ensureContentType(headers: Record<string, string>, body: any): void {
-    if (body && !isNativeBody(body) && !headers['Content-Type'] && !headers['content-type']) {
+    // No body (null/undefined) or an empty string: nothing to describe
+    if (body === null || body === undefined || body === '') return;
+    if (!isNativeBody(body) && !headers['Content-Type'] && !headers['content-type']) {
         headers['Content-Type'] = typeof body === 'string' ? 'text/plain' : 'application/json';
     }
 }

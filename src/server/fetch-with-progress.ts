@@ -16,7 +16,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     onDownloadProgress?: (progress: HttpProgressEvent) => void,
     signal?: AbortSignal
   ): Promise<StrategyResponse> {
-    let requestBody: BodyInit | null = context.body ? serializeBody(context.body) : null;
+    let requestBody: BodyInit | null = serializeBody(context.body);
     const headers: Record<string, string> = { ...context.headers };
     // Encoded request body, used to report upload progress
     let uploadBytes: Uint8Array | null = null;

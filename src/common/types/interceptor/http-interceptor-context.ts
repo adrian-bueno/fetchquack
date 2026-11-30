@@ -27,7 +27,7 @@ export interface HttpInterceptorContext {
   /** Full request URL */
   url: string;
 
-  /** Request body - string, object (will be JSON-stringified), or null */
+  /** Request body - string, native body (sent as-is), JSON value (will be JSON-stringified), or null */
   body?: string | object | null;
 
   /** HTTP headers as key-value pairs */

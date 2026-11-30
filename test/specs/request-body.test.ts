@@ -24,6 +24,15 @@ const paths = [
 
 for (const { name, progress } of paths) {
   describe(`Request bodies (${name})`, () => {
+    for (const value of [0, false]) {
+      it(`sends the falsy JSON value ${value} as JSON`, async () => {
+        const client = new HttpClient();
+        const result = await client.fetch<BinaryEcho>({ method: 'POST', url: `${baseUrl}/echo-binary`, body: value, ...progress });
+        expect(result.contentType).toBe('application/json');
+        expect(new TextDecoder().decode(new Uint8Array(result.bytes))).toBe(String(value));
+      });
+    }
+
     it('sends plain objects as JSON', async () => {
       const client = new HttpClient();
       const result = await client.fetch<BinaryEcho>({ method: 'POST', url: `${baseUrl}/echo-binary`, body: { a: 1 }, ...progress });

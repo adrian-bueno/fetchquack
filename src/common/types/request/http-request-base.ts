@@ -27,7 +27,10 @@ export interface HttpRequestBase {
   /** Full URL or path (interceptors can transform relative to absolute) */
   url: string;
 
-  /** Request body - strings sent as-is, objects JSON-stringified automatically */
+  /**
+   * Request body. Strings and native bodies (`FormData`, `URLSearchParams`, `Blob`, `ArrayBuffer`, typed arrays, `ReadableStream`)
+   * are sent as-is; objects, arrays, numbers and booleans are JSON-stringified.
+   */
   body?: any;
 
   /** HTTP headers as key-value pairs */

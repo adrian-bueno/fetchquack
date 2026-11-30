@@ -351,8 +351,8 @@ async function deleteUser(id: number): Promise<void> {
 
 fetchquack automatically sets `Content-Type` when not provided:
 
-- **Plain object/array body** → `application/json` (body is JSON-stringified)
-- **String body** → `text/plain`
+- **Plain object/array, number or boolean body** (including `0` and `false`) → `application/json` (body is JSON-stringified)
+- **String body** → `text/plain` (an empty string is sent without `Content-Type`)
 - **Native bodies** (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`): sent as-is.
   The runtime sets the type: the multipart boundary for `FormData`, `application/x-www-form-urlencoded` for `URLSearchParams`, and the `Blob`'s own type.
   Set `Content-Type` yourself for raw binary data.
