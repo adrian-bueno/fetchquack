@@ -162,8 +162,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every Angular major in the peer range, on Node.js versions it supports.
-        include: ${{ github.event_name == 'pull_request' && fromJSON('[{"angular":17,"node":24},{"angular":18,"node":24},{"angular":19,"node":24},{"angular":20,"node":24},{"angular":21,"node":24},{"angular":22,"node":24}]') || fromJSON('[{"angular":17,"node":20},{"angular":17,"node":24},{"angular":18,"node":20},{"angular":18,"node":22},{"angular":19,"node":22},{"angular":19,"node":24},{"angular":20,"node":22},{"angular":20,"node":24},{"angular":21,"node":22},{"angular":21,"node":24},{"angular":22,"node":22},{"angular":22,"node":24}]') }}
+        # Every Angular major in the peer range. Node.js only builds the app (the library runs in the browser),
+        # so one Node.js version is enough: the latest LTS, which every Angular CLI from 17 to 22 accepts.
+        angular: [17, 18, 19, 20, 21, 22]
+        node: [26]
     env:
       ANGULAR_VERSIONS: ${{ matrix.angular }}
       TEST_BROWSERS: ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium,firefox,webkit' }}

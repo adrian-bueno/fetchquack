@@ -116,7 +116,7 @@ adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular
 | Bun | 1.2, 1.3, latest [latest] |
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
-| Angular | 17, 18, 19, 20, 21, 22, each on two Node.js versions it supports, three browsers [Node.js 24, Chromium] |
+| Angular | 17, 18, 19, 20, 21, 22 on Node.js 26, three browsers [Chromium] |
 | TypeScript consumers | 5.5, 5.9, 6.0, 7.0 × bundler/NodeNext |
 
 ## Mock server

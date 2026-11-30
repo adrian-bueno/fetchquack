@@ -66,7 +66,7 @@ Write each test once. It runs on every runtime:
 
 ## CI matrix (`.github/workflows/ci.yml`)
 Build once (`dist` artifact), then run jobs for Node.js 20/22/24/26 (Linux only), Bun 1.2/1.3/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
-WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 × supported Node.js versions, and TypeScript consumers. PRs run a reduced matrix.
+WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 (each on Node.js 26), and TypeScript consumers. PRs run a reduced matrix.
 When you add a runtime/framework version, add it to the matrix and to `README-tests.md`.
 
 Lockfiles are written by the latest Bun/Deno, and older versions can't always read them. The Bun job installs `test/` deps with the latest Bun, then runs the
