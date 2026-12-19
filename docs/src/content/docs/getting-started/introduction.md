@@ -29,7 +29,7 @@ Unlike traditional HTTP clients, fetchquack treats streaming as a first-class ci
 - Cancellation via AbortController
 
 ### Zero Dependencies
-fetchquack has **zero runtime dependencies**. The core library is just ~5KB minified and gzipped, making it perfect for bundle-size-conscious applications.
+fetchquack has **zero runtime dependencies**. The core library is just ~7KB minified and gzipped, making it perfect for bundle-size-conscious applications.
 
 ### TypeScript First
 Written in TypeScript with complete type definitions. Get full IntelliSense support and type safety out of the box.
@@ -37,13 +37,14 @@ Written in TypeScript with complete type definitions. Get full IntelliSense supp
 ## Key Features
 
 - 🌐 **Universal** — Browser, Node.js, Bun, Deno
-- 🌊 **Streaming** — Text and binary streaming support
+- 🌊 **Streaming** — Text and binary streaming, with callbacks or `for await`
 - 📡 **SSE** — Full Server-Sent Events implementation
 - ⏳ **Progress** — Upload/download progress tracking
 - 🔄 **Interceptors** — Powerful middleware system
 - 🅰️ **Angular** — RxJS integration for Angular apps
 - 🔒 **Type-Safe** — Complete TypeScript definitions
-- 📦 **Lightweight** — ~5KB minified + gzipped
+- 🔁 **Retries** — Retries with backoff for requests, auto-reconnect for SSE
+- 📦 **Lightweight** — ~7KB minified + gzipped
 
 ## Next Steps
 

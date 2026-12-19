@@ -12,14 +12,14 @@ Works on **Browser**, **Node.js 22+**, **Bun 1.2+**, **Deno 2**, and **Angular 1
 
 ## Features
 
-- **Requests** — JSON, text or binary responses, timeouts, base URL and query parameters, typed errors
-- **Streaming** — Text and binary streaming with chunk-by-chunk processing
+- **Requests** — JSON, text or binary responses, status and headers, retries, timeouts, base URL and query parameters, typed errors
+- **Streaming** — Text and binary streaming with chunk-by-chunk callbacks or `for await`
 - **Server-Sent Events** — Full SSE spec with auto-reconnect and Last-Event-ID
 - **Progress Tracking** — Upload and download progress on all platforms
 - **Interceptors** — Middleware system with built-in auth, token refresh, logging, CSRF, header and request ID interceptors
 - **Angular Integration** — RxJS Observable wrapper with dependency injection support
 - **TypeScript** — Complete type definitions with generics
-- **Zero Dependencies** — ~5KB minified + gzipped
+- **Zero Dependencies** — ~7KB minified + gzipped
 
 ## Installation
 
