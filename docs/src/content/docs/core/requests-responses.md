@@ -28,10 +28,10 @@ await client.fetch({ method: 'PATCH', url: '/api/users/1', body: { email: 'new@e
 await client.fetch({ method: 'DELETE', url: '/api/users/1' });
 
 // HEAD request
-await client.fetch({ method: 'HEAD', url: '/api/health', parseJson: false });
+await client.fetch({ method: 'HEAD', url: '/api/health', responseType: 'text' });
 
 // OPTIONS request
-await client.fetch({ method: 'OPTIONS', url: '/api/users', parseJson: false });
+await client.fetch({ method: 'OPTIONS', url: '/api/users', responseType: 'text' });
 ```
 
 ### Base URL and Query Parameters
@@ -183,6 +183,22 @@ const result = await client.fetch<Item>({
 
 In 2.0, `'undefined'` becomes the default.
 
+### Response types
+
+`responseType` picks how the body is read. The default is `'json'`.
+
+| `responseType` | Result |
+|---|---|
+| `'json'` (default) | Parsed JSON, typed as `T` |
+| `'text'` | The body as a `string` |
+| `'bytes'` | The body as a `Uint8Array` |
+
+:::note[Deprecated: `parseJson` and `decodeToString`]
+Before 1.2, `fetch()` used two flags: `parseJson: false` for text and `decodeToString: false` for bytes. They still work, but are deprecated
+and removed from `fetch()` in 2.0. Replace `parseJson: false` with `responseType: 'text'` and `decodeToString: false` with `responseType: 'bytes'`.
+When `responseType` is set, the flags are ignored. `fetchStream()` keeps `decodeToString` and `sse()` keeps `parseJson`.
+:::
+
 ### Text Response
 
 Get raw text instead of parsed JSON:
@@ -191,7 +207,7 @@ Get raw text instead of parsed JSON:
 const html = await client.fetch({
   method: 'GET',
   url: '/api/template',
-  parseJson: false
+  responseType: 'text'
 });
 
 console.log(html); // Raw HTML string
@@ -205,7 +221,7 @@ Get binary data as `Uint8Array`:
 const imageBytes = await client.fetch({
   method: 'GET',
   url: '/api/images/photo.png',
-  decodeToString: false
+  responseType: 'bytes'
 });
 
 // Create a blob and object URL
@@ -225,9 +241,10 @@ interface HttpRequest {
   query?: HttpQueryParams;                  // Optional: Query parameters
   body?: any;                               // Optional: Request body
   headers?: Record<string, string>;         // Optional: HTTP headers
-  parseJson?: boolean;                      // Default: true - parse response as JSON
-  decodeToString?: boolean;                 // Default: true - false returns Uint8Array
-  emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with parseJson
+  responseType?: 'json' | 'text' | 'bytes'; // Default: 'json' - how the body is read
+  emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with responseType 'json'
+  parseJson?: boolean;                      // Deprecated: use responseType: 'text'
+  decodeToString?: boolean;                 // Deprecated: use responseType: 'bytes'
   signal?: AbortSignal;                     // Optional: Cancellation signal
   timeout?: number;                         // Optional: Timeout in ms (HttpTimeoutError)
   interceptors?: HttpInterceptorFn[];       // Optional: Request-specific interceptors
@@ -448,7 +465,7 @@ async function deleteUser(id: number): Promise<void> {
   await client.fetch({
     method: 'DELETE',
     url: `/api/users/${id}`,
-    parseJson: false
+    responseType: 'text'
   });
 }
 ```

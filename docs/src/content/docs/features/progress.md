@@ -43,7 +43,7 @@ Track file download progress:
 const data = await client.fetch({
   method: 'GET',
   url: '/api/files/large-file.zip',
-  decodeToString: false,
+  responseType: 'bytes',
   onDownloadProgress: (progress) => {
     if (progress.total) {
       console.log(`Downloaded: ${progress.percentage}%`);
@@ -176,7 +176,7 @@ Download with progress indicator:
 const response = await client.fetch({
   method: 'GET',
   url: '/api/files/video.mp4',
-  decodeToString: false,
+  responseType: 'bytes',
   onDownloadProgress: (progress) => {
     if (progress.total) {
       const mb = (progress.loaded / (1024 * 1024)).toFixed(1);

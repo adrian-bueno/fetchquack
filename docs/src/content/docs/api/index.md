@@ -32,9 +32,12 @@ class HttpClient {
 
 | Configuration | Return Type |
 |---|---|
-| Default (`parseJson: true, decodeToString: true`) | `Promise<T>` |
-| `parseJson: false` | `Promise<string>` |
-| `decodeToString: false` | `Promise<Uint8Array>` |
+| Default (`responseType: 'json'`) | `Promise<T>` |
+| `responseType: 'text'` | `Promise<string>` |
+| `responseType: 'bytes'` | `Promise<Uint8Array>` |
+| `emptyBody: 'undefined'` (JSON) | `Promise<T \| undefined>` |
+| `parseJson: false` (deprecated) | `Promise<string>` |
+| `decodeToString: false` (deprecated) | `Promise<Uint8Array>` |
 
 [View detailed HttpClient documentation](/core/http-client)
 
@@ -78,12 +81,17 @@ interface HttpRequest {
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
   signal?: AbortSignal;                     // Cancellation signal
   timeout?: number;                         // ms; the whole call. Rejects with HttpTimeoutError
-  parseJson?: boolean;                      // Parse response as JSON (default: true)
-  decodeToString?: boolean;                 // Decode to string (default: true), false for Uint8Array
-  emptyBody?: 'error' | 'undefined';        // Empty 2xx body with parseJson: HttpJsonParseError (default) or undefined
+  responseType?: HttpResponseType;          // 'json' (default) | 'text' | 'bytes' (Uint8Array)
+  emptyBody?: 'error' | 'undefined';        // Empty 2xx body with 'json': HttpJsonParseError (default) or undefined
+  /** @deprecated Use responseType: 'text'. Removed from fetch() in 2.0. */
+  parseJson?: boolean;
+  /** @deprecated Use responseType: 'bytes'. Removed from fetch() in 2.0. */
+  decodeToString?: boolean;
   onUploadProgress?: (progress: HttpProgressEvent) => void;
   onDownloadProgress?: (progress: HttpProgressEvent) => void;
 }
+
+type HttpResponseType = 'json' | 'text' | 'bytes';
 ```
 
 ### HttpStreamRequest

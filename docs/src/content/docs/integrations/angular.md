@@ -359,10 +359,10 @@ export class UserService {
   }
   
   deleteUser(id: number) {
-    return this.http.fetch<void>({
+    return this.http.fetch({
       method: 'DELETE',
       url: `/api/users/${id}`,
-      parseJson: false
+      responseType: 'text'
     });
   }
 }

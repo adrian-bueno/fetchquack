@@ -9,7 +9,7 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest } from './types';
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponseType } from './types';
 
 /**
  * Options for the {@link fetchHttp} function.
@@ -26,10 +26,10 @@ export interface FetchHttpOptions {
  *
  * This is a lower-level function. For most use cases, prefer using `HttpClient.fetch()`.
  *
- * **Response handling:**
- * - `parseJson: true` (default) → Response parsed as JSON
- * - `parseJson: false` → Response returned as string
- * - `decodeToString: false` → Response returned as Uint8Array
+ * **Response handling** (`responseType`):
+ * - `'json'` (default) → Response parsed as JSON
+ * - `'text'` → Response returned as string
+ * - `'bytes'` → Response returned as Uint8Array
  *
  * **Progress tracking:**
  * Use `onUploadProgress` and `onDownloadProgress` callbacks to monitor transfer progress.
@@ -59,8 +59,8 @@ export interface FetchHttpOptions {
  * ```
  */
 export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHttpOptions): Promise<T | string | Uint8Array> {
-  const parseJson = request.parseJson ?? true;
-  const decodeToString = request.decodeToString ?? true;
+  const responseType = resolveResponseType(request);
+  const decodeToString = responseType === 'json' || responseType === 'text';
   // Build the request context that will be passed through interceptors
   // (metadata can be used by interceptors to pass data)
   const context = createRequestContext(request, {}, options?.baseUrl);
@@ -87,23 +87,47 @@ export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHt
       throw await createStatusError(response, sentContext, true);
     }
 
-    // Parse response based on configuration
-    if (decodeToString) {
-      const text = await response.response.text();
-      if (!parseJson) return text;
-      // Opt-in: an empty body (204, Content-Length: 0) is not JSON, but means "no data"
-      if (text === '' && request.emptyBody === 'undefined') return undefined as T;
-      return safeJsonParse<T>(text);
-    }
-
-    // Binary response - return as Uint8Array for consistent cross-platform handling
-    const buffer = await response.response.arrayBuffer();
-    return new Uint8Array(buffer);
+    return await readBody<T>(response.response, responseType, request.emptyBody);
   } catch (error) {
     if (deadline.timedOut() && !request.signal?.aborted) throw deadline.error(sentContext, error);
     // HttpErrors are re-thrown as-is; aborts become HttpAbortError; other errors are wrapped
     throw toHttpError(error, sentContext, request.signal);
   } finally {
     deadline.clear();
+  }
+}
+
+/**
+ * The response type of a request: `responseType` wins over the deprecated `parseJson` / `decodeToString` flags.
+ * @internal
+ */
+export function resolveResponseType(request: HttpRequest): HttpResponseType {
+  if (request.responseType) return request.responseType;
+  if (request.decodeToString === false) return 'bytes';
+  if (request.parseJson === false) return 'text';
+  return 'json';
+}
+
+/**
+ * Reads a successful response body as `responseType`.
+ * @internal
+ */
+async function readBody<T>(
+  response: Response,
+  responseType: HttpResponseType,
+  emptyBody: HttpRequest['emptyBody']
+): Promise<T | string | Uint8Array> {
+  switch (responseType) {
+    case 'text':
+      return response.text();
+    case 'bytes':
+      // Uint8Array for consistent cross-platform handling (Response.bytes() is not available everywhere)
+      return new Uint8Array(await response.arrayBuffer());
+    default: {
+      const text = await response.text();
+      // Opt-in: an empty body (204, Content-Length: 0) is not JSON, but means "no data"
+      if (text === '' && emptyBody === 'undefined') return undefined as T;
+      return safeJsonParse<T>(text);
+    }
   }
 }

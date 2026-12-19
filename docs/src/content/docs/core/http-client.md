@@ -79,14 +79,14 @@ const data = await client.fetch<User>({
 const html = await client.fetch({
   method: 'GET',
   url: '/page.html',
-  parseJson: false
+  responseType: 'text'
 });
 
 // Binary response
 const bytes = await client.fetch({
   method: 'GET',
   url: '/image.png',
-  decodeToString: false
+  responseType: 'bytes'
 });
 ```
 

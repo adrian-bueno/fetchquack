@@ -104,40 +104,59 @@ export class HttpClient {
   }
 
   /**
-   * Sends an HTTP request and returns binary data.
+   * Sends an HTTP request and returns the body as text.
+   *
+   * @param request - Request configuration with `responseType: 'text'`
+   * @returns Promise resolving to string
+   *
+   * @example
+   * ```typescript
+   * const html = await client.fetch({ method: 'GET', url: '/api/page.html', responseType: 'text' });
+   * ```
+   */
+  async fetch(request: HttpRequest & { responseType: 'text' }): Promise<string>;
+
+  /**
+   * Sends an HTTP request and returns the body as bytes.
    * Use this for downloading files, images, or other binary content.
    *
+   * @param request - Request configuration with `responseType: 'bytes'`
+   * @returns Promise resolving to Uint8Array
+   *
+   * @example
+   * ```typescript
+   * const imageData = await client.fetch({ method: 'GET', url: '/api/image.png', responseType: 'bytes' });
+   * ```
+   */
+  async fetch(request: HttpRequest & { responseType: 'bytes' }): Promise<Uint8Array>;
+
+  /**
+   * Sends an HTTP request and returns binary data.
+   *
+   * @deprecated Use `responseType: 'bytes'` instead of `decodeToString: false`.
    * @param request - Request configuration with `decodeToString: false`
    * @returns Promise resolving to Uint8Array
    *
    * @example
    * ```typescript
-   * const imageData = await client.fetch({
-   *   method: 'GET',
-   *   url: '/api/image.png',
-   *   decodeToString: false
-   * });
+   * const imageData = await client.fetch({ method: 'GET', url: '/api/image.png', decodeToString: false });
    * ```
    */
-  async fetch(request: HttpRequest & { decodeToString: false }): Promise<Uint8Array>;
+  async fetch(request: HttpRequest & { responseType?: undefined; decodeToString: false }): Promise<Uint8Array>;
 
   /**
    * Sends an HTTP request and returns the response as text.
-   * Use this when you need the raw text without JSON parsing.
    *
+   * @deprecated Use `responseType: 'text'` instead of `parseJson: false`.
    * @param request - Request configuration with `parseJson: false`
    * @returns Promise resolving to string
    *
    * @example
    * ```typescript
-   * const html = await client.fetch({
-   *   method: 'GET',
-   *   url: '/api/page.html',
-   *   parseJson: false
-   * });
+   * const html = await client.fetch({ method: 'GET', url: '/api/page.html', parseJson: false });
    * ```
    */
-  async fetch(request: HttpRequest & { parseJson: false; decodeToString?: true }): Promise<string>;
+  async fetch(request: HttpRequest & { responseType?: undefined; parseJson: false; decodeToString?: true }): Promise<string>;
 
   /**
    * Sends an HTTP request and returns parsed JSON, or `undefined` for an empty body (`204 No Content`).
@@ -151,7 +170,9 @@ export class HttpClient {
    * const result = await client.fetch<Item>({ method: 'DELETE', url: '/api/items/1', emptyBody: 'undefined' });
    * ```
    */
-  async fetch<T = any>(request: HttpRequest & { parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }): Promise<T | undefined>;
+  async fetch<T = any>(
+    request: HttpRequest & { responseType?: 'json'; parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }
+  ): Promise<T | undefined>;
 
   /**
    * Sends an HTTP request and returns parsed JSON.
@@ -178,24 +199,24 @@ export class HttpClient {
    * });
    * ```
    */
-  async fetch<T = any>(request: HttpRequest & { parseJson?: true; decodeToString?: true }): Promise<T>;
+  async fetch<T = any>(request: HttpRequest & { responseType?: 'json'; parseJson?: true; decodeToString?: true }): Promise<T>;
 
   /**
    * Sends an HTTP request whose response format is only known at runtime
    * (e.g. a request typed as the general `HttpRequest` and forwarded by a wrapper).
    *
    * @param request - Request configuration
-   * @returns Promise resolving to parsed JSON (`T`), text or binary data
+   * @returns Promise resolving to parsed JSON (`T`), text or bytes
    */
   async fetch<T = any>(request: HttpRequest): Promise<T | string | Uint8Array>;
 
   /**
    * Sends a standard HTTP request.
    *
-   * The response type depends on the configuration:
-   * - `parseJson: true` (default): Returns parsed JSON as type T
-   * - `parseJson: false`: Returns raw text as string
-   * - `decodeToString: false`: Returns binary data as Uint8Array
+   * The response type depends on `responseType`:
+   * - `'json'` (default): Returns parsed JSON as type T
+   * - `'text'`: Returns raw text as string
+   * - `'bytes'`: Returns binary data as Uint8Array
    *
    * Supports progress tracking for uploads and downloads via callbacks.
    *

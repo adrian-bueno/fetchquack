@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `responseType: 'json' | 'text' | 'bytes'` on `fetch()` (core and `NgxHttpClient`) picks how the response body is read; `'json'` is the default.
+  It takes precedence over `parseJson` / `decodeToString`. New exported type: `HttpResponseType`.
+
+### Deprecated
+- `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed
+  from `fetch()` in 2.0. `fetchStream()`'s `decodeToString` and `sse()`'s `parseJson` are not affected.
+
 ## [1.1.0]
 
 ### Added

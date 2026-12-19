@@ -74,7 +74,7 @@ await client.fetch({ method: 'DELETE', url: '/api/users/1' });
 const html = await client.fetch({
   method: 'GET',
   url: '/api/page',
-  parseJson: false
+  responseType: 'text'
 });
 ```
 
@@ -84,7 +84,7 @@ const html = await client.fetch({
 const imageData = await client.fetch({
   method: 'GET',
   url: '/api/image.png',
-  decodeToString: false  // Returns Uint8Array instead of parsing as JSON/text
+  responseType: 'bytes'  // Returns Uint8Array instead of parsing as JSON/text
 });
 // imageData is a Uint8Array
 ```

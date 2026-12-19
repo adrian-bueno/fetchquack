@@ -66,6 +66,24 @@ async function requests() {
   void text;
   void bytes;
 
+  // responseType (1.2) picks the result type
+  const asText: string = await client.fetch({ method: 'GET', url: '/page', responseType: 'text' });
+  const asBytes: Uint8Array = await client.fetch({ method: 'GET', url: '/file', responseType: 'bytes' });
+  const asJson: User = await client.fetch<User>({ method: 'GET', url: '/user', responseType: 'json' });
+  const asJsonOrEmpty: User | undefined = await client.fetch<User>({
+    method: 'GET',
+    url: '/user',
+    responseType: 'json',
+    emptyBody: 'undefined',
+  });
+  // An explicit type argument with the deprecated flags keeps its pre-1.2 result type (no Blob in the union)
+  const legacyLength: number = (await client.fetch<string>({ method: 'GET', url: '/page', parseJson: false })).length;
+  void asText;
+  void asBytes;
+  void asJson;
+  void asJsonOrEmpty;
+  void legacyLength;
+
   // A request built elsewhere and typed as the general HttpRequest (boolean flags)
   const request: HttpRequest = { method: 'POST', url: '/upload', body: { a: 1 }, parseJson: Math.random() > 0.5 };
   const result: User | string | Uint8Array = await client.fetch<User>(request);
