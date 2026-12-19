@@ -85,7 +85,7 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
       // Read chunks until the stream ends
       // onData's chunk type matches decodeToString (string with a decoder, Uint8Array without)
       const onData = request.onData as ((chunk: Uint8Array | string) => void) | undefined;
-      void readStream(reader, decoder, onData, request.onError, request.onComplete);
+      void readStream(reader, decoder, onData, request.onError, request.onComplete, deadline.signal);
     })
     .catch((error) => {
       deadline.clear();
@@ -107,13 +107,15 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
  * @param onData - Callback for each chunk received
  * @param onError - Callback for errors
  * @param onComplete - Callback when stream ends
+ * @param signal - The request's signal: a read that fails because it was aborted is not an error
  */
 async function readStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   decoder: TextDecoder | null,
   onData?: (chunk: Uint8Array | string) => void,
   onError?: (error: Error) => void,
-  onComplete?: () => void
+  onComplete?: () => void,
+  signal?: AbortSignal
 ): Promise<void> {
   try {
     while (true) {
@@ -129,6 +131,8 @@ async function readStream(
     }
   } catch (error) {
     reader.cancel().catch(() => {}); // Prevent resource leaks
+    // The user cancelled mid-stream: stop silently, like an abort before the response
+    if (signal?.aborted) return;
     onError?.(new HttpError(0, 'Stream read failed', error as Error));
     return;
   }

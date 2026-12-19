@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed
   from `fetch()` in 2.0. `fetchStream()`'s `decodeToString` and `sse()`'s `parseJson` are not affected.
 
+### Fixed
+- `fetchStream()` called `onError` with "Stream read failed" when it was aborted while reading the body. Aborting is now silent at any point,
+  as it already was before the response arrived (and as in `sse()`). `NgxHttpClient.fetchStream()` is unaffected: unsubscribing ignored the error.
+
 ## [1.1.0]
 
 ### Added

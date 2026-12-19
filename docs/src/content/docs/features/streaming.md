@@ -21,7 +21,8 @@ Streaming is beneficial when:
 - `onError` -- Called if an error occurs
 - `onComplete` -- Called when the stream ends
 
-Use `AbortController` to cancel the stream at any time.
+Use `AbortController` to cancel the stream at any time. Cancelling is silent: neither `onError` nor `onComplete` is called, whether the
+stream was still waiting for the response or already delivering chunks.
 
 A few guarantees:
 - If `onData` throws, the exception is passed unchanged to `onError` and the stream keeps going. Without `onError`, it's rethrown asynchronously.

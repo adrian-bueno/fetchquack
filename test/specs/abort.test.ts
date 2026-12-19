@@ -58,6 +58,34 @@ describe('Abort', () => {
     expect(Date.now() - start).toBeLessThan(1500);
   });
 
+  it('fetchStream stops silently when aborted mid-stream (no onError, no onComplete)', async () => {
+    const client = new HttpClient();
+    const controller = new AbortController();
+    const chunks: string[] = [];
+    const errors: unknown[] = [];
+    let completed = false;
+    await new Promise<void>((resolve) => {
+      client.fetchStream({
+        method: 'GET',
+        url: `${baseUrl}/stream?chunks=10&delay=50`,
+        decodeToString: true,
+        signal: controller.signal,
+        onData: (chunk) => {
+          chunks.push(chunk);
+          if (chunks.length === 1) {
+            controller.abort();
+            setTimeout(resolve, 300);
+          }
+        },
+        onError: (error) => errors.push(error),
+        onComplete: () => (completed = true),
+      });
+    });
+    expect(chunks.length).toBeLessThan(10);
+    expect(errors).toEqual([]);
+    expect(completed).toBe(false);
+  });
+
   it('sse does not connect when the signal is already aborted', async () => {
     const client = new HttpClient();
     const controller = new AbortController();
