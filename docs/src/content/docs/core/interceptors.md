@@ -276,61 +276,41 @@ const timingInterceptor: HttpInterceptorFn = async (context, next) => {
 };
 ```
 
-### Retry Interceptor
+### Retries
 
-Automatically retry failed requests:
+For retries, use the built-in [`retry` option](/features/retry#retrying-regular-requests) of `fetch()` rather than an interceptor.
+It runs the interceptors again on every attempt, so the other interceptors (auth, request ID, logging) see each attempt.
+
+A custom interceptor can still retry in special cases. `next()` resolves every HTTP response, including 4xx and 5xx, so check
+`response.status` instead of catching an error:
 
 ```typescript
-import { HttpInterceptorFn, HttpError } from 'fetchquack';
+const retryOnceOn503: HttpInterceptorFn = async (context, next) => {
+  const response = await next(context);
+  if (response.status !== 503) return response;
 
-const retryInterceptor: HttpInterceptorFn = async (context, next) => {
-  const maxRetries = 3;
-  let lastError;
-  
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await next(context);
-    } catch (error) {
-      lastError = error;
-      
-      // Don't retry on 4xx errors (client errors)
-      if (error instanceof HttpError && error.statusCode >= 400 && error.statusCode < 500) {
-        throw error;
-      }
-      
-      if (attempt < maxRetries) {
-        const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
-        await new Promise(resolve => setTimeout(resolve, delay));
-        console.log(`Retrying request (attempt ${attempt + 2}/${maxRetries + 1})...`);
-      }
-    }
-  }
-  
-  throw lastError;
+  await response.response.body?.cancel(); // release the failed response
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return next(context);
 };
 ```
 
-### Error Handler Interceptor
+### Error Responses
 
-Transform errors into a consistent format:
+`next()` resolves 4xx and 5xx responses: the `HttpError` is created after the interceptor chain. To react to an error status, check `response.status`.
+Network failures are thrown by `next()`:
 
 ```typescript
-const errorHandlerInterceptor: HttpInterceptorFn = async (context, next) => {
-  try {
-    return await next(context);
-  } catch (error) {
-    if (error instanceof HttpError) {
-      throw new AppError({
-        code: `HTTP_${error.statusCode}`,
-        message: error.message,
-        statusCode: error.statusCode,
-        url: context.url
-      });
-    }
-    throw error;
+const sessionExpired: HttpInterceptorFn = async (context, next) => {
+  const response = await next(context); // throws HttpError (statusCode 0) on network errors
+  if (response.status === 401) {
+    redirectToLogin();
   }
+  return response; // fetch() still rejects with HttpError(401)
 };
 ```
+
+To turn every failure into your own error type, wrap the `fetch()` call instead: the errors it rejects with include the ones created after the chain.
 
 ### Cache Interceptor
 
@@ -537,15 +517,17 @@ const client = new HttpClient({
 
 ### Handle Errors Gracefully
 
-Always consider error cases in your interceptors:
+`next()` throws for network errors and aborts, and resolves every HTTP response (check `response.ok` for 4xx/5xx):
 
 ```typescript
 const safeInterceptor: HttpInterceptorFn = async (context, next) => {
   try {
     context.headers['X-Custom'] = 'value';
-    return await next(context);
+    const response = await next(context);
+    if (!response.ok) console.warn(`HTTP ${response.status} from ${context.url}`);
+    return response;
   } catch (error) {
-    console.error('Request failed:', error);
+    console.error('Request failed:', error); // network error or abort
     throw error; // Always re-throw unless you're intentionally handling the error
   }
 };
