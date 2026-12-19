@@ -6,10 +6,16 @@ import type {
   HttpStreamHandle,
   HttpStreamRequest,
   HttpSseRequest,
+  HttpStreamIterableRequest,
+  HttpStreamIterableRequestBinary,
+  HttpStreamIterableRequestString,
+  HttpSseIterableRequest,
+  SseEvent,
 } from './types';
 import { sendHttp } from './fetch-http';
-import { fetchHttpStream } from './fetch-http-stream';
-import { fetchSse } from './fetch-sse';
+import { fetchHttpStream, runHttpStream } from './fetch-http-stream';
+import { fetchSse, runSse } from './fetch-sse';
+import { createIterable } from './iterable';
 
 /**
  * Configuration options for HttpClient.
@@ -425,5 +431,81 @@ export class HttpClient {
    */
   sse<T = any>(request: HttpSseRequest<T>): HttpStreamHandle {
     return fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+  }
+
+  /**
+   * Streams the response body as an async iterator of string chunks (`decodeToString: true`).
+   *
+   * @param request - Streaming request without callbacks
+   * @returns An async iterator of chunks
+   */
+  streamIterable(request: HttpStreamIterableRequestString): AsyncIterableIterator<string>;
+
+  /**
+   * Streams the response body as an async iterator of `Uint8Array` chunks.
+   *
+   * @param request - Streaming request without callbacks
+   * @returns An async iterator of chunks
+   */
+  streamIterable(request: HttpStreamIterableRequestBinary): AsyncIterableIterator<Uint8Array>;
+
+  /**
+   * Streams the response body as an async iterator: the `for await` version of {@link HttpClient.fetchStream}.
+   *
+   * - Nothing is sent until the iteration starts.
+   * - The download waits while the loop body is busy (backpressure): chunks are not buffered ahead of the consumer.
+   * - `break` (or `return`, or an exception in the loop) cancels the stream. So does the request's `signal`, which ends the loop without an error.
+   * - An error that ends the stream (`HttpError` for a non-2xx status, `HttpTimeoutError`, a network error) is thrown by the loop.
+   *
+   * @param request - Streaming request without callbacks
+   * @returns An async iterator of chunks (`string` with `decodeToString: true`, `Uint8Array` otherwise)
+   *
+   * @example
+   * ```typescript
+   * for await (const chunk of client.streamIterable({ method: 'POST', url: '/api/chat', body: { prompt }, decodeToString: true })) {
+   *   output.textContent += chunk;
+   * }
+   * ```
+   */
+  streamIterable(request: HttpStreamIterableRequest): AsyncIterableIterator<string | Uint8Array> {
+    return createIterable<string | Uint8Array>((sink) =>
+      runHttpStream(
+        { ...request, onData: (chunk: string | Uint8Array) => sink.push(chunk) } as HttpStreamRequest,
+        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl },
+        sink.hooks
+      )
+    );
+  }
+
+  /**
+   * Connects to a Server-Sent Events endpoint and returns the events as an async iterator: the `for await` version of {@link HttpClient.sse}.
+   *
+   * - Nothing is sent until the iteration starts.
+   * - Reading waits while the loop body is busy (backpressure).
+   * - `break` (or `return`, or an exception in the loop) closes the connection and stops reconnecting. So does the request's `signal`,
+   *   which ends the loop without an error.
+   * - The loop ends when the connection ends for good (see `onComplete` in {@link HttpClient.sse}), and throws the error that ended it,
+   *   if any (wrong `Content-Type`, maximum retries reached, or any failure without `autoReconnect`). With `autoReconnect`, errors it
+   *   recovers from are not thrown.
+   *
+   * @typeParam T - The expected type of the event data (when parseJson is true)
+   * @param request - SSE request without `onEvent`, `onError` and `onComplete`
+   * @returns An async iterator of events
+   *
+   * @example
+   * ```typescript
+   * for await (const event of client.sseIterable<Notification>({ method: 'GET', url: '/api/notifications', parseJson: true, autoReconnect: true })) {
+   *   show(event.data);
+   * }
+   * ```
+   */
+  sseIterable<T = any>(request: HttpSseIterableRequest<T>): AsyncIterableIterator<SseEvent<T>> {
+    return createIterable<SseEvent<T>>((sink) =>
+      runSse<T>(
+        { ...request, onEvent: (event) => sink.push(event) },
+        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl },
+        sink.hooks
+      )
+    );
   }
 }

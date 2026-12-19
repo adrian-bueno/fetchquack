@@ -211,4 +211,20 @@ const aliased: FetchquackClient = new FetchquackClient({ baseUrl: '/api' });
 const sameClass: HttpClient = aliased;
 void sameClass;
 
-export { requests, streaming, errors, lowLevel };
+// Async iterators (1.2): the chunk type follows decodeToString, the event type follows T
+async function iterators() {
+  for await (const chunk of client.streamIterable({ method: 'GET', url: '/text', decodeToString: true })) {
+    const text: string = chunk;
+    void text;
+  }
+  for await (const chunk of client.streamIterable({ method: 'GET', url: '/bin' })) {
+    const bytes: Uint8Array = chunk;
+    void bytes;
+  }
+  for await (const event of client.sseIterable<User>({ method: 'GET', url: '/events', parseJson: true, autoReconnect: true })) {
+    const user: User | undefined = event.data;
+    void user;
+  }
+}
+
+export { requests, streaming, errors, lowLevel, iterators };

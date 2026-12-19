@@ -63,6 +63,22 @@ client.fetchStream({
 // controller.abort();
 ```
 
+## Async Iteration
+
+`streamIterable()` is the `for await` version of `fetchStream()`. It takes the same request without the callbacks:
+
+```typescript
+let text = '';
+for await (const chunk of client.streamIterable({ method: 'GET', url: '/api/stream', decodeToString: true })) {
+  text += chunk; // string with decodeToString: true, Uint8Array otherwise
+}
+```
+
+- Nothing is sent until the loop starts.
+- The download waits while the loop body is busy (backpressure), so a slow consumer doesn't buffer the whole response in memory.
+- `break`, `return` or an exception in the loop body cancels the stream. The request's `signal` also cancels it, and the loop then ends without an error.
+- An error that ends the stream is thrown by the loop: `HttpError` for a non-2xx status, `HttpTimeoutError`, or a network error.
+
 ## Binary Streaming
 
 Stream binary data (images, videos, files):

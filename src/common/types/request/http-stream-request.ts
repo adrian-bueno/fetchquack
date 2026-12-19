@@ -91,3 +91,18 @@ export interface HttpStreamRequestString extends HttpStreamRequestBase {
  * ```
  */
 export type HttpStreamRequest = HttpStreamRequestBinary | HttpStreamRequestString;
+
+/**
+ * Request for `streamIterable()` with `Uint8Array` chunks: an {@link HttpStreamRequestBinary} without the callbacks.
+ */
+export type HttpStreamIterableRequestBinary = Omit<HttpStreamRequestBinary, 'onData' | 'onError' | 'onComplete'>;
+
+/**
+ * Request for `streamIterable()` with string chunks (`decodeToString: true`): an {@link HttpStreamRequestString} without the callbacks.
+ */
+export type HttpStreamIterableRequestString = Omit<HttpStreamRequestString, 'onData' | 'onError' | 'onComplete'>;
+
+/**
+ * Request for `streamIterable()`: a streaming request without the callbacks (chunks are read with `for await`).
+ */
+export type HttpStreamIterableRequest = HttpStreamIterableRequestBinary | HttpStreamIterableRequestString;

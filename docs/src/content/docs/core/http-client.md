@@ -154,6 +154,22 @@ client.sse({
 
 [Learn more about Server-Sent Events](/features/sse)
 
+### streamIterable() and sseIterable()
+
+Async-iterator versions of `fetchStream()` and `sse()`. They take the same requests without the callbacks:
+
+```typescript
+for await (const chunk of client.streamIterable({ method: 'GET', url: '/api/logs', decodeToString: true })) {
+  console.log(chunk);
+}
+
+for await (const event of client.sseIterable({ method: 'GET', url: '/api/events' })) {
+  console.log(event.data);
+}
+```
+
+`break` closes the stream, and an error that ends it is thrown by the loop. See [Streaming](/features/streaming#async-iteration) and [SSE](/features/sse#async-iteration).
+
 ## Multiple Clients
 
 You can create multiple client instances with different configurations:

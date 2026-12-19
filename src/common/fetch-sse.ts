@@ -8,6 +8,7 @@ import {
   toHttpError,
   startDeadline,
   createStreamControl,
+  type StreamHooks,
 } from './fetch-common';
 import { RetryPolicy } from './retry-policy';
 import { SseParser } from './sse-parser';
@@ -75,11 +76,10 @@ export function fetchSse<T = any>(request: HttpSseRequest<T>, options?: FetchSse
 }
 
 /**
- * {@link fetchSse}, with an internal hook called once when the connection ends for good
- * (with the error that ended it, if any).
+ * {@link fetchSse}, with internal hooks (end of the connection, backpressure).
  * @internal
  */
-export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOptions, onEnd?: (error?: Error) => void): HttpStreamHandle {
+export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOptions, hooks: StreamHooks = {}): HttpStreamHandle {
   // Parse configuration with defaults
   const parseJson = request.parseJson ?? false;
   const stripOptionalSpace = request.stripOptionalSpace ?? true;
@@ -98,7 +98,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
   let isFinished = false; // True once onComplete has been called (it is called at most once)
 
   // Follows the user's signal and close(); settles `done`
-  const control = createStreamControl(request.signal, onEnd);
+  const control = createStreamControl(request.signal, hooks.onEnd);
   // The error of the latest failed connection attempt, cleared when a connection opens (the error that ends the connection, if any)
   let lastError: Error | undefined;
   /** Reports a connection error to onError and remembers it */
@@ -263,7 +263,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
         // Start parsing SSE events from the stream
         void readSseStream<T>(
           currentReader,
-          { parseJson, stripOptionalSpace, maxEventSize },
+          { parseJson, stripOptionalSpace, maxEventSize, beforeRead: hooks.beforeRead },
           (event) => {
             // Track event ID for resumable connections (an empty id field resets it)
             if (event.id !== undefined) lastEventId = event.id;
@@ -323,7 +323,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
  */
 async function readSseStream<T>(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  config: { parseJson: boolean; stripOptionalSpace: boolean; maxEventSize?: number },
+  config: { parseJson: boolean; stripOptionalSpace: boolean; maxEventSize?: number; beforeRead?: () => Promise<void> | undefined },
   onEvent: (event: SseEvent<T>) => void,
   onError: (error: Error) => void,
   onComplete: () => void
@@ -334,6 +334,8 @@ async function readSseStream<T>(
   // Each chunk may contain partial events, complete events, or multiple events
   try {
     while (true) {
+      // Backpressure from an async iterator: wait until the consumer has taken the events already parsed
+      await config.beforeRead?.();
       const { done, value } = await reader.read();
       if (done) {
         // Stream ended - flush any remaining buffered data

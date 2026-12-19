@@ -81,3 +81,9 @@ export interface HttpSseRequest<T = any> extends HttpRequestBase {
   /** Completion callback - called on normal stream end */
   onComplete?: () => void;
 }
+
+/**
+ * Request for `sseIterable()`: an {@link HttpSseRequest} without `onEvent`, `onError` and `onComplete` (events are read with `for await`).
+ * Errors that end the connection are thrown by the loop; with `autoReconnect`, errors it recovers from are not.
+ */
+export type HttpSseIterableRequest<T = any> = Omit<HttpSseRequest<T>, 'onEvent' | 'onError' | 'onComplete'>;

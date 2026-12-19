@@ -415,6 +415,17 @@ function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
 }
 
 /**
+ * Internal hooks of `fetchStream()` / `sse()`, used by the async iterators.
+ * @internal
+ */
+export interface StreamHooks {
+  /** Called once when the stream ends for good, with the error that ended it (if any) */
+  onEnd?: (error?: Error) => void;
+  /** Awaited (when it returns a promise) before each read from the response body: lets a slow consumer pause the download */
+  beforeRead?: () => Promise<void> | undefined;
+}
+
+/**
  * Lifecycle of a `fetchStream()` / `sse()` call: an internal signal that follows the user's signal and `close()`,
  * and the `done` promise, settled once by `end()`.
  * @internal

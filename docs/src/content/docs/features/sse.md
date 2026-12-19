@@ -114,6 +114,26 @@ client.sse({
 
 All `retryPolicy` properties are optional. See [Retry Policies](/features/retry) for details.
 
+## Async Iteration
+
+`sseIterable()` is the `for await` version of `sse()`. It takes the same request without `onEvent`, `onError` and `onComplete`:
+
+```typescript
+for await (const event of client.sseIterable<Notification>({
+  method: 'GET',
+  url: '/api/notifications',
+  parseJson: true,
+  autoReconnect: true,
+})) {
+  showNotification(event.data);
+}
+```
+
+- Nothing is sent until the loop starts, and reading waits while the loop body is busy (backpressure).
+- `break`, `return` or an exception in the loop body closes the connection and stops reconnecting. The request's `signal` does the same, and the loop then ends without an error.
+- The loop ends when the connection ends for good (when `sse()` would call `onComplete`). It throws the error that ended the connection, if any:
+  a wrong `Content-Type`, the maximum number of retries, or any failure without `autoReconnect`. Errors that `autoReconnect` recovers from are not thrown.
+
 ## Custom Event Types
 
 Handle different event types from the server:

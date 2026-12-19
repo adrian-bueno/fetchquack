@@ -9,6 +9,7 @@ import {
   isAbortError,
   startDeadline,
   createStreamControl,
+  type StreamHooks,
 } from './fetch-common';
 import { type HttpInterceptorFn, type HttpStreamHandle, type HttpStreamRequest, HttpError } from './types';
 
@@ -58,16 +59,12 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
 }
 
 /**
- * {@link fetchHttpStream}, with an internal hook called once when the stream ends (with the error that ended it, if any).
+ * {@link fetchHttpStream}, with internal hooks (end of stream, backpressure).
  * @internal
  */
-export function runHttpStream(
-  request: HttpStreamRequest,
-  options?: FetchHttpStreamOptions,
-  onEnd?: (error?: Error) => void
-): HttpStreamHandle {
+export function runHttpStream(request: HttpStreamRequest, options?: FetchHttpStreamOptions, hooks: StreamHooks = {}): HttpStreamHandle {
   // Follows the user's signal and close(); settles `done`
-  const control = createStreamControl(request.signal, onEnd);
+  const control = createStreamControl(request.signal, hooks.onEnd);
   const signal = control.signal;
   const fail = (error: Error) => {
     request.onError?.(error);
@@ -112,7 +109,7 @@ export function runHttpStream(
       // Read chunks until the stream ends
       // onData's chunk type matches decodeToString (string with a decoder, Uint8Array without)
       const onData = request.onData as ((chunk: Uint8Array | string) => void) | undefined;
-      const error = await readStream(reader, decoder, onData, request.onError, request.onComplete, signal);
+      const error = await readStream(reader, decoder, onData, request.onError, request.onComplete, signal, hooks.beforeRead);
       control.end(error);
     })
     .catch((error) => {
@@ -141,6 +138,7 @@ export function runHttpStream(
  * @param onError - Callback for errors
  * @param onComplete - Callback when stream ends
  * @param signal - The request's signal: a read that fails because it was aborted is not an error
+ * @param beforeRead - Awaited before each read (backpressure from an async iterator)
  * @returns The error that ended the stream, if any (already passed to `onError`)
  */
 async function readStream(
@@ -149,10 +147,17 @@ async function readStream(
   onData?: (chunk: Uint8Array | string) => void,
   onError?: (error: Error) => void,
   onComplete?: () => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  beforeRead?: () => Promise<void> | undefined
 ): Promise<Error | undefined> {
   try {
     while (true) {
+      // Backpressure from an async iterator: wait until the consumer has taken the chunks already delivered
+      await beforeRead?.();
+      if (signal?.aborted) {
+        reader.cancel().catch(() => {});
+        return undefined;
+      }
       const { done, value } = await reader.read();
       if (done) break;
 

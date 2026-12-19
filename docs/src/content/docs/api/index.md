@@ -25,6 +25,10 @@ class HttpClient {
   
   // Server-Sent Events - delivers events via callbacks; returns a handle { close(), done }
   sse<T>(request: HttpSseRequest): HttpStreamHandle;
+
+  // for await versions (lazy, backpressure, break closes, the ending error is thrown)
+  streamIterable(request: HttpStreamIterableRequest): AsyncIterableIterator<string | Uint8Array>; // string with decodeToString: true
+  sseIterable<T>(request: HttpSseIterableRequest<T>): AsyncIterableIterator<SseEvent<T>>;
 }
 ```
 
@@ -166,6 +170,11 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
   onError?: (error: Error) => void;
   onComplete?: () => void;
 }
+
+// Requests for the async iterators: the same requests without the callbacks
+type HttpStreamIterableRequest = Omit<HttpStreamRequestBinary, 'onData' | 'onError' | 'onComplete'>
+  | Omit<HttpStreamRequestString, 'onData' | 'onError' | 'onComplete'>;
+type HttpSseIterableRequest<T = any> = Omit<HttpSseRequest<T>, 'onEvent' | 'onError' | 'onComplete'>;
 ```
 
 ### HttpFetchOptions
