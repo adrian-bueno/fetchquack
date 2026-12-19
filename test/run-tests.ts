@@ -67,6 +67,16 @@ const installBrowsers = [
   ...(process.env.CI && browserChannel ? ['--force', browserChannel] : []),
 ];
 
+/** The installed Deno version (e.g. "2.0.6"), or "" when Deno is not installed. */
+function installedDenoVersion(): string {
+  try {
+    const result = Bun.spawnSync(['deno', '--version'], { stdout: 'pipe', stderr: 'ignore' });
+    return result.stdout.toString().match(/deno (\d+\.\d+\.\d+)/)?.[1] ?? '';
+  } catch {
+    return '';
+  }
+}
+
 const RUNTIMES: Record<string, RuntimeConfig> = {
   node: {
     name: 'node',
@@ -90,6 +100,8 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
       '--allow-read',
       '--no-check',
       ...(process.env.TEST_DENO_NO_LOCK ? ['--no-lock'] : []),
+      // MSW's Node.js interceptors import internal Node modules (_http_common) that Deno 2.0 can't resolve
+      ...(installedDenoVersion().startsWith('2.0.') ? ['--ignore=specs/msw.test.ts'] : []),
     ],
   },
   bun: {

@@ -15,6 +15,7 @@ Key things to know:
 - Interceptors see `ctx.kind`: `'fetch'`, `'stream'` (fetchStream/streamIterable) or `'sse'` (sse/sseIterable). The `ctx.metadata.streaming` / `ctx.metadata.sse` flags are deprecated (removed in 2.0)
 - Native fetch options pass through on any request: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy`, `integrity` (interceptors see `ctx.fetchOptions`)
 - `new HttpClient({ transport })` replaces the native fetch at the end of the interceptor chain: `(context, signal) => Promise<Response>` (`HttpTransport`). Interceptors, timeout, retry, status checks, parsing, streaming and SSE work as usual; `context.body` is not serialized; resolve non-2xx responses, reject only for network failures; progress callbacks aren't called
+- Testing: mock requests with MSW (no code changes; MSW 3 on Node.js/browsers, MSW 2.x on Bun/Deno; browsers report no upload progress for MSW-answered requests), by stubbing the global `fetch` (looked up per request; browser progress requests use XMLHttpRequest), or with a custom `transport`. fetchquack has no mocking API of its own
 - `FetchquackClient` / `FetchquackClientOptions` are aliases of `HttpClient` / `HttpClientOptions` (avoids the clash with Angular's `HttpClient`)
 - Script tag/CDN: `browser/index.iife.js` defines the `fetchquack` global (`FetchStreamSSE` is a deprecated alias)
 - Low-level exports: `fetchHttp`, `fetchHttpStream`, `fetchSse` (take `{ globalInterceptors, baseUrl, transport }`), `SseParser`, `RetryPolicy`, `RETRY_DEFAULTS`, `DEFAULT_MAX_EVENT_SIZE`
@@ -60,6 +61,7 @@ Key things to know:
 ## Integrations
 
 - [Angular](https://adrian-bueno.github.io/fetchquack/integrations/angular): NgxHttpClient service, provideNgxHttpClient setup, Promise and Observable modes, RxJS streaming/SSE, dependency injection in interceptors, progress tracking, service pattern, testing
+- [Testing](https://adrian-bueno.github.io/fetchquack/guides/testing): mocking fetchquack requests with MSW, fetch stubs (Vitest, Jest, Bun, Deno) or a custom transport
 
 ## API Reference
 

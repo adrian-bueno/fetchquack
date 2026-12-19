@@ -8,6 +8,12 @@
       "bun": "./runtimes/bun/test-api.ts",
       "deno": "./runtimes/deno/test-api.ts",
       "default": "./runtimes/vitest/test-api.ts"
+    },
+    "#msw": {
+      "bun": "./runtimes/msw/msw2.ts",
+      "deno": "./runtimes/msw/msw2.ts",
+      "browser": "./runtimes/msw/browser.ts",
+      "default": "./runtimes/msw/node.ts"
     }
   },
   "devDependencies": {
@@ -18,6 +24,8 @@
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "fast-check": "5.0.1",
+    "msw": "3.0.12",
+    "msw2": "npm:msw@2.15.0",
     "playwright": "1.66.1",
     "publint": "0.3.25",
     "vitest": "5.1.2"

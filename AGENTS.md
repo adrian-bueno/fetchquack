@@ -159,6 +159,7 @@ What to update:
 | Progress callbacks or strategies | `features/progress.md` |
 | Interceptors (built-in or the chain) | `core/interceptors.md` |
 | `fetchquack/ngx` | `integrations/angular.md` |
+| How to mock fetchquack in tests (MSW, fetch stubs, transport) | `guides/testing.md` |
 | Supported versions, install, entry points | `getting-started/installation.mdx`, `getting-started/introduction.md`, `README.md` |
 | Anything in the "Key things to know" list or a new page | `docs/public/llms.txt` |
 

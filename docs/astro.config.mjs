@@ -57,6 +57,10 @@ export default defineConfig({
           items: [{ label: "Angular", slug: "integrations/angular" }],
         },
         {
+          label: "Guides",
+          items: [{ label: "Testing", slug: "guides/testing" }],
+        },
+        {
           label: "API Reference",
           items: [{ autogenerate: { directory: "api" } }],
         },

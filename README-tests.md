@@ -55,7 +55,8 @@ test/
 ├── runtimes/                 # "#test-api" adapters: describe/it/expect/beforeEach/afterEach + baseUrl + runtime
 │   ├── vitest/test-api.ts    # Node.js and browsers
 │   ├── bun/test-api.ts
-│   └── deno/test-api.ts
+│   ├── deno/test-api.ts
+│   └── msw/                  # "#msw" adapters: MSW setupServer / setupWorker per runtime
 ├── types/                    # consumer.ts + tsconfigs (bundler, NodeNext, node10) type-checked against dist/*.d.ts
 ├── compile/app.ts            # self-contained program for the Bun 1.5+ native compilation check (bun compile)
 ├── angular/
@@ -83,6 +84,16 @@ import { HttpClient } from 'fetchquack';
 - `default` → `runtimes/vitest/test-api.ts` (Node.js and browsers)
 
 `fetchquack` resolves through the real `exports` map of `dist/package.json`: the `node`, `bun` and `deno` conditions on server runtimes, and the `browser` condition in Vitest browser mode.
+
+### MSW and fetch stubs
+
+`specs/msw.test.ts` checks fetchquack against [MSW](https://mswjs.io), and `specs/fetch-stub.test.ts` against a stubbed global `fetch`
+(what `vi.spyOn`, Bun's `spyOn` and Deno's `stub` do). They back the docs' Testing guide. The specs import MSW's helpers from `#msw`:
+- `default` → `runtimes/msw/node.ts`: MSW 3 `setupServer` (Node.js / Vitest)
+- `browser` → `runtimes/msw/browser.ts`: MSW 3 `setupWorker`; the worker script is served by the `msw/vite` plugin in `vitest.config.ts`
+- `bun`, `deno` → `runtimes/msw/msw2.ts`: MSW 2 (the `msw2` npm alias), because MSW 3's `setupServer` doesn't intercept `fetch` on Bun and hangs on Deno
+
+Deno 2.0 can't load MSW's Node.js interceptors, so the runner skips `specs/msw.test.ts` there.
 
 Rules for specs:
 - Use only the common API: `describe`, `it(name, fn, timeout?)`, `expect` (Jest-compatible matchers), `beforeEach` and `afterEach`.

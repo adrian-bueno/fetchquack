@@ -1,3 +1,5 @@
 angular/.work/
 .matrix-logs/
 .work/
+# Vitest browser-mode failure screenshots
+.vitest/

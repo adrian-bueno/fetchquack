@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
+import { msw } from 'msw/vite';
 import { fileURLToPath } from 'node:url';
 
 const srcDir = fileURLToPath(new URL('../src', import.meta.url));
@@ -26,6 +27,8 @@ const browsers = (process.env.TEST_BROWSERS ?? 'chromium,firefox,webkit')
 const channel = process.env.TEST_BROWSER_CHANNEL || undefined;
 
 export default defineConfig({
+  // Serves MSW's service worker script for the MSW specs in browser mode (#msw → runtimes/msw/browser.ts)
+  plugins: [msw({ mode: 'worker-only' })],
   define: {
     __MOCK_SERVER_URL__: JSON.stringify(mockServerUrl),
   },
