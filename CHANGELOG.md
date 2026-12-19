@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from `fetch()` in 2.0. `fetchStream()`'s `decodeToString` and `sse()`'s `parseJson` are not affected.
 
 ### Fixed
+- An interceptor that called `next()` a second time (to retry) skipped the interceptors after it, so the retry was sent without, for example,
+  the header an inner `authInterceptor` adds. Each call to `next()` now runs the following interceptors again.
 - `fetchStream()` called `onError` with "Stream read failed" when it was aborted while reading the body. Aborting is now silent at any point,
   as it already was before the response arrived (and as in `sse()`). `NgxHttpClient.fetchStream()` is unaffected: unsubscribing ignored the error.
 

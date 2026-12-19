@@ -445,6 +445,9 @@ const client = new HttpClient({
 2. The actual HTTP request is made
 3. Response comes back through each interceptor in reverse order
 
+An interceptor can call `next()` more than once, for example to retry. Each call goes through the interceptors after it again,
+so a retried request gets fresh headers from them.
+
 ## Angular Integration
 
 In Angular, interceptors can use dependency injection thanks to `provideNgxHttpClient()`:

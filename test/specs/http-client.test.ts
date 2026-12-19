@@ -510,6 +510,30 @@ describe('HttpClient - Interceptors', () => {
     expect(response.message).toBe('Authenticated');
     expect(response.token).toBe('test-token-12345');
   });
+
+  it('runs the following interceptors again when an interceptor calls next() twice', async () => {
+    let innerCalls = 0;
+    const client = new HttpClient({
+      globalInterceptors: [
+        // Retries once: the second next() must go through the inner interceptor again
+        async (context, next) => {
+          const first = await next(context);
+          await first.response.body?.cancel();
+          return next(context);
+        },
+        async (context, next) => {
+          innerCalls++;
+          context.headers.Authorization = `Bearer call-${innerCalls}`;
+          return next(context);
+        },
+      ],
+    });
+
+    const headers = await client.fetch<Record<string, string>>({ method: 'GET', url: `${baseUrl}/headers` });
+
+    expect(innerCalls).toBe(2);
+    expect(headers.authorization).toBe('Bearer call-2');
+  });
 });
 
 describe('HttpClient - Error Handling', () => {

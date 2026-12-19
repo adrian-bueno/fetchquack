@@ -186,21 +186,17 @@ export function executeInterceptorChain(
   interceptors: HttpInterceptorFn[],
   finalHandler: (ctx: HttpInterceptorContext) => Promise<HttpInterceptorResponse>
 ): Promise<HttpInterceptorResponse> {
-  let index = 0;
+  // Each interceptor gets its own next(), bound to its position: an interceptor that calls next() again
+  // (to retry) goes through the following interceptors again instead of skipping them
+  const nextAt =
+    (index: number): HttpInterceptorNext =>
+    (ctx: HttpInterceptorContext): Promise<HttpInterceptorResponse> =>
+      index < interceptors.length
+        ? interceptors[index](ctx, nextAt(index + 1))
+        : // End of chain: execute the actual request
+          finalHandler(ctx);
 
-  // Recursive next() function that advances through interceptor chain
-  const next: HttpInterceptorNext = (ctx: HttpInterceptorContext): Promise<HttpInterceptorResponse> => {
-    if (index < interceptors.length) {
-      // Call next interceptor, incrementing index
-      const interceptorFn = interceptors[index++];
-      return interceptorFn(ctx, next);
-    } else {
-      // End of chain: execute the actual request
-      return finalHandler(ctx);
-    }
-  };
-
-  return next(context);
+  return nextAt(0)(context);
 }
 
 /**
