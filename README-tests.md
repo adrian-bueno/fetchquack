@@ -109,6 +109,11 @@ Angular 17 predates `@angular/build`, so `v17/` also overrides `angular.json` to
 Adding a new Angular major: copy the latest `vNN` folder, bump the versions in its `package.json` (check the peer ranges of `@angular/compiler-cli` for TypeScript),
 adjust `change-detection.ts`, then run `ANGULAR_VERSIONS=NN bun run test:angular`. Add the major to the CI matrix too.
 
+Dependency updates: each app stays on the latest release of its major, with the newest TypeScript and zone.js that major supports.
+Security advisories in transitive tooling are patched with `overrides` in the app's `package.json`. Only override a package when every copy
+in the tree has the same major (Bun applies overrides globally), and run the app's e2e suite after changing them. Advisories in Angular itself
+or in tooling that needs a newer major stay in the end-of-life majors: those apps only run `ng build` and serve static files in tests.
+
 ## CI matrix
 
 The versions live in `test/matrix.json`, the single source of truth for CI and for the local Docker runner below.
