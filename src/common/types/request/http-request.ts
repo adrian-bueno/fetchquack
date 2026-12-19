@@ -1,5 +1,6 @@
 import type { HttpProgressEvent } from './http-progress-event';
 import type { HttpRequestBase } from './http-request-base';
+import type { HttpRetry } from './http-retry-options';
 
 /**
  * How `fetch()` reads the response body:
@@ -105,6 +106,19 @@ export interface HttpRequest extends HttpRequestBase {
    * ```
    */
   emptyBody?: 'error' | 'undefined';
+
+  /**
+   * Retries failed attempts: `true` for the defaults, a number for the maximum number of retries, `HttpRetryOptions`, or `false`
+   * to turn off the client's default. By default only idempotent methods are retried, after a network error or a
+   * 408/425/429/500/502/503/504 response, with exponential backoff (or the server's `Retry-After`).
+   * Each attempt runs the interceptors again; `timeout` covers all attempts.
+   *
+   * @example
+   * ```typescript
+   * await client.fetch({ method: 'GET', url: '/api/report', retry: 3 });
+   * ```
+   */
+  retry?: HttpRetry;
 
   /** Upload progress callback (browser: XMLHttpRequest, server: limited support) */
   onUploadProgress?: (progress: HttpProgressEvent) => void;

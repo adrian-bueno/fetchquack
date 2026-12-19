@@ -283,6 +283,7 @@ interface HttpRequest {
   decodeToString?: boolean;                 // Deprecated: use responseType: 'bytes'
   signal?: AbortSignal;                     // Optional: Cancellation signal
   timeout?: number;                         // Optional: Timeout in ms (HttpTimeoutError)
+  retry?: boolean | number | HttpRetryOptions; // Optional: Retry failed attempts
   interceptors?: HttpInterceptorFn[];       // Optional: Request-specific interceptors
   onUploadProgress?: (progress: HttpProgressEvent) => void;    // Optional
   onDownloadProgress?: (progress: HttpProgressEvent) => void;  // Optional
@@ -335,6 +336,16 @@ try {
   The error goes to `onError`. For `sse()` it applies to every connection attempt, and a timed-out attempt is retried when `autoReconnect` is on.
 
 `timeout` and `signal` can be combined. Aborting the signal still rejects with `HttpAbortError`.
+
+### Retries
+
+Set `retry` to retry failed attempts. By default only idempotent methods are retried, after a network error or a 408, 425, 429, 500, 502, 503 or 504 response:
+
+```typescript
+const report = await client.fetch({ method: 'GET', url: '/api/report', retry: 3, timeout: 10000 });
+```
+
+`timeout` covers every attempt and the waits between them. See [Retrying Regular Requests](/features/retry#retrying-regular-requests) for the options.
 
 ### Request-Specific Interceptors
 

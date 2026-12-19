@@ -1,9 +1,9 @@
 ---
 title: Retry Policies
-description: Configure automatic retry behavior for SSE connections
+description: Configure automatic retries for SSE connections and regular requests
 ---
 
-fetchquack provides configurable retry policies with exponential backoff for SSE auto-reconnect. You can also implement custom retry logic for regular requests using interceptors.
+fetchquack retries with exponential backoff and jitter in two places: SSE auto-reconnect (`retryPolicy`) and regular `fetch()` requests (`retry`, see [Retrying Regular Requests](#retrying-regular-requests)).
 
 ## Retry Policy Configuration
 
@@ -184,45 +184,52 @@ data: some data
 
 fetchquack respects the server's suggestion. The suggested interval replaces the current interval but is still capped by `maxInterval`.
 
-## Custom Retry Logic for Regular Requests
+## Retrying Regular Requests
 
-For retrying regular `fetch()` requests, use a custom interceptor:
+`fetch()` retries failed attempts (with any `observe` mode) when you set `retry`, on the request or as a client default:
 
 ```typescript
-import { HttpInterceptorFn, HttpError } from 'fetchquack';
+// Up to 3 retries with the default settings
+const report = await client.fetch({ method: 'GET', url: '/api/report', retry: 3 });
 
-const retryInterceptor: HttpInterceptorFn = async (context, next) => {
-  const maxRetries = 3;
-  let attempt = 0;
-  
-  while (attempt <= maxRetries) {
-    try {
-      return await next(context);
-    } catch (error) {
-      // Don't retry on 4xx errors (client errors)
-      if (error instanceof HttpError && 
-          error.statusCode >= 400 && 
-          error.statusCode < 500) {
-        throw error;
-      }
-      
-      // Retry on 5xx or network errors
-      if (attempt < maxRetries) {
-        const delay = Math.min(1000 * Math.pow(2, attempt), 10000);
-        console.log(`Retry attempt ${attempt + 1} after ${delay}ms`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-        attempt++;
-      } else {
-        throw error;
-      }
-    }
-  }
-  
-  throw new Error('Max retries exceeded');
-};
+// A default for every fetch() of this client; retry: false on a request turns it off
+const api = new HttpClient({ baseUrl: '/api', retry: { maxRetries: 3 } });
+```
 
-const client = new HttpClient({
-  globalInterceptors: [retryInterceptor]
+`retry` takes `true` (the defaults), a number (the maximum number of retries), `false`, or `HttpRetryOptions`:
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `maxRetries` | `2` | Retries after the first attempt |
+| `methods` | `GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE` | Methods that are retried. Only idempotent ones by default, so a `POST` is never sent twice unless you list it |
+| `statusCodes` | `408`, `425`, `429`, `500`, `502`, `503`, `504` | Response statuses that are retried. Network errors are always retried |
+| `initialInterval` | `300` | Delay before the first retry (ms) |
+| `maxInterval` | `10000` | Maximum delay (ms) |
+| `backoffMultiplier` | `2` | Multiplier applied to the delay after each retry |
+| `jitterRatio` | `0.2` | Random extra delay, as a fraction of each delay |
+| `maxRetryAfter` | `60000` | A `Retry-After` header (seconds or HTTP date) replaces the delay. If it asks for longer than this (ms), the request isn't retried |
+| `shouldRetry` | — | `({ attempt, error, method, url }) => boolean`, replacing the `methods` / `statusCodes` / network-error decision |
+| `onRetry` | — | `({ attempt, delay, error }) => void`, called before each retry |
+
+The defaults are also exported as `FETCH_RETRY_DEFAULTS`. Some rules always apply:
+
+- Aborts, timeouts and JSON parse errors are never retried. A request whose body is a `ReadableStream` is never retried either, since the body can't be sent twice.
+- Each attempt runs the interceptors again, so an auth interceptor can attach a fresh token. Progress callbacks report each attempt.
+- `timeout` covers the whole call: every attempt and the waits between them. Aborting `signal` during a wait rejects with `HttpAbortError` immediately.
+- An exception thrown by an interceptor isn't retried.
+- When retries run out, the call rejects with the last error.
+
+```typescript
+await client.fetch({
+  method: 'POST',
+  url: '/api/payments',
+  body: payment,
+  headers: { 'Idempotency-Key': key }, // the server deduplicates, so retrying a POST is safe here
+  retry: {
+    methods: ['POST'],
+    maxRetries: 3,
+    onRetry: ({ attempt, delay, error }) => console.warn(`Retry ${attempt} in ${delay} ms after ${error.statusCode}`),
+  },
 });
 ```
 

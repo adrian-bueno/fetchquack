@@ -94,7 +94,8 @@ interface HttpRequest {
   headers?: Record<string, string>;         // HTTP headers (Content-Type auto-detected)
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
   signal?: AbortSignal;                     // Cancellation signal
-  timeout?: number;                         // ms; the whole call. Rejects with HttpTimeoutError
+  timeout?: number;                         // ms; the whole call (all retries). Rejects with HttpTimeoutError
+  retry?: HttpRetry;                        // Retry failed attempts (see HttpRetryOptions)
   responseType?: HttpResponseType;          // 'json' (default) | 'text' | 'bytes' (Uint8Array)
   observe?: HttpObserve;                    // 'body' (default) | 'response' (HttpResponse<T>) | 'raw' (native Response)
   emptyBody?: 'error' | 'undefined';        // Empty 2xx body with 'json': HttpJsonParseError (default) or undefined
@@ -287,8 +288,37 @@ Client configuration options.
 interface HttpClientOptions {
   globalInterceptors?: HttpInterceptorFn[];  // Interceptors applied to all requests
   baseUrl?: string;                          // Prepended to relative request URLs
+  retry?: HttpRetry;                         // Default retry for fetch()
 }
 ```
+
+### HttpRetryOptions
+
+The `retry` option of `fetch()` (request or client). All fields are optional.
+
+```typescript
+type HttpRetry = boolean | number | HttpRetryOptions; // true: defaults; number: maxRetries; false / 0: off
+
+interface HttpRetryOptions {
+  maxRetries?: number;                 // Default: 2
+  methods?: readonly string[];         // Default: GET, HEAD, OPTIONS, PUT, DELETE
+  statusCodes?: readonly number[];     // Default: 408, 425, 429, 500, 502, 503, 504 (network errors always retry)
+  initialInterval?: number;            // Default: 300 ms
+  maxInterval?: number;                // Default: 10000 ms
+  backoffMultiplier?: number;          // Default: 2
+  jitterRatio?: number;                // Default: 0.2
+  maxRetryAfter?: number;              // Default: 60000 ms; a longer Retry-After → no retry
+  shouldRetry?: (context: HttpRetryContext) => boolean;   // Replaces methods / statusCodes
+  onRetry?: (event: HttpRetryEvent) => void;              // Before each retry
+}
+
+interface HttpRetryContext { attempt: number; error: HttpError; method: string; url: string; }
+interface HttpRetryEvent { attempt: number; delay: number; error: HttpError; }
+
+const FETCH_RETRY_DEFAULTS: { MAX_RETRIES, METHODS, STATUS_CODES, INITIAL_INTERVAL, MAX_INTERVAL, BACKOFF_MULTIPLIER, JITTER_RATIO, MAX_RETRY_AFTER };
+```
+
+Aborts, timeouts, JSON parse errors, interceptor exceptions and `ReadableStream` bodies are never retried. Each attempt runs the interceptors again, and `timeout` covers all attempts.
 
 ### RetryPolicyConfig
 

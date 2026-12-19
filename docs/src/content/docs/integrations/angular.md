@@ -29,6 +29,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideNgxHttpClient({
       baseUrl: 'https://api.example.com/v1', // optional, for relative URLs
+      retry: 2,                              // optional, default retry for fetch() (idempotent methods)
       globalInterceptors: [
         // Add your interceptors here
       ]

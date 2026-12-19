@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SSE connection hooks: `onOpen` (each connection, with `status`, `headers`, `url` and `reconnected`), `onRetry` (each scheduled
   reconnect, with `attempt`, `delay` and the `error` that caused it) and `retryOnStatus` (return `false` to stop reconnecting after a
   status; by default every status reconnects). New types: `HttpSseOpenEvent`, `HttpSseRetryEvent`.
+- `retry` for `fetch()`, on a request or as a client default (`new HttpClient({ retry })`, also through
+  `provideNgxHttpClient`): `true`, a maximum number of retries, or `HttpRetryOptions`. By default only idempotent methods are retried, after a
+  network error or a 408/425/429/500/502/503/504 response, with exponential backoff and jitter or the server's `Retry-After`. Each attempt
+  runs the interceptors again, and `timeout` covers every attempt. New exports: `HttpRetry`, `HttpRetryOptions`, `HttpRetryContext`,
+  `HttpRetryEvent`, `FETCH_RETRY_DEFAULTS`.
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

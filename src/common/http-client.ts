@@ -2,6 +2,7 @@ import type {
   HttpInterceptorFn,
   HttpObserve,
   HttpRequest,
+  HttpRetry,
   HttpResponse,
   HttpStreamHandle,
   HttpStreamRequest,
@@ -48,6 +49,16 @@ export interface HttpClientOptions {
    * ```
    */
   baseUrl?: string;
+
+  /**
+   * Default `retry` for `fetch()` requests that don't set their own (`retry: false` on a request turns it off).
+   *
+   * @example
+   * ```typescript
+   * const client = new HttpClient({ retry: { maxRetries: 3 } });
+   * ```
+   */
+  retry?: HttpRetry;
 }
 
 /**
@@ -92,6 +103,7 @@ export interface HttpClientOptions {
 export class HttpClient {
   private readonly globalInterceptors: Array<HttpInterceptorFn>;
   private readonly baseUrl: string | undefined;
+  private readonly retry: HttpRetry | undefined;
 
   /**
    * Creates a new HttpClient instance.
@@ -115,6 +127,7 @@ export class HttpClient {
   constructor(options?: HttpClientOptions) {
     this.globalInterceptors = options?.globalInterceptors || [];
     this.baseUrl = options?.baseUrl;
+    this.retry = options?.retry;
   }
 
   /**
@@ -319,7 +332,7 @@ export class HttpClient {
    * @throws {HttpJsonParseError} When JSON parsing fails
    */
   async fetch(request: HttpRequest): Promise<unknown> {
-    return sendHttp(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+    return sendHttp(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, retry: this.retry });
   }
 
   /**

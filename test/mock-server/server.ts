@@ -206,6 +206,26 @@ async function createMockServer(config: MockServerConfig): Promise<{
         return new Response(null, { status: 307, headers: { Location: '/echo', ...corsHeaders } });
       }
 
+      // Fails the first ?failures=N requests per key with ?status (default 503, optional Retry-After: ?retryAfter),
+      // then answers { attempts, method } as JSON. Counts every request in hits (read back with /hits)
+      if (path === '/flaky') {
+        const key = url.searchParams.get('key') || 'default';
+        const failures = parseInt(url.searchParams.get('failures') || '1', 10);
+        const status = parseInt(url.searchParams.get('status') || '503', 10);
+        const retryAfter = url.searchParams.get('retryAfter');
+        const attempt = (hits.get(key) ?? 0) + 1;
+        hits.set(key, attempt);
+        if (attempt <= failures) {
+          return new Response(JSON.stringify({ error: 'flaky', attempt }), {
+            status,
+            headers: { 'Content-Type': 'application/json', ...(retryAfter ? { 'Retry-After': retryAfter } : {}), ...corsHeaders },
+          });
+        }
+        return new Response(JSON.stringify({ attempts: attempt, method: request.method }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+
       // SSE endpoint that answers 204 No Content ("stop reconnecting"), counting hits per key
       if (path === '/sse-no-content') {
         const key = url.searchParams.get('key') || 'default';

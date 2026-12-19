@@ -52,6 +52,7 @@ The `HttpClient` constructor accepts an optional configuration object:
 |----------|------|---------|-------------|
 | `globalInterceptors` | `HttpInterceptorFn[]` | `[]` | Array of interceptors applied to all requests made with this client |
 | `baseUrl` | `string` | — | Prepended to relative request URLs. Absolute URLs (`https://…`, `//host/…`) ignore it. Exactly one `/` joins both parts. |
+| `retry` | `HttpRetry` | — | Default [`retry`](/features/retry#retrying-regular-requests) for `fetch()` requests that don't set their own |
 
 ```typescript
 const api = new HttpClient({ baseUrl: 'https://api.example.com/v1' });

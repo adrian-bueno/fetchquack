@@ -12,3 +12,4 @@ export { fetchHttpStream, type FetchHttpStreamOptions } from './fetch-http-strea
 export { fetchSse, type FetchSseOptions } from './fetch-sse';
 export { SseParser, type SseParserOptions, DEFAULT_MAX_EVENT_SIZE } from './sse-parser';
 export { RetryPolicy, RETRY_DEFAULTS } from './retry-policy';
+export { FETCH_RETRY_DEFAULTS } from './fetch-retry';

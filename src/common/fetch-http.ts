@@ -9,7 +9,8 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponse, HttpResponseType } from './types';
+import type { HttpError, HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponse, HttpResponseType, HttpRetry } from './types';
+import { createFetchRetry, waitForRetry } from './fetch-retry';
 
 /**
  * Options for the {@link fetchHttp} function.
@@ -19,6 +20,8 @@ export interface FetchHttpOptions {
   globalInterceptors?: Array<HttpInterceptorFn>;
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
+  /** Default `retry` for requests that don't set their own */
+  retry?: HttpRetry;
 }
 
 /**
@@ -75,48 +78,80 @@ export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions)
   const responseType = resolveResponseType(request);
   // 'raw' leaves the body unread: the XHR progress strategy reads it as bytes so any format can be read from the Response
   const decodeToString = observe !== 'raw' && (responseType === 'json' || responseType === 'text');
-  // Build the request context that will be passed through interceptors
-  // (metadata can be used by interceptors to pass data)
-  const context = createRequestContext(request, {}, options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
+  // The request's own `retry` wins over the client default (`retry: false` disables it)
+  const retry = createFetchRetry(request.retry !== undefined ? request.retry : options?.retry, request.body);
 
   // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).
   // Both end the same interceptor chain, so interceptors, the status check and parsing are identical.
   const trackProgress = Boolean(request.onUploadProgress || request.onDownloadProgress);
-  // Aborts on the user's signal or when `timeout` expires (covers the whole call; with 'raw', until the response headers)
+  // Aborts on the user's signal or when `timeout` expires (covers the whole call, every attempt and the waits between them;
+  // with 'raw', until the response headers)
   const deadline = startDeadline(request.signal, request.timeout);
   // The context actually sent (interceptors may replace it), for error details
-  let sentContext = context;
-  const finalHandler = (ctx: HttpInterceptorContext) => {
+  let sentContext!: HttpInterceptorContext;
+  // The error thrown by the transport in the current attempt: only these count as network errors for `retry`
+  // (an exception thrown by an interceptor is not retried)
+  let transportError: unknown;
+  const finalHandler = async (ctx: HttpInterceptorContext) => {
     sentContext = ctx;
-    return trackProgress
-      ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, deadline.signal)
-      : executeFetch(ctx, deadline.signal);
+    try {
+      return await (trackProgress
+        ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, deadline.signal)
+        : executeFetch(ctx, deadline.signal));
+    } catch (error) {
+      transportError = error;
+      throw error;
+    }
+  };
+  /** Timeouts become HttpTimeoutError, HttpErrors are kept, aborts become HttpAbortError, other errors are wrapped */
+  const toError = (error: unknown, context: HttpInterceptorContext): HttpError => {
+    if (deadline.timedOut() && !request.signal?.aborted) return deadline.error(context, error);
+    return toHttpError(error, context, request.signal);
   };
 
   try {
-    const response = await executeInterceptorChain(context, interceptors, finalHandler);
+    for (let attempt = 0; ; attempt++) {
+      // A fresh context per attempt: interceptors run again (and may change headers) on every attempt
+      // (metadata can be used by interceptors to pass data)
+      const context = createRequestContext(request, {}, options?.baseUrl);
+      sentContext = context;
+      transportError = undefined;
+      let failure: HttpError;
+      let responseHeaders: Headers | undefined;
+      let networkError = false;
+      try {
+        const response = await executeInterceptorChain(context, interceptors, finalHandler);
+        if (response.ok) {
+          if (observe === 'raw') return response.response;
+          const data = await readBody(response.response, responseType, request.emptyBody);
+          if (observe !== 'response') return data;
+          const result: HttpResponse = {
+            data,
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+            // Responses built by the progress strategies have no url
+            url: response.response.url || sentContext.url,
+          };
+          return result;
+        }
+        failure = await createStatusError(response, sentContext, true);
+        responseHeaders = response.headers;
+      } catch (error) {
+        failure = toError(error, sentContext);
+        networkError = transportError !== undefined && (error === transportError || failure.cause === transportError);
+      }
 
-    if (!response.ok) {
-      throw await createStatusError(response, sentContext, true);
+      const delay = retry?.nextDelay(attempt, failure, sentContext, { networkError, responseHeaders });
+      if (delay === undefined) throw failure;
+      retry?.options.onRetry?.({ attempt: attempt + 1, delay, error: failure });
+      try {
+        await waitForRetry(delay, deadline.signal);
+      } catch (error) {
+        throw toError(error, sentContext);
+      }
     }
-
-    if (observe === 'raw') return response.response;
-    const data = await readBody(response.response, responseType, request.emptyBody);
-    if (observe !== 'response') return data;
-    const result: HttpResponse = {
-      data,
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-      // Responses built by the progress strategies have no url
-      url: response.response.url || sentContext.url,
-    };
-    return result;
-  } catch (error) {
-    if (deadline.timedOut() && !request.signal?.aborted) throw deadline.error(sentContext, error);
-    // HttpErrors are re-thrown as-is; aborts become HttpAbortError; other errors are wrapped
-    throw toHttpError(error, sentContext, request.signal);
   } finally {
     deadline.clear();
   }

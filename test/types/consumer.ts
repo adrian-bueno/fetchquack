@@ -106,6 +106,14 @@ async function requests() {
     url: '/user',
     observe: observeMode,
   });
+  // retry (1.2)
+  const retried: User = await client.fetch<User>({
+    method: 'GET',
+    url: '/user',
+    retry: { maxRetries: 3, statusCodes: [503], onRetry: ({ attempt, delay, error }) => [attempt, delay, error.statusCode] },
+  });
+  void retried;
+  void new HttpClient({ retry: 2 });
   const status: number = withMeta.status;
   const total: string | null = textMeta.headers.get('X-Total-Count');
   void status;
