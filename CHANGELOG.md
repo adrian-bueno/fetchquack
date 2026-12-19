@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   all concurrent requests and retries each request once, through the interceptors after it (place it before `authInterceptor`).
 - `headers` on every request (`fetch()`, `fetchStream()`, `sse()` and their iterables, and `NgxHttpClient`) also accepts a `Headers`
   instance or `[name, value]` pairs, like native `fetch`. Interceptors still see a plain object (`ctx.headers`). New exported type: `HttpHeadersInit`.
+- Bun 1.5 native compilation (`bun compile`) is tested on every release, and Bun 1.4 and 1.5 joined the test matrix. The docs list
+  `bun compile` support (Bun 1.5+).
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

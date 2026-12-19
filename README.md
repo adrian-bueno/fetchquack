@@ -86,7 +86,7 @@ Every release is tested on these versions:
 |---------|---------|
 | Browsers | Evergreen Chromium (Chrome, Edge), Firefox and Safari/WebKit |
 | Node.js | 22, 24, 26 (maintained LTS) |
-| Bun | 1.2+ |
+| Bun | 1.2+ (native executables with `bun compile` on 1.5+) |
 | Deno | 2.x |
 | Angular (`fetchquack/ngx`) | 17–22, with zone.js or zoneless |
 

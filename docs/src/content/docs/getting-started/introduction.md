@@ -18,7 +18,7 @@ fetchquack uses the native Fetch API under the hood, ensuring compatibility and 
 Write once, run anywhere:
 - **Browser** — Evergreen Chromium, Firefox and Safari/WebKit
 - **Node.js** — Version 22+
-- **Bun** — Version 1.2+
+- **Bun** — Version 1.2+ (native executables with `bun compile` on 1.5+)
 - **Deno** — Version 2.x
 
 ### First-Class Streaming Support
