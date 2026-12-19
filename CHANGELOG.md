@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `HttpRetryEvent`, `FETCH_RETRY_DEFAULTS`.
 - `requestIdInterceptor` (`fetchquack/interceptors/request-id`): adds a unique ID header (`X-Request-Id`, a UUID v4 by default) to
   same-origin requests and `allowedOrigins`, keeps an ID the request already has, and stores it in `ctx.metadata.requestId`.
+- `refreshTokenInterceptor` (`fetchquack/interceptors/refresh-token`): on a 401 (or a custom `shouldRefresh`), calls `refresh()` once for
+  all concurrent requests and retries each request once, through the interceptors after it (place it before `authInterceptor`).
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

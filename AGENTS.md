@@ -10,7 +10,7 @@ Canonical guide for AI coding agents (and humans) working on this repository.
 - `HttpClient.fetch()`: Promise-based requests (JSON / text / `Uint8Array`), with optional upload/download progress.
 - `HttpClient.fetchStream()`: callback-based streaming of the response body (text or binary chunks).
 - `HttpClient.sse()`: Server-Sent Events over any HTTP method, with request bodies, auto-reconnect (exponential backoff + jitter), `retry:` and `Last-Event-ID`.
-- Interceptors (middleware chain) plus built-ins: `auth`, `csrf`, `header`, `logging`, `request-id`.
+- Interceptors (middleware chain) plus built-ins: `auth`, `csrf`, `header`, `logging`, `refresh-token`, `request-id`.
 - Runs in browsers, Node.js, Bun and Deno. Includes an Angular wrapper `fetchquack/ngx` (`NgxHttpClient`, `provideNgxHttpClient`).
 - No runtime dependencies. Angular and RxJS are optional peers used only by `fetchquack/ngx`.
 

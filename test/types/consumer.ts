@@ -32,6 +32,7 @@ import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
 import { headerInterceptor } from 'fetchquack/interceptors/header';
 import { loggingInterceptor } from 'fetchquack/interceptors/logging';
 import { requestIdInterceptor } from 'fetchquack/interceptors/request-id';
+import { refreshTokenInterceptor } from 'fetchquack/interceptors/refresh-token';
 
 const timing: HttpInterceptorFn = async (ctx, next) => {
   ctx.headers['X-Start'] = String(Date.now());
@@ -47,6 +48,10 @@ const client = new HttpClient({
     authInterceptor({ getToken: () => 'token' }),
     csrfInterceptor(),
     headerInterceptor({ headers: { 'X-App': 'types' } }),
+    refreshTokenInterceptor({
+      refresh: async () => undefined,
+      shouldRefresh: (response, ctx) => response.status === 401 && ctx.method !== 'POST',
+    }),
     loggingInterceptor({ prefix: '[types]' }),
     requestIdInterceptor({ headerName: 'X-Correlation-Id', allowedOrigins: [/\.example$/], generateId: (ctx) => ctx.method }),
     timing,

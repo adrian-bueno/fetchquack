@@ -515,6 +515,20 @@ function csrfInterceptor(options?: {
 }): HttpInterceptorFn;
 ```
 
+### refreshTokenInterceptor
+
+On a `401` (or `shouldRefresh`), calls `refresh()` once (shared by concurrent requests) and retries the request once. Place it before `authInterceptor`.
+
+```typescript
+import { refreshTokenInterceptor } from 'fetchquack/interceptors/refresh-token';
+
+function refreshTokenInterceptor(options: {
+  refresh: () => Promise<unknown>;                       // Required
+  shouldRefresh?: (response: HttpInterceptorResponse, context: HttpInterceptorContext) => boolean; // Default: status 401
+  allowedOrigins?: OriginMatcher[];                      // Default: []. Other origins whose 401 triggers a refresh
+}): HttpInterceptorFn;
+```
+
 ### requestIdInterceptor
 
 Adds a unique ID header to same-origin requests and to `allowedOrigins`; stores it in `ctx.metadata.requestId`.

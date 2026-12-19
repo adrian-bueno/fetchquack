@@ -515,6 +515,22 @@ async function createMockServer(config: MockServerConfig): Promise<{
         });
       }
 
+      // Accepts only `Authorization: Bearer <?token>` (default 'valid'); anything else is 401. ?delay=ms delays the answer
+      if (path === '/protected') {
+        const expected = url.searchParams.get('token') || 'valid';
+        const delay = parseInt(url.searchParams.get('delay') || '0', 10);
+        if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+        if (request.headers.get('Authorization') !== `Bearer ${expected}`) {
+          return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json', ...corsHeaders },
+          });
+        }
+        return new Response(JSON.stringify({ ok: true }), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+
       // Auth endpoint - checks for authorization header
       if (path === '/auth') {
         const auth = request.headers.get('Authorization');

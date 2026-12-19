@@ -11,7 +11,7 @@ const DIST_DIR = join(ROOT_DIR, 'dist');
 const NGX_DIR = join(ROOT_DIR, 'ngx');
 
 // Interceptor names for dynamic configuration
-const INTERCEPTORS = ['auth', 'csrf', 'header', 'logging', 'request-id'] as const;
+const INTERCEPTORS = ['auth', 'csrf', 'header', 'logging', 'refresh-token', 'request-id'] as const;
 
 // Fields to exclude from the published package.json
 const PACKAGEJSON_EXCLUDED_FIELDS = ['private', 'workspaces', 'scripts', 'devDependencies', 'overrides', 'resolutions'];

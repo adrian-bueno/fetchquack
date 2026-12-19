@@ -179,6 +179,44 @@ headerInterceptor({
 })
 ```
 
+### Refresh Token Interceptor
+
+Refreshes expired credentials when a request gets a `401`, then sends the request again:
+
+```typescript
+import { authInterceptor } from 'fetchquack/interceptors/auth';
+import { refreshTokenInterceptor } from 'fetchquack/interceptors/refresh-token';
+
+const authClient = new HttpClient(); // makes the refresh call, without the refresh interceptor
+
+const client = new HttpClient({
+  globalInterceptors: [
+    refreshTokenInterceptor({
+      refresh: async () => {
+        const { accessToken } = await authClient.fetch({ method: 'POST', url: '/api/auth/refresh', credentials: 'include' });
+        tokenStore.set(accessToken);
+      },
+    }),
+    authInterceptor({ getToken: () => tokenStore.get() }), // after it: the retry gets the new token
+  ],
+});
+```
+
+**Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `refresh` | `() => Promise<unknown>` | *Required* | Refreshes the credentials (e.g. stores a new token where `getToken` reads it) |
+| `shouldRefresh` | `(response: HttpInterceptorResponse, context: HttpInterceptorContext) => boolean` | `status === 401` | Which responses need a refresh |
+| `allowedOrigins` | `(string \| RegExp)[]` | `[]` | Other origins whose responses can trigger a refresh, besides same-origin and relative URLs |
+
+- Concurrent requests that get a `401` share one `refresh()` call. A request that was sent before a refresh finished is retried without refreshing again.
+- Each request is retried at most once. If the retry fails too, or `refresh()` rejects, the `401` is returned and `fetch()` rejects with `HttpError(401)`.
+- Put it **before** `authInterceptor`: the retry goes through the interceptors after it again, so `authInterceptor` adds the new token.
+- Make the refresh call with a client that doesn't use this interceptor, or exclude its URL in `shouldRefresh`. A refresh request that waits for itself would never finish.
+- It works for `fetch()`, `fetchStream()` and each `sse()` connection attempt. Requests with a `ReadableStream` body aren't retried.
+- On servers (Node.js, Bun, Deno) there is no page origin: list your API in `allowedOrigins`.
+
 ### Request ID Interceptor
 
 Adds a unique ID header to each request, so you can follow it through server logs and traces:
