@@ -39,6 +39,14 @@ class HttpClient {
 | `parseJson: false` (deprecated) | `Promise<string>` |
 | `decodeToString: false` (deprecated) | `Promise<Uint8Array>` |
 
+`observe` picks what `fetch()` resolves:
+
+| `observe` | Returns |
+|---|---|
+| `'body'` (default) | The body, typed by `responseType` as above |
+| `'response'` | `Promise<HttpResponse<…>>`: the same body type wrapped with `status`, `statusText`, `headers` and `url` (e.g. `responseType: 'text'` → `Promise<HttpResponse<string>>`) |
+| `'raw'` | `Promise<Response>`: the native `Response` with its body unread (`responseType` is ignored) |
+
 [View detailed HttpClient documentation](/core/http-client)
 
 ### NgxHttpClient (Angular)
@@ -54,6 +62,8 @@ class NgxHttpClient {
   
   // Observable mode - auto-aborts on unsubscribe
   fetch<T>(request: NgxHttpRequestObservable & { returnObservable: true }): Observable<T | string | Uint8Array>;
+
+  // observe: 'response' → HttpResponse<T>, observe: 'raw' → Response (Promise or Observable)
   
   // Streaming - always Observable, auto-aborts on unsubscribe
   fetchStream(request: NgxHttpStreamRequest): Observable<string | Uint8Array>;
@@ -82,6 +92,7 @@ interface HttpRequest {
   signal?: AbortSignal;                     // Cancellation signal
   timeout?: number;                         // ms; the whole call. Rejects with HttpTimeoutError
   responseType?: HttpResponseType;          // 'json' (default) | 'text' | 'bytes' (Uint8Array)
+  observe?: HttpObserve;                    // 'body' (default) | 'response' (HttpResponse<T>) | 'raw' (native Response)
   emptyBody?: 'error' | 'undefined';        // Empty 2xx body with 'json': HttpJsonParseError (default) or undefined
   /** @deprecated Use responseType: 'text'. Removed from fetch() in 2.0. */
   parseJson?: boolean;
@@ -189,6 +200,20 @@ type HttpQueryParams = Record<string, HttpQueryValue | readonly HttpQueryValue[]
 ```
 
 ## Response Types
+
+### HttpResponse
+
+What `fetch()` resolves with `observe: 'response'`. Non-2xx statuses reject with `HttpError`, as in every mode.
+
+```typescript
+interface HttpResponse<T = any> {
+  data: T;              // Body read as responseType (parsed JSON by default)
+  status: number;       // 2xx status code
+  statusText: string;   // May be empty (e.g. HTTP/2)
+  headers: Headers;
+  url: string;          // Final URL (after redirects, when the runtime reports it), or the requested URL
+}
+```
 
 ### HttpProgressEvent
 

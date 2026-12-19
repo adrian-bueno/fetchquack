@@ -92,6 +92,22 @@ const bytes = await client.fetch({
 
 [Learn more about requests and responses](/core/requests-responses)
 
+#### Status, headers and the native Response
+
+`observe` picks what `fetch()` resolves. Everything else (interceptors, `timeout`, `retry`, progress, errors) works the same in every mode:
+
+```typescript
+// 'response': the body with the status and headers → HttpResponse<T>
+const { data, status, headers } = await client.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+const total = Number(headers.get('X-Total-Count'));
+
+// 'raw': the native Response with its body unread
+const response = await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' });
+const pdf = await response.blob();
+```
+
+`'body'` (resolve only the body) is the default. [Learn more](/core/requests-responses#status-headers-and-the-native-response)
+
 ### fetchStream()
 
 Streams response data chunk by chunk through callbacks. Returns `void` (not a Promise). Use `AbortController` to cancel the stream.

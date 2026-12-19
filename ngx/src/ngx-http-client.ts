@@ -1,6 +1,6 @@
 import { inject, Injectable, Injector } from '@angular/core';
 import { Observable } from 'rxjs';
-import { HttpClient, type SseEvent } from 'fetchquack';
+import { HttpClient, type HttpResponse, type SseEvent } from 'fetchquack';
 
 import { wrapInterceptorsNgContext } from './wrap-interceptor-ng-context';
 import type {
@@ -89,27 +89,99 @@ export class NgxHttpClient {
    *   responseType: 'bytes',
    *   returnObservable: true
    * }).subscribe(bytes => processImage(bytes));
+   *
+   * @example
+   * // Status and headers too (observe: 'response'), or the native Response (observe: 'raw')
+   * const { data, headers } = await this.http.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+   * const total = Number(headers.get('X-Total-Count'));
    */
-  fetch(request: NgxHttpRequestObservable & { responseType: 'text'; returnObservable: true }): Observable<string>;
-  fetch(request: NgxHttpRequest & { responseType: 'text'; returnObservable?: false }): Promise<string>;
-  fetch(request: NgxHttpRequestObservable & { responseType: 'bytes'; returnObservable: true }): Observable<Uint8Array>;
-  fetch(request: NgxHttpRequest & { responseType: 'bytes'; returnObservable?: false }): Promise<Uint8Array>;
+  // observe: 'raw' → the native Response with its body unread
+  fetch(request: NgxHttpRequestObservable & { observe: 'raw'; returnObservable: true }): Observable<Response>;
+  fetch(request: NgxHttpRequest & { observe: 'raw'; returnObservable?: false }): Promise<Response>;
+  // observe: 'response' → the body with the status and headers (HttpResponse)
+  fetch(
+    request: NgxHttpRequestObservable & { observe: 'response'; responseType: 'text'; returnObservable: true }
+  ): Observable<HttpResponse<string>>;
+  fetch(request: NgxHttpRequest & { observe: 'response'; responseType: 'text'; returnObservable?: false }): Promise<HttpResponse<string>>;
+  fetch(
+    request: NgxHttpRequestObservable & { observe: 'response'; responseType: 'bytes'; returnObservable: true }
+  ): Observable<HttpResponse<Uint8Array>>;
+  fetch(
+    request: NgxHttpRequest & { observe: 'response'; responseType: 'bytes'; returnObservable?: false }
+  ): Promise<HttpResponse<Uint8Array>>;
+  fetch<T = any>(
+    request: NgxHttpRequestObservable & {
+      observe: 'response';
+      responseType?: 'json';
+      parseJson?: true;
+      decodeToString?: true;
+      emptyBody: 'undefined';
+      returnObservable: true;
+    }
+  ): Observable<HttpResponse<T | undefined>>;
+  fetch<T = any>(
+    request: NgxHttpRequest & {
+      observe: 'response';
+      responseType?: 'json';
+      parseJson?: true;
+      decodeToString?: true;
+      emptyBody: 'undefined';
+      returnObservable?: false;
+    }
+  ): Promise<HttpResponse<T | undefined>>;
+  fetch<T = any>(
+    request: NgxHttpRequestObservable & {
+      observe: 'response';
+      responseType?: 'json';
+      parseJson?: true;
+      decodeToString?: true;
+      returnObservable: true;
+    }
+  ): Observable<HttpResponse<T>>;
+  fetch<T = any>(
+    request: NgxHttpRequest & {
+      observe: 'response';
+      responseType?: 'json';
+      parseJson?: true;
+      decodeToString?: true;
+      returnObservable?: false;
+    }
+  ): Promise<HttpResponse<T>>;
+  fetch(request: NgxHttpRequestObservable & { observe?: 'body'; responseType: 'text'; returnObservable: true }): Observable<string>;
+  fetch(request: NgxHttpRequest & { observe?: 'body'; responseType: 'text'; returnObservable?: false }): Promise<string>;
+  fetch(request: NgxHttpRequestObservable & { observe?: 'body'; responseType: 'bytes'; returnObservable: true }): Observable<Uint8Array>;
+  fetch(request: NgxHttpRequest & { observe?: 'body'; responseType: 'bytes'; returnObservable?: false }): Promise<Uint8Array>;
   /** @deprecated Use `responseType: 'bytes'` instead of `decodeToString: false`. */
   fetch(
-    request: NgxHttpRequestObservable & { responseType?: undefined; decodeToString: false; returnObservable: true }
+    request: NgxHttpRequestObservable & { observe?: 'body'; responseType?: undefined; decodeToString: false; returnObservable: true }
   ): Observable<Uint8Array>;
   /** @deprecated Use `responseType: 'bytes'` instead of `decodeToString: false`. */
-  fetch(request: NgxHttpRequest & { responseType?: undefined; decodeToString: false; returnObservable?: false }): Promise<Uint8Array>;
+  fetch(
+    request: NgxHttpRequest & { observe?: 'body'; responseType?: undefined; decodeToString: false; returnObservable?: false }
+  ): Promise<Uint8Array>;
   /** @deprecated Use `responseType: 'text'` instead of `parseJson: false`. */
   fetch(
-    request: NgxHttpRequestObservable & { responseType?: undefined; parseJson: false; decodeToString?: true; returnObservable: true }
+    request: NgxHttpRequestObservable & {
+      observe?: 'body';
+      responseType?: undefined;
+      parseJson: false;
+      decodeToString?: true;
+      returnObservable: true;
+    }
   ): Observable<string>;
   /** @deprecated Use `responseType: 'text'` instead of `parseJson: false`. */
   fetch(
-    request: NgxHttpRequest & { responseType?: undefined; parseJson: false; decodeToString?: true; returnObservable?: false }
+    request: NgxHttpRequest & {
+      observe?: 'body';
+      responseType?: undefined;
+      parseJson: false;
+      decodeToString?: true;
+      returnObservable?: false;
+    }
   ): Promise<string>;
   fetch<T = any>(
     request: NgxHttpRequestObservable & {
+      observe?: 'body';
       responseType?: 'json';
       parseJson?: true;
       decodeToString?: true;
@@ -119,6 +191,7 @@ export class NgxHttpClient {
   ): Observable<T | undefined>;
   fetch<T = any>(
     request: NgxHttpRequest & {
+      observe?: 'body';
       responseType?: 'json';
       parseJson?: true;
       decodeToString?: true;
@@ -127,42 +200,58 @@ export class NgxHttpClient {
     }
   ): Promise<T | undefined>;
   fetch<T = any>(
-    request: NgxHttpRequestObservable & { responseType?: 'json'; parseJson?: true; decodeToString?: true; returnObservable: true }
+    request: NgxHttpRequestObservable & {
+      observe?: 'body';
+      responseType?: 'json';
+      parseJson?: true;
+      decodeToString?: true;
+      returnObservable: true;
+    }
   ): Observable<T>;
   fetch<T = any>(
-    request: NgxHttpRequest & { responseType?: 'json'; parseJson?: true; decodeToString?: true; returnObservable?: false }
+    request: NgxHttpRequest & { observe?: 'body'; responseType?: 'json'; parseJson?: true; decodeToString?: true; returnObservable?: false }
   ): Promise<T>;
-  fetch<T = any>(
-    request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean }
-  ): Promise<T | string | Uint8Array> | Observable<T | string | Uint8Array> {
+  fetch(request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean }): Promise<unknown> | Observable<unknown> {
+    return this.run(request, (req) => this.httpClient.fetch(req));
+  }
+
+  /**
+   * Runs a Promise-based request in Promise or Observable mode, with the interceptors in the Angular injection context.
+   * In Observable mode the request is aborted when the subscriber unsubscribes.
+   */
+  private run<R>(
+    request: (NgxHttpRequest | NgxHttpRequestObservable) & { returnObservable?: boolean },
+    send: (request: NgxHttpRequest) => Promise<R>
+  ): Promise<R> | Observable<R> {
     // Wrap interceptors to run in Angular injection context
-    const wrappedRequest = {
-      ...request,
-      interceptors: wrapInterceptorsNgContext(request.interceptors, this.injector),
-    };
-
-    // Observable mode: manage AbortController internally
-    if (request.returnObservable) {
-      return new Observable<T | string | Uint8Array>((observer) => {
-        const abortController = new AbortController();
-
-        this.httpClient
-          .fetch<T>({ ...wrappedRequest, signal: abortController.signal })
-          .then((result: T | string | Uint8Array) => {
-            observer.next(result);
-            observer.complete();
-          })
-          .catch((error: unknown) => {
-            observer.error(error);
-          });
-
-        // Cleanup: abort request when Observable unsubscribed
-        return () => abortController.abort();
-      });
-    }
+    const { returnObservable, ...rest } = request;
+    const wrappedRequest: NgxHttpRequest = { ...rest, interceptors: wrapInterceptorsNgContext(request.interceptors, this.injector) };
 
     // Promise mode: pass through to base client
-    return this.httpClient.fetch<T>(wrappedRequest);
+    if (!returnObservable) return send(wrappedRequest);
+
+    // Observable mode: manage AbortController internally
+    return new Observable<R>((observer) => {
+      const abortController = new AbortController();
+      let settled = false;
+
+      send({ ...wrappedRequest, signal: abortController.signal })
+        .then((result) => {
+          settled = true;
+          observer.next(result);
+          observer.complete();
+        })
+        .catch((error: unknown) => {
+          settled = true;
+          observer.error(error);
+        });
+
+      // Cleanup: abort the request when unsubscribed before it settles. Not after: with observe: 'raw' the
+      // emitted Response's body is still unread, and aborting the signal would cancel reading it.
+      return () => {
+        if (!settled) abortController.abort();
+      };
+    });
   }
 
   /**

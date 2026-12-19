@@ -9,7 +9,7 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponseType } from './types';
+import type { HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponse, HttpResponseType } from './types';
 
 /**
  * Options for the {@link fetchHttp} function.
@@ -30,6 +30,8 @@ export interface FetchHttpOptions {
  * - `'json'` (default) → Response parsed as JSON
  * - `'text'` → Response returned as string
  * - `'bytes'` → Response returned as Uint8Array
+ *
+ * `observe: 'response'` / `'raw'` are honored too (see `HttpObserve`); the return type assumes the default `'body'`.
  *
  * **Progress tracking:**
  * Use `onUploadProgress` and `onDownloadProgress` callbacks to monitor transfer progress.
@@ -59,8 +61,20 @@ export interface FetchHttpOptions {
  * ```
  */
 export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHttpOptions): Promise<T | string | Uint8Array> {
+  return (await sendHttp(request, options)) as T | string | Uint8Array;
+}
+
+/**
+ * Sends a standard HTTP request and resolves what its `observe` option asks for:
+ * the body (`'body'`, default), `{ data, status, statusText, headers, url }` (`'response'`)
+ * or the native `Response` with its body unread (`'raw'`).
+ * @internal
+ */
+export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions): Promise<unknown> {
+  const observe = request.observe ?? 'body';
   const responseType = resolveResponseType(request);
-  const decodeToString = responseType === 'json' || responseType === 'text';
+  // 'raw' leaves the body unread: the XHR progress strategy reads it as bytes so any format can be read from the Response
+  const decodeToString = observe !== 'raw' && (responseType === 'json' || responseType === 'text');
   // Build the request context that will be passed through interceptors
   // (metadata can be used by interceptors to pass data)
   const context = createRequestContext(request, {}, options?.baseUrl);
@@ -69,7 +83,7 @@ export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHt
   // Progress tracking requires a different transport (XHR in browser, streams on server runtimes).
   // Both end the same interceptor chain, so interceptors, the status check and parsing are identical.
   const trackProgress = Boolean(request.onUploadProgress || request.onDownloadProgress);
-  // Aborts on the user's signal or when `timeout` expires (covers the whole call)
+  // Aborts on the user's signal or when `timeout` expires (covers the whole call; with 'raw', until the response headers)
   const deadline = startDeadline(request.signal, request.timeout);
   // The context actually sent (interceptors may replace it), for error details
   let sentContext = context;
@@ -87,7 +101,18 @@ export async function fetchHttp<T = any>(request: HttpRequest, options?: FetchHt
       throw await createStatusError(response, sentContext, true);
     }
 
-    return await readBody<T>(response.response, responseType, request.emptyBody);
+    if (observe === 'raw') return response.response;
+    const data = await readBody(response.response, responseType, request.emptyBody);
+    if (observe !== 'response') return data;
+    const result: HttpResponse = {
+      data,
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+      // Responses built by the progress strategies have no url
+      url: response.response.url || sentContext.url,
+    };
+    return result;
   } catch (error) {
     if (deadline.timedOut() && !request.signal?.aborted) throw deadline.error(sentContext, error);
     // HttpErrors are re-thrown as-is; aborts become HttpAbortError; other errors are wrapped

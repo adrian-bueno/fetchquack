@@ -10,6 +10,21 @@ import type { HttpRequestBase } from './http-request-base';
 export type HttpResponseType = 'json' | 'text' | 'bytes';
 
 /**
+ * What `fetch()` resolves (its `observe` option):
+ * - `'body'`: the body read as `responseType` (the default)
+ * - `'response'`: the body with the status and headers, as an {@link HttpResponse}
+ * - `'raw'`: the native `Response` with its body unread (interceptors, `retry` and the status check still apply;
+ *   `timeout` covers the wait for the response headers)
+ *
+ * @example
+ * ```typescript
+ * const { data, headers } = await client.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+ * const blob = await (await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' })).blob();
+ * ```
+ */
+export type HttpObserve = 'body' | 'response' | 'raw';
+
+/**
  * Configuration for standard HTTP requests.
  *
  * Used with `HttpClient.fetch()` for promise-based requests
@@ -45,6 +60,21 @@ export interface HttpRequest extends HttpRequestBase {
    * ```
    */
   responseType?: HttpResponseType;
+
+  /**
+   * What `fetch()` resolves: `'body'` (default), `'response'` (`{ data, status, statusText, headers, url }`)
+   * or `'raw'` (the native `Response` with its body unread). See {@link HttpObserve}.
+   *
+   * Set it as a literal on the call so the return type follows it: a request typed as the general `HttpRequest`
+   * is typed as if it resolved the body.
+   *
+   * @example
+   * ```typescript
+   * const { data, headers } = await client.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+   * const response = await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' });
+   * ```
+   */
+  observe?: HttpObserve;
 
   /**
    * Parse response as JSON. Default: true

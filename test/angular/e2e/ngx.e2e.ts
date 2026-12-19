@@ -44,6 +44,25 @@ test.describe('NgxHttpClient.fetch', () => {
     expect(JSON.parse(text).message).toBe('Hello, World!');
   });
 
+  test('reads the body as responseType', async ({ page }) => {
+    expect(await harness(page, 'fetchResponseType')).toEqual({ text: 'string', bytes: 5 });
+  });
+
+  test("observe: 'response' resolves data, status and headers as a Promise", async ({ page }) => {
+    const response = await harness<{ data: unknown; status: number; contentType: string }>(page, 'fetchObserveResponsePromise');
+    expect(response.data).toEqual({ status: 201 });
+    expect(response.status).toBe(201);
+    expect(response.contentType).toContain('application/json');
+  });
+
+  test("observe: 'response' resolves data and status as an Observable", async ({ page }) => {
+    expect(await harness(page, 'fetchObserveResponseObservable')).toEqual({ data: 'xxxx', status: 200 });
+  });
+
+  test("observe: 'raw' resolves the native Response (Promise and Observable)", async ({ page }) => {
+    expect(await harness(page, 'fetchObserveRaw')).toEqual({ promised: 6, observed: 'xx' });
+  });
+
   test('sends JSON bodies', async ({ page }) => {
     expect(await harness(page, 'fetchPost')).toEqual({ hello: 'angular' });
   });

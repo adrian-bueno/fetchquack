@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `responseType: 'json' | 'text' | 'bytes'` on `fetch()` (core and `NgxHttpClient`) picks how the response body is read; `'json'` is the default.
   It takes precedence over `parseJson` / `decodeToString`. New exported type: `HttpResponseType`.
+- `observe: 'body' | 'response' | 'raw'` on `fetch()` (core and `NgxHttpClient`, Promise or Observable) picks what it resolves:
+  the body (`'body'`, the default), the body with the status and headers as `{ data, status, statusText, headers, url }` (`'response'`,
+  new exported type `HttpResponse<T>`) or the native `Response` with its body unread (`'raw'`, e.g. for `blob()`). New exported type: `HttpObserve`.
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

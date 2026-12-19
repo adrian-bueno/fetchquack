@@ -1,5 +1,5 @@
-import type { HttpInterceptorFn, HttpRequest, HttpStreamRequest, HttpSseRequest } from './types';
-import { fetchHttp } from './fetch-http';
+import type { HttpInterceptorFn, HttpObserve, HttpRequest, HttpResponse, HttpStreamRequest, HttpSseRequest } from './types';
+import { sendHttp } from './fetch-http';
 import { fetchHttpStream } from './fetch-http-stream';
 import { fetchSse } from './fetch-sse';
 
@@ -104,6 +104,66 @@ export class HttpClient {
   }
 
   /**
+   * Sends an HTTP request and returns the native `Response` with its body unread (`observe: 'raw'`).
+   * Interceptors, `retry` and the status check (non-2xx rejects with `HttpError`) still apply;
+   * `timeout` covers the wait for the response headers. Read the body with any `Response` method.
+   *
+   * @param request - Request configuration with `observe: 'raw'`
+   * @returns Promise resolving to the native `Response`
+   *
+   * @example
+   * ```typescript
+   * const response = await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' });
+   * const blob = await response.blob();
+   * ```
+   */
+  async fetch(request: HttpRequest & { observe: 'raw' }): Promise<Response>;
+
+  /**
+   * Sends an HTTP request and returns the body as text, with the response status and headers (`observe: 'response'`).
+   *
+   * @param request - Request configuration with `observe: 'response'` and `responseType: 'text'`
+   * @returns Promise resolving to `{ data, status, statusText, headers, url }`
+   */
+  async fetch(request: HttpRequest & { observe: 'response'; responseType: 'text' }): Promise<HttpResponse<string>>;
+
+  /**
+   * Sends an HTTP request and returns the body as bytes, with the response status and headers (`observe: 'response'`).
+   *
+   * @param request - Request configuration with `observe: 'response'` and `responseType: 'bytes'`
+   * @returns Promise resolving to `{ data, status, statusText, headers, url }`
+   */
+  async fetch(request: HttpRequest & { observe: 'response'; responseType: 'bytes' }): Promise<HttpResponse<Uint8Array>>;
+
+  /**
+   * Sends an HTTP request and returns parsed JSON (or `undefined` for an empty body), with the response status and headers.
+   *
+   * @typeParam T - The expected type of the parsed JSON response
+   * @param request - Request configuration with `observe: 'response'` and `emptyBody: 'undefined'`
+   * @returns Promise resolving to `{ data, status, statusText, headers, url }`
+   */
+  async fetch<T = any>(
+    request: HttpRequest & { observe: 'response'; responseType?: 'json'; parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }
+  ): Promise<HttpResponse<T | undefined>>;
+
+  /**
+   * Sends an HTTP request and returns parsed JSON, with the response status and headers (`observe: 'response'`).
+   *
+   * @typeParam T - The expected type of the parsed JSON response
+   * @param request - Request configuration with `observe: 'response'`
+   * @returns Promise resolving to `{ data, status, statusText, headers, url }`
+   *
+   * @example
+   * ```typescript
+   * const { data, headers } = await client.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+   * const total = Number(headers.get('X-Total-Count'));
+   * ```
+   */
+  async fetch<T = any>(
+    request: HttpRequest & { observe: 'response'; responseType?: 'json'; parseJson?: true; decodeToString?: true }
+  ): Promise<HttpResponse<T>>;
+
+  /**
    * Sends an HTTP request and returns the body as text.
    *
    * @param request - Request configuration with `responseType: 'text'`
@@ -114,7 +174,7 @@ export class HttpClient {
    * const html = await client.fetch({ method: 'GET', url: '/api/page.html', responseType: 'text' });
    * ```
    */
-  async fetch(request: HttpRequest & { responseType: 'text' }): Promise<string>;
+  async fetch(request: HttpRequest & { observe?: 'body'; responseType: 'text' }): Promise<string>;
 
   /**
    * Sends an HTTP request and returns the body as bytes.
@@ -128,7 +188,7 @@ export class HttpClient {
    * const imageData = await client.fetch({ method: 'GET', url: '/api/image.png', responseType: 'bytes' });
    * ```
    */
-  async fetch(request: HttpRequest & { responseType: 'bytes' }): Promise<Uint8Array>;
+  async fetch(request: HttpRequest & { observe?: 'body'; responseType: 'bytes' }): Promise<Uint8Array>;
 
   /**
    * Sends an HTTP request and returns binary data.
@@ -142,7 +202,7 @@ export class HttpClient {
    * const imageData = await client.fetch({ method: 'GET', url: '/api/image.png', decodeToString: false });
    * ```
    */
-  async fetch(request: HttpRequest & { responseType?: undefined; decodeToString: false }): Promise<Uint8Array>;
+  async fetch(request: HttpRequest & { observe?: 'body'; responseType?: undefined; decodeToString: false }): Promise<Uint8Array>;
 
   /**
    * Sends an HTTP request and returns the response as text.
@@ -156,7 +216,9 @@ export class HttpClient {
    * const html = await client.fetch({ method: 'GET', url: '/api/page.html', parseJson: false });
    * ```
    */
-  async fetch(request: HttpRequest & { responseType?: undefined; parseJson: false; decodeToString?: true }): Promise<string>;
+  async fetch(
+    request: HttpRequest & { observe?: 'body'; responseType?: undefined; parseJson: false; decodeToString?: true }
+  ): Promise<string>;
 
   /**
    * Sends an HTTP request and returns parsed JSON, or `undefined` for an empty body (`204 No Content`).
@@ -171,7 +233,7 @@ export class HttpClient {
    * ```
    */
   async fetch<T = any>(
-    request: HttpRequest & { responseType?: 'json'; parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }
+    request: HttpRequest & { observe?: 'body'; responseType?: 'json'; parseJson?: true; decodeToString?: true; emptyBody: 'undefined' }
   ): Promise<T | undefined>;
 
   /**
@@ -199,7 +261,19 @@ export class HttpClient {
    * });
    * ```
    */
-  async fetch<T = any>(request: HttpRequest & { responseType?: 'json'; parseJson?: true; decodeToString?: true }): Promise<T>;
+  async fetch<T = any>(
+    request: HttpRequest & { observe?: 'body'; responseType?: 'json'; parseJson?: true; decodeToString?: true }
+  ): Promise<T>;
+
+  /**
+   * Sends an HTTP request whose `observe` mode is only known at runtime.
+   *
+   * @param request - Request configuration with `observe`
+   * @returns Promise resolving to the body, an `HttpResponse` or the native `Response`
+   */
+  async fetch<T = any>(
+    request: HttpRequest & { observe: HttpObserve }
+  ): Promise<T | string | Uint8Array | HttpResponse<T | string | Uint8Array> | Response>;
 
   /**
    * Sends an HTTP request whose response format is only known at runtime
@@ -218,16 +292,20 @@ export class HttpClient {
    * - `'text'`: Returns raw text as string
    * - `'bytes'`: Returns binary data as Uint8Array
    *
+   * What it resolves depends on `observe`:
+   * - `'body'` (default): the body read as `responseType`
+   * - `'response'`: `{ data, status, statusText, headers, url }` (`HttpResponse`)
+   * - `'raw'`: the native `Response` with its body unread
+   *
    * Supports progress tracking for uploads and downloads via callbacks.
    *
-   * @typeParam T - The expected response type
    * @param request - Request configuration
    * @returns Promise resolving to the response data
    * @throws {HttpError} When the request fails or returns a non-2xx status
    * @throws {HttpJsonParseError} When JSON parsing fails
    */
-  async fetch<T = any>(request: HttpRequest): Promise<T | string | Uint8Array> {
-    return fetchHttp<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+  async fetch(request: HttpRequest): Promise<unknown> {
+    return sendHttp(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 
   /**

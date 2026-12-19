@@ -23,6 +23,8 @@ import {
   type RetryPolicyConfig,
   type HttpQueryParams,
   type HttpFetchOptions,
+  type HttpResponse,
+  type HttpObserve,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
@@ -83,6 +85,36 @@ async function requests() {
   void asJson;
   void asJsonOrEmpty;
   void legacyLength;
+
+  // observe (1.2): 'response' resolves { data, status, statusText, headers, url }, 'raw' the native Response
+  const withMeta: HttpResponse<User> = await client.fetch<User>({ method: 'GET', url: '/user', observe: 'response' });
+  const textMeta: HttpResponse<string> = await client.fetch({ method: 'GET', url: '/page', responseType: 'text', observe: 'response' });
+  const bytesMeta: HttpResponse<Uint8Array> = await client.fetch({ method: 'GET', url: '/f', responseType: 'bytes', observe: 'response' });
+  const emptyMeta: HttpResponse<User | undefined> = await client.fetch<User>({
+    method: 'DELETE',
+    url: '/user',
+    emptyBody: 'undefined',
+    observe: 'response',
+  });
+  const raw: Response = await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' });
+  const explicitBody: User = await client.fetch<User>({ method: 'GET', url: '/user', observe: 'body' });
+  const explicitText: string = await client.fetch({ method: 'GET', url: '/page', responseType: 'text', observe: 'body' });
+  const observeMode: HttpObserve = Math.random() > 0.5 ? 'raw' : 'response';
+  const dynamic: User | string | Uint8Array | HttpResponse<User | string | Uint8Array> | Response = await client.fetch<User>({
+    method: 'GET',
+    url: '/user',
+    observe: observeMode,
+  });
+  const status: number = withMeta.status;
+  const total: string | null = textMeta.headers.get('X-Total-Count');
+  void status;
+  void total;
+  void bytesMeta;
+  void emptyMeta;
+  void raw;
+  void explicitBody;
+  void explicitText;
+  void dynamic;
 
   // A request built elsewhere and typed as the general HttpRequest (boolean flags)
   const request: HttpRequest = { method: 'POST', url: '/upload', body: { a: 1 }, parseJson: Math.random() > 0.5 };

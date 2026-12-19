@@ -29,6 +29,34 @@ export function installHarness(injector: Injector, angularVersion: string): void
       return http.fetch({ method: 'GET', url: `${api}/json`, parseJson: false });
     },
 
+    async fetchResponseType() {
+      const text = await http.fetch({ method: 'GET', url: `${api}/json`, responseType: 'text' });
+      const bytes = await firstValueFrom(
+        http.fetch({ method: 'GET', url: `${api}/download?size=5`, responseType: 'bytes', returnObservable: true })
+      );
+      return { text: typeof text, bytes: bytes instanceof Uint8Array ? bytes.length : -1 };
+    },
+
+    async fetchObserveResponsePromise() {
+      const response = await http.fetch<{ status: number }>({ method: 'GET', url: `${api}/status?code=201`, observe: 'response' });
+      return { data: response.data, status: response.status, contentType: response.headers.get('content-type') };
+    },
+
+    async fetchObserveResponseObservable() {
+      const response = await firstValueFrom(
+        http.fetch({ method: 'GET', url: `${api}/download?size=4`, responseType: 'text', observe: 'response', returnObservable: true })
+      );
+      return { data: response.data, status: response.status };
+    },
+
+    async fetchObserveRaw() {
+      const promised = await http.fetch({ method: 'GET', url: `${api}/download?size=6`, observe: 'raw' });
+      const observed = await firstValueFrom(
+        http.fetch({ method: 'GET', url: `${api}/download?size=2`, observe: 'raw', returnObservable: true })
+      );
+      return { promised: (await promised.blob()).size, observed: await observed.text() };
+    },
+
     async fetchPost() {
       return http.fetch<{ hello: string }>({ method: 'POST', url: `${api}/echo`, body: { hello: 'angular' } });
     },

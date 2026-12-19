@@ -130,6 +130,22 @@ export class UserComponent {
 }
 ```
 
+### Status, headers and the native Response
+
+`observe` works as in the core client, in Promise or Observable mode (`returnObservable: true`).
+`'response'` resolves `{ data, status, statusText, headers, url }` and `'raw'` the native `Response`:
+
+```typescript
+const { data, headers } = await this.http.fetch<User[]>({ method: 'GET', url: '/api/users', observe: 'response' });
+const total = Number(headers.get('X-Total-Count'));
+
+this.http.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw', returnObservable: true })
+  .subscribe(async (response) => this.download(await response.blob()));
+```
+
+Unsubscribing aborts the request only until the `Response` is emitted. With `'raw'`, reading its body afterwards is up to you
+(pass it through `response.body` or read it right away).
+
 ## Streaming Responses
 
 `fetchStream()` always returns an `Observable`. Each emission is a chunk of data. Unsubscribing automatically aborts the stream:

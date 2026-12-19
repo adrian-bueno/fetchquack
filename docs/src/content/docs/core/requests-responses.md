@@ -230,6 +230,41 @@ const url = URL.createObjectURL(blob);
 imageElement.src = url;
 ```
 
+### Status, Headers and the Native Response
+
+By default `fetch()` resolves only the body (`observe: 'body'`). The `observe` option changes that:
+
+| `observe` | Resolves |
+|---|---|
+| `'body'` (default) | The body, read as `responseType` |
+| `'response'` | `HttpResponse<T>`: `{ data, status, statusText, headers, url }` |
+| `'raw'` | The native `Response`, with its body unread |
+
+Use `'response'` when you also need the status or the response headers (pagination totals, `Location`, `ETag`…). `responseType` still applies:
+
+```typescript
+const { data, status, statusText, headers, url } = await client.fetch<User>({
+  method: 'POST',
+  url: '/api/users',
+  body: { name: 'Ana' },
+  observe: 'response',
+});
+
+console.log(status, headers.get('Location'), data.id);
+```
+
+`url` is the final URL after redirects when the runtime reports it, otherwise the requested URL.
+
+Use `'raw'` to read the body yourself, with any `Response` method (`blob()`, `formData()`, `body` as a stream…):
+
+```typescript
+const response = await client.fetch({ method: 'GET', url: '/report.pdf', observe: 'raw' });
+const pdf = await response.blob();
+```
+
+In every mode, interceptors run and non-2xx statuses reject with `HttpError`. With `'raw'`, `responseType` is ignored and `timeout`
+covers the wait for the response headers (reading the body afterwards is up to you; `signal` can still cancel it).
+
 ## Request Options
 
 ### Full Request Configuration
@@ -242,6 +277,7 @@ interface HttpRequest {
   body?: any;                               // Optional: Request body
   headers?: Record<string, string>;         // Optional: HTTP headers
   responseType?: 'json' | 'text' | 'bytes'; // Default: 'json' - how the body is read
+  observe?: 'body' | 'response' | 'raw';    // Default: 'body' - what fetch() resolves (see above)
   emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with responseType 'json'
   parseJson?: boolean;                      // Deprecated: use responseType: 'text'
   decodeToString?: boolean;                 // Deprecated: use responseType: 'bytes'
