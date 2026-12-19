@@ -10,3 +10,4 @@ export * from './http-fetch-options';
 export * from './http-response';
 export * from './http-stream-handle';
 export * from './http-retry-options';
+export * from './http-headers-init';

@@ -91,7 +91,7 @@ interface HttpRequest {
   url: string;                              // Required: Request URL (relative URLs use the client's baseUrl)
   query?: HttpQueryParams;                  // Query parameters appended to the URL
   body?: any;                               // Request body (objects auto-serialized to JSON)
-  headers?: Record<string, string>;         // HTTP headers (Content-Type auto-detected)
+  headers?: HttpHeadersInit;                // Object, Headers or [name, value][] (Content-Type auto-detected)
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
   signal?: AbortSignal;                     // Cancellation signal
   timeout?: number;                         // ms; the whole call (all retries). Rejects with HttpTimeoutError
@@ -122,7 +122,7 @@ interface HttpStreamRequestBinary {
   url: string;
   query?: HttpQueryParams;
   body?: any;
-  headers?: Record<string, string>;
+  headers?: HttpHeadersInit;                // Object, Headers or [name, value][]
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
@@ -137,7 +137,7 @@ interface HttpStreamRequestString {
   url: string;
   query?: HttpQueryParams;
   body?: any;
-  headers?: Record<string, string>;
+  headers?: HttpHeadersInit;                // Object, Headers or [name, value][]
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
@@ -158,7 +158,7 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
   url: string;
   query?: HttpQueryParams;
   body?: any;
-  headers?: Record<string, string>;
+  headers?: HttpHeadersInit;                // Object, Headers or [name, value][]
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
@@ -224,6 +224,14 @@ type HttpQueryValue = string | number | boolean | null | undefined;
 type HttpQueryParams = Record<string, HttpQueryValue | readonly HttpQueryValue[]>;
 
 // { page: 2, tag: ['a', 'b'], draft: undefined } → ?page=2&tag=a&tag=b
+```
+
+### HttpHeadersInit
+
+Request headers, in any form native `fetch` accepts. Interceptors see them as a plain object (`ctx.headers`).
+
+```typescript
+type HttpHeadersInit = Headers | Record<string, string> | ReadonlyArray<readonly [string, string]>;
 ```
 
 ## Response Types

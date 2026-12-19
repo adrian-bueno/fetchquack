@@ -57,6 +57,18 @@ export function installHarness(injector: Injector, angularVersion: string): void
       return { promised: (await promised.blob()).size, observed: await observed.text() };
     },
 
+    async fetchHeadersInit() {
+      const fromHeaders = await http.fetch<Record<string, string>>({
+        method: 'GET',
+        url: `${api}/headers`,
+        headers: new Headers({ 'X-Ngx': 'a' }),
+      });
+      const fromPairs = await firstValueFrom(
+        http.fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers`, headers: [['X-Ngx', 'b']], returnObservable: true })
+      );
+      return [fromHeaders['x-ngx'], fromPairs['x-ngx']];
+    },
+
     async fetchPost() {
       return http.fetch<{ hello: string }>({ method: 'POST', url: `${api}/echo`, body: { hello: 'angular' } });
     },

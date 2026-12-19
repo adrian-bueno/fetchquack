@@ -25,6 +25,7 @@ import {
   type HttpFetchOptions,
   type HttpResponse,
   type HttpObserve,
+  type HttpHeadersInit,
   type HttpStreamHandle,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
@@ -113,6 +114,12 @@ async function requests() {
     url: '/user',
     observe: observeMode,
   });
+  // headers as HeadersInit (1.2)
+  const pairs: HttpHeadersInit = [['X-A', '1']];
+  await client.fetch({ method: 'GET', url: '/user', headers: new Headers({ 'X-A': '1' }) });
+  await client.fetch({ method: 'GET', url: '/user', headers: pairs });
+  client.fetchStream({ method: 'GET', url: '/s', headers: [['X-A', '1']] });
+  client.sse({ method: 'GET', url: '/e', headers: new Headers() });
   // retry (1.2)
   const retried: User = await client.fetch<User>({
     method: 'GET',

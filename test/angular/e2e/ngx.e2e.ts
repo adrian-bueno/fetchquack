@@ -63,6 +63,10 @@ test.describe('NgxHttpClient.fetch', () => {
     expect(await harness(page, 'fetchObserveRaw')).toEqual({ promised: 6, observed: 'xx' });
   });
 
+  test('sends headers given as Headers or [name, value] pairs', async ({ page }) => {
+    expect(await harness(page, 'fetchHeadersInit')).toEqual(['a', 'b']);
+  });
+
   test('sends JSON bodies', async ({ page }) => {
     expect(await harness(page, 'fetchPost')).toEqual({ hello: 'angular' });
   });

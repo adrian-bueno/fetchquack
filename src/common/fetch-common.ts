@@ -11,7 +11,7 @@ import {
   type HttpFetchOptions,
   type HttpStreamHandle,
 } from './types';
-import { hasHeader } from './headers';
+import { hasHeader, toHeaderRecord } from './headers';
 import { buildUrl } from './url';
 
 /**
@@ -234,7 +234,7 @@ export function createRequestContext(
   request: HttpRequestBase,
   metadata: Record<string, any>,
   baseUrl?: string,
-  headers: Record<string, string> = { ...request.headers }
+  headers: Record<string, string> = toHeaderRecord(request.headers)
 ): HttpInterceptorContext {
   const body = request.body ?? null;
   ensureContentType(headers, body);

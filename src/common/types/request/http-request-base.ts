@@ -1,6 +1,7 @@
 import type { HttpInterceptorFn } from '../interceptor';
 import type { HttpQueryParams } from './http-query-params';
 import type { HttpFetchOptions } from './http-fetch-options';
+import type { HttpHeadersInit } from './http-headers-init';
 
 /**
  * Base configuration shared by all HTTP request types.
@@ -49,8 +50,18 @@ export interface HttpRequestBase extends HttpFetchOptions {
    */
   body?: any;
 
-  /** HTTP headers as key-value pairs */
-  headers?: Record<string, string>;
+  /**
+   * HTTP headers: a plain object, a `Headers` instance or `[name, value]` pairs (like native `fetch`).
+   * Interceptors see them as a plain object (`ctx.headers`).
+   *
+   * @example
+   * ```typescript
+   * headers: { Authorization: `Bearer ${token}` }
+   * headers: new Headers({ Authorization: `Bearer ${token}` })
+   * headers: [['Authorization', `Bearer ${token}`]]
+   * ```
+   */
+  headers?: HttpHeadersInit;
 
   /** Interceptor chain to process request/response */
   interceptors?: HttpInterceptorFn[];

@@ -13,7 +13,7 @@ import {
 } from './fetch-common';
 import { RetryPolicy } from './retry-policy';
 import { SseParser } from './sse-parser';
-import { deleteHeader, findHeaderName, hasHeader } from './headers';
+import { deleteHeader, findHeaderName, hasHeader, toHeaderRecord } from './headers';
 import { type HttpInterceptorFn, type HttpSseRequest, type HttpStreamHandle, HttpError, type SseEvent } from './types';
 
 /**
@@ -92,8 +92,9 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
   let abortController: AbortController | null = null;
   let isAborted = false; // True when user explicitly aborts
   // For resumable connections: seeded from a user-provided Last-Event-ID header (any casing)
-  const userLastEventIdHeader = findHeaderName(request.headers ?? {}, 'Last-Event-ID');
-  let lastEventId = userLastEventIdHeader ? request.headers![userLastEventIdHeader] : '';
+  const requestHeaders = toHeaderRecord(request.headers);
+  const userLastEventIdHeader = findHeaderName(requestHeaders, 'Last-Event-ID');
+  let lastEventId = userLastEventIdHeader ? requestHeaders[userLastEventIdHeader] : '';
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let currentReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let isFinished = false; // True once onComplete has been called (it is called at most once)
@@ -206,7 +207,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
     abortController = new AbortController();
 
     // Build headers with SSE-specific values
-    const headers = { ...request.headers };
+    const headers = { ...requestHeaders };
     // Send Last-Event-ID for resumable connections (replacing the user's header, whatever its casing)
     deleteHeader(headers, 'Last-Event-ID');
     if (lastEventId) headers['Last-Event-ID'] = lastEventId;

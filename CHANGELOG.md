@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same-origin requests and `allowedOrigins`, keeps an ID the request already has, and stores it in `ctx.metadata.requestId`.
 - `refreshTokenInterceptor` (`fetchquack/interceptors/refresh-token`): on a 401 (or a custom `shouldRefresh`), calls `refresh()` once for
   all concurrent requests and retries each request once, through the interceptors after it (place it before `authInterceptor`).
+- `headers` on every request (`fetch()`, `fetchStream()`, `sse()` and their iterables, and `NgxHttpClient`) also accepts a `Headers`
+  instance or `[name, value]` pairs, like native `fetch`. Interceptors still see a plain object (`ctx.headers`). New exported type: `HttpHeadersInit`.
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

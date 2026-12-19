@@ -147,6 +147,18 @@ await client.fetch({
 });
 ```
 
+`headers` accepts every form native `fetch` does (`HttpHeadersInit`): a plain object, a `Headers` instance or `[name, value]` pairs.
+Interceptors always see them as a plain object (`ctx.headers`):
+
+```typescript
+const headers = new Headers({ Authorization: 'Bearer token123' });
+await client.fetch({ method: 'GET', url: '/api/data', headers });
+
+await client.fetch({ method: 'GET', url: '/api/data', headers: [['Accept', 'application/json']] });
+```
+
+Names keep their casing, except from a `Headers` instance (which stores them in lowercase). Repeated names in a list are joined with `, `.
+
 ## Handling Responses
 
 ### JSON Response (Default)
@@ -275,7 +287,7 @@ interface HttpRequest {
   url: string;                              // Required: Request URL
   query?: HttpQueryParams;                  // Optional: Query parameters
   body?: any;                               // Optional: Request body
-  headers?: Record<string, string>;         // Optional: HTTP headers
+  headers?: HttpHeadersInit;                // Optional: object, Headers or [name, value][]
   responseType?: 'json' | 'text' | 'bytes'; // Default: 'json' - how the body is read
   observe?: 'body' | 'response' | 'raw';    // Default: 'body' - what fetch() resolves (see above)
   emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with responseType 'json'
