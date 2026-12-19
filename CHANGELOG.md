@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `observe: 'body' | 'response' | 'raw'` on `fetch()` (core and `NgxHttpClient`, Promise or Observable) picks what it resolves:
   the body (`'body'`, the default), the body with the status and headers as `{ data, status, statusText, headers, url }` (`'response'`,
   new exported type `HttpResponse<T>`) or the native `Response` with its body unread (`'raw'`, e.g. for `blob()`). New exported type: `HttpObserve`.
+- `fetchStream()` and `sse()` (and the low-level `fetchHttpStream()` / `fetchSse()`) return an `HttpStreamHandle` instead of `void`:
+  `close()` stops them silently, like aborting `signal`, and `done` resolves once they have ended (completed, failed or closed). `done` never rejects.
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

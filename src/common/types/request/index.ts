@@ -8,3 +8,4 @@ export * from './sse-event';
 export * from './http-query-params';
 export * from './http-fetch-options';
 export * from './http-response';
+export * from './http-stream-handle';

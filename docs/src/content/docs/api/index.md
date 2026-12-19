@@ -20,11 +20,11 @@ class HttpClient {
   // Standard HTTP request - returns parsed response
   fetch<T>(request: HttpRequest): Promise<T | string | Uint8Array>;
   
-  // Streaming - delivers chunks via callbacks, returns void
-  fetchStream(request: HttpStreamRequest): void;
+  // Streaming - delivers chunks via callbacks; returns a handle { close(), done }
+  fetchStream(request: HttpStreamRequest): HttpStreamHandle;
   
-  // Server-Sent Events - delivers events via callbacks, returns void
-  sse<T>(request: HttpSseRequest): void;
+  // Server-Sent Events - delivers events via callbacks; returns a handle { close(), done }
+  sse<T>(request: HttpSseRequest): HttpStreamHandle;
 }
 ```
 
@@ -212,6 +212,17 @@ interface HttpResponse<T = any> {
   statusText: string;   // May be empty (e.g. HTTP/2)
   headers: Headers;
   url: string;          // Final URL (after redirects, when the runtime reports it), or the requested URL
+}
+```
+
+### HttpStreamHandle
+
+Returned by `fetchStream()` and `sse()`.
+
+```typescript
+interface HttpStreamHandle {
+  close(): void;          // Stop silently (like aborting signal); no reconnect. Idempotent
+  readonly done: Promise<void>; // Resolves once ended: after onComplete, a final onError, or close/abort. Never rejects
 }
 ```
 
@@ -457,8 +468,8 @@ import { fetchHttp, fetchHttpStream, fetchSse, SseParser, RetryPolicy, RETRY_DEF
 
 // Same as HttpClient.fetch / fetchStream / sse, with the client options passed explicitly
 function fetchHttp<T = any>(request: HttpRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): Promise<T | string | Uint8Array>;
-function fetchHttpStream(request: HttpStreamRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): void;
-function fetchSse<T = any>(request: HttpSseRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): void;
+function fetchHttpStream(request: HttpStreamRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): HttpStreamHandle;
+function fetchSse<T = any>(request: HttpSseRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): HttpStreamHandle;
 
 // Incremental SSE parser (WHATWG event stream format)
 class SseParser<T = any> {

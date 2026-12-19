@@ -9,6 +9,7 @@ import {
   HttpAbortError,
   HttpTimeoutError,
   type HttpFetchOptions,
+  type HttpStreamHandle,
 } from './types';
 import { hasHeader } from './headers';
 import { buildUrl } from './url';
@@ -411,4 +412,48 @@ function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
     b.addEventListener('abort', abortFrom(b), { once: true, signal: controller.signal });
   }
   return controller.signal;
+}
+
+/**
+ * Lifecycle of a `fetchStream()` / `sse()` call: an internal signal that follows the user's signal and `close()`,
+ * and the `done` promise, settled once by `end()`.
+ * @internal
+ */
+export interface StreamControl {
+  /** Aborts when the user's signal aborts or `close()` is called */
+  signal: AbortSignal;
+  /** The public handle */
+  handle: HttpStreamHandle;
+  /** Marks the stream as ended for good (first call wins); `error` is the error that ended it, if any */
+  end(error?: Error): void;
+}
+
+/**
+ * Creates the {@link StreamControl} of a `fetchStream()` / `sse()` call.
+ * @param userSignal - The request's `signal`
+ * @param onEnd - Internal hook, called once with the error that ended the stream (if any)
+ * @internal
+ */
+export function createStreamControl(userSignal: AbortSignal | undefined, onEnd?: (error?: Error) => void): StreamControl {
+  const controller = new AbortController();
+  let ended = false;
+  let resolveDone!: () => void;
+  const done = new Promise<void>((resolve) => {
+    resolveDone = resolve;
+  });
+  const followUser = () => controller.abort(userSignal?.reason);
+  if (userSignal?.aborted) controller.abort(userSignal.reason);
+  else userSignal?.addEventListener('abort', followUser, { once: true });
+
+  return {
+    signal: controller.signal,
+    handle: { close: () => controller.abort(), done },
+    end(error?: Error) {
+      if (ended) return;
+      ended = true;
+      userSignal?.removeEventListener('abort', followUser);
+      onEnd?.(error);
+      resolveDone();
+    },
+  };
 }

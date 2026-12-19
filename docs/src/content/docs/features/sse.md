@@ -7,14 +7,25 @@ fetchquack provides a complete implementation of the [SSE specification](https:/
 
 ## How It Works
 
-`sse()` returns `void` and delivers events through callbacks:
+`sse()` delivers events through callbacks:
 - `onEvent` -- Called for each parsed SSE event
 - `onError` -- Called on connection errors
 - `onComplete` -- Called once when the connection ends for good: the server closed the stream (or failed) and `autoReconnect` is off, the server replied `204`, the `Content-Type` is not `text/event-stream`, or the maximum number of retries was reached. Not called when you abort.
 
 If `onEvent` (or `onComplete`) throws, the exception is passed unchanged to `onError` and the connection is not affected: no reconnect, and later events keep arriving. Without `onError`, it's rethrown asynchronously, like an exception in a DOM event listener. `fetchStream()` handles `onData` the same way.
 
-Use `AbortController` to close the connection.
+It returns a handle (`HttpStreamHandle`) rather than a Promise. `close()` closes the connection and stops reconnecting, like aborting
+the request's `signal` (no `onComplete`). `done` is a Promise that resolves once the connection has ended for good: after `onComplete`, or when closed. It never rejects.
+
+```typescript
+const events = client.sse({ method: 'GET', url: '/api/events', autoReconnect: true, onEvent: (e) => console.log(e.data) });
+
+// Later
+events.close();
+await events.done;
+```
+
+You can also close the connection with an `AbortController`.
 
 ## Basic SSE Connection
 

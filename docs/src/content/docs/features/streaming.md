@@ -16,12 +16,16 @@ Streaming is beneficial when:
 
 ## How It Works
 
-`fetchStream()` returns `void` and delivers data through callbacks:
+`fetchStream()` delivers data through callbacks:
 - `onData` -- Called for each chunk of data
 - `onError` -- Called if an error occurs
 - `onComplete` -- Called when the stream ends
 
-Use `AbortController` to cancel the stream at any time. Cancelling is silent: neither `onError` nor `onComplete` is called, whether the
+It returns a handle (`HttpStreamHandle`) rather than a Promise:
+- `close()` -- Cancels the stream, like aborting the request's `signal`
+- `done` -- A Promise that resolves once the stream has ended: after `onComplete`, after a final `onError`, or when cancelled. It never rejects.
+
+Cancel with `close()` or an `AbortController` at any time. Cancelling is silent: neither `onError` nor `onComplete` is called, whether the
 stream was still waiting for the response or already delivering chunks.
 
 A few guarantees:
@@ -300,7 +304,21 @@ client.fetchStream({
 
 ## Cancellation
 
-Use `AbortController` to cancel streams:
+Call `close()` on the returned handle, and await `done` if you need to know when the stream has stopped:
+
+```typescript
+const stream = client.fetchStream({
+  method: 'GET',
+  url: '/api/long-stream',
+  decodeToString: true,
+  onData: (chunk) => console.log(chunk),
+});
+
+stopButton.onclick = () => stream.close();
+await stream.done; // completed, failed or closed
+```
+
+An `AbortController` works the same way, and is handy when one signal cancels several requests:
 
 ```typescript
 const controller = new AbortController();

@@ -1,4 +1,12 @@
-import type { HttpInterceptorFn, HttpObserve, HttpRequest, HttpResponse, HttpStreamRequest, HttpSseRequest } from './types';
+import type {
+  HttpInterceptorFn,
+  HttpObserve,
+  HttpRequest,
+  HttpResponse,
+  HttpStreamHandle,
+  HttpStreamRequest,
+  HttpSseRequest,
+} from './types';
 import { sendHttp } from './fetch-http';
 import { fetchHttpStream } from './fetch-http-stream';
 import { fetchSse } from './fetch-sse';
@@ -316,9 +324,10 @@ export class HttpClient {
    * raw binary (Uint8Array) or decoded text (string).
    *
    * **Important:** This method is callback-based and returns immediately.
-   * Use an AbortController to cancel the stream.
+   * Cancel the stream with the returned handle's `close()` or with an AbortController.
    *
    * @param request - Request configuration with streaming callbacks
+   * @returns A handle: `close()` stops the stream silently, `done` resolves once it has ended (completed, failed or closed)
    *
    * @example
    * ```typescript
@@ -345,10 +354,15 @@ export class HttpClient {
    *
    * // Cancel the stream
    * controller.abort();
+   *
+   * // Or use the returned handle
+   * const stream = client.fetchStream({ method: 'GET', url: '/api/logs', decodeToString: true, onData: print });
+   * stopButton.onclick = () => stream.close();
+   * await stream.done;
    * ```
    */
-  fetchStream(request: HttpStreamRequest): void {
-    fetchHttpStream(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+  fetchStream(request: HttpStreamRequest): HttpStreamHandle {
+    return fetchHttpStream(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 
   /**
@@ -364,10 +378,11 @@ export class HttpClient {
    * - Support for custom event types
    *
    * **Important:** This method is callback-based and returns immediately.
-   * Use an AbortController to close the connection.
+   * Close the connection with the returned handle's `close()` or with an AbortController.
    *
    * @typeParam T - The expected type of the event data (when parseJson is true)
    * @param request - SSE request configuration with event callbacks
+   * @returns A handle: `close()` closes the connection (no reconnect), `done` resolves once it has ended for good
    *
    * @example
    * ```typescript
@@ -402,9 +417,13 @@ export class HttpClient {
    *
    * // Close the connection
    * controller.abort();
+   *
+   * // Or use the returned handle
+   * const events = client.sse({ method: 'GET', url: '/api/events', autoReconnect: true, onEvent: console.log });
+   * events.close();
    * ```
    */
-  sse<T = any>(request: HttpSseRequest<T>): void {
-    fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+  sse<T = any>(request: HttpSseRequest<T>): HttpStreamHandle {
+    return fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
   }
 }

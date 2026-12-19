@@ -110,7 +110,7 @@ const pdf = await response.blob();
 
 ### fetchStream()
 
-Streams response data chunk by chunk through callbacks. Returns `void` (not a Promise). Use `AbortController` to cancel the stream.
+Streams response data chunk by chunk through callbacks. Returns a handle (not a Promise): `close()` cancels the stream and `done` resolves once it has ended. An `AbortController` signal works too.
 
 ```typescript
 const controller = new AbortController();
@@ -133,7 +133,7 @@ client.fetchStream({
 
 ### sse()
 
-Connects to a Server-Sent Events endpoint with automatic event parsing and reconnection support. Returns `void` (not a Promise). Use `AbortController` to close the connection.
+Connects to a Server-Sent Events endpoint with automatic event parsing and reconnection support. Returns a handle (not a Promise): `close()` closes the connection without reconnecting and `done` resolves once it has ended for good. An `AbortController` signal works too.
 
 ```typescript
 const controller = new AbortController();

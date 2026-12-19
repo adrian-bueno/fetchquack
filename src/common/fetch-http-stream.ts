@@ -8,8 +8,9 @@ import {
   toHttpError,
   isAbortError,
   startDeadline,
+  createStreamControl,
 } from './fetch-common';
-import { type HttpInterceptorFn, type HttpStreamRequest, HttpError } from './types';
+import { type HttpInterceptorFn, type HttpStreamHandle, type HttpStreamRequest, HttpError } from './types';
 
 /**
  * Options for the {@link fetchHttpStream} function.
@@ -35,6 +36,7 @@ export interface FetchHttpStreamOptions {
  *
  * @param request - Request configuration with streaming callbacks
  * @param options - Global options including interceptors
+ * @returns A handle: `close()` stops the stream, `done` resolves once it has ended
  *
  * @example
  * ```typescript
@@ -51,14 +53,34 @@ export interface FetchHttpStreamOptions {
  * });
  * ```
  */
-export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpStreamOptions): void {
+export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpStreamOptions): HttpStreamHandle {
+  return runHttpStream(request, options);
+}
+
+/**
+ * {@link fetchHttpStream}, with an internal hook called once when the stream ends (with the error that ended it, if any).
+ * @internal
+ */
+export function runHttpStream(
+  request: HttpStreamRequest,
+  options?: FetchHttpStreamOptions,
+  onEnd?: (error?: Error) => void
+): HttpStreamHandle {
+  // Follows the user's signal and close(); settles `done`
+  const control = createStreamControl(request.signal, onEnd);
+  const signal = control.signal;
+  const fail = (error: Error) => {
+    request.onError?.(error);
+    control.end(error);
+  };
+
   // Build request context for the interceptor chain (`streaming` lets interceptors detect streaming requests)
   const context = createRequestContext(request, { streaming: true }, options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response
-  // Aborts on the user's signal, or when `timeout` expires before the response headers arrive
-  const deadline = startDeadline(request.signal, request.timeout);
+  // Aborts on the user's signal or close(), or when `timeout` expires before the response headers arrive
+  const deadline = startDeadline(signal, request.timeout);
   // The context actually sent (interceptors may replace it), for error details
   let sentContext = context;
   executeInterceptorChain(context, interceptors, (ctx) => {
@@ -68,13 +90,18 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
     .then(async (response) => {
       // The response has started: the timeout no longer applies
       deadline.clear();
+      if (signal.aborted) {
+        response.response.body?.cancel().catch(() => {});
+        control.end();
+        return;
+      }
       if (!response.ok) {
         // Release the error response body (keep-alive connections, Deno resource tracking)
-        request.onError?.(await createStatusError(response, sentContext, false));
+        fail(await createStatusError(response, sentContext, false));
         return;
       }
       if (!response.response.body) {
-        request.onError?.(new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method }));
+        fail(new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method }));
         return;
       }
 
@@ -85,18 +112,24 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
       // Read chunks until the stream ends
       // onData's chunk type matches decodeToString (string with a decoder, Uint8Array without)
       const onData = request.onData as ((chunk: Uint8Array | string) => void) | undefined;
-      void readStream(reader, decoder, onData, request.onError, request.onComplete, deadline.signal);
+      const error = await readStream(reader, decoder, onData, request.onError, request.onComplete, signal);
+      control.end(error);
     })
     .catch((error) => {
       deadline.clear();
-      if (deadline.timedOut() && !request.signal?.aborted) {
-        request.onError?.(deadline.error(sentContext, error));
+      if (deadline.timedOut() && !signal.aborted) {
+        fail(deadline.error(sentContext, error));
         return;
       }
       // An abort is expected when the user cancels - don't report it as an error
-      if (isAbortError(error, request.signal)) return;
-      request.onError?.(toHttpError(error, sentContext, request.signal));
+      if (isAbortError(error, signal)) {
+        control.end();
+        return;
+      }
+      fail(toHttpError(error, sentContext, signal));
     });
+
+  return control.handle;
 }
 
 /**
@@ -108,6 +141,7 @@ export function fetchHttpStream(request: HttpStreamRequest, options?: FetchHttpS
  * @param onError - Callback for errors
  * @param onComplete - Callback when stream ends
  * @param signal - The request's signal: a read that fails because it was aborted is not an error
+ * @returns The error that ended the stream, if any (already passed to `onError`)
  */
 async function readStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -116,7 +150,7 @@ async function readStream(
   onError?: (error: Error) => void,
   onComplete?: () => void,
   signal?: AbortSignal
-): Promise<void> {
+): Promise<Error | undefined> {
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -132,13 +166,15 @@ async function readStream(
   } catch (error) {
     reader.cancel().catch(() => {}); // Prevent resource leaks
     // The user cancelled mid-stream: stop silently, like an abort before the response
-    if (signal?.aborted) return;
-    onError?.(new HttpError(0, 'Stream read failed', error as Error));
-    return;
+    if (signal?.aborted) return undefined;
+    const readError = new HttpError(0, 'Stream read failed', error as Error);
+    onError?.(readError);
+    return readError;
   }
 
   // Flush the decoder: an incomplete trailing UTF-8 sequence becomes U+FFFD instead of being lost
   const tail = decoder?.decode();
   if (tail) invokeCallback(onData, onError, tail);
   invokeCallback(onComplete, onError);
+  return undefined;
 }

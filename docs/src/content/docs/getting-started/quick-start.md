@@ -91,7 +91,7 @@ const imageData = await client.fetch({
 
 ## Streaming Responses
 
-Stream response data chunk by chunk. `fetchStream()` returns `void` and delivers data through callbacks. Use `AbortController` to cancel:
+Stream response data chunk by chunk. `fetchStream()` delivers data through callbacks and returns a handle with `close()` and `done`. An `AbortController` also cancels it:
 
 ```typescript
 const controller = new AbortController();
@@ -118,7 +118,7 @@ client.fetchStream({
 
 ## Server-Sent Events
 
-Handle SSE with automatic reconnection. `sse()` also returns `void` and uses callbacks:
+Handle SSE with automatic reconnection. `sse()` also uses callbacks and returns a handle with `close()` and `done`:
 
 ```typescript
 const controller = new AbortController();

@@ -25,6 +25,7 @@ import {
   type HttpFetchOptions,
   type HttpResponse,
   type HttpObserve,
+  type HttpStreamHandle,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
 import { csrfInterceptor } from 'fetchquack/interceptors/csrf';
@@ -135,6 +136,12 @@ function streaming(controller: AbortController) {
   };
   client.fetchStream(textStream);
   client.fetchStream({ method: 'GET', url: '/bin', onData: (chunk: Uint8Array) => chunk.byteLength });
+
+  // fetchStream() and sse() return a handle (1.2)
+  const handle: HttpStreamHandle = client.fetchStream(textStream);
+  const ended: Promise<void> = handle.done;
+  handle.close();
+  void ended;
 
   const retryPolicy: RetryPolicyConfig = { maxRetries: 3, initialInterval: 1000, jitterRatio: 0.5 };
   // Deprecated, but still accepted in 1.x
