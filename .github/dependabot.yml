@@ -1,12 +1,19 @@
-# Dependency updates. Angular test apps pin one major each on purpose, so only
-# minor/patch updates are proposed for them; new majors are added as new apps.
-# The ngx build workspace stays on the oldest supported Angular major on purpose.
+# Dependency updates.
+# - Minor/patch updates are grouped into one PR per ecosystem; majors get their own group, so a breaking major
+#   (which usually needs code changes) doesn't block the safe updates.
+# - cooldown: new releases are only proposed after a few days (fewer PRs, and time for a bad release to be yanked).
+# - Angular test apps pin one major each on purpose: only minor/patch updates are proposed, and new majors are added
+#   as new apps. TypeScript and zone.js are tied to each Angular major's peer ranges, so they're not updated here.
+# - The ngx build workspace stays on the Angular 18 toolchain (TypeScript 5.5) on purpose.
+# - Security overrides in the Angular apps are reviewed by hand (see "Angular apps" in README-tests.md).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
@@ -17,10 +24,16 @@ updates:
       - /test
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     groups:
       dev-dependencies:
         patterns: ['*']
         update-types: [minor, patch]
+      dev-dependencies-major:
+        patterns: ['*']
+        update-types: [major]
 
   - package-ecosystem: bun
     directories:
@@ -33,9 +46,13 @@ updates:
       - /test/angular/v22
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
+      - dependency-name: typescript
+      - dependency-name: zone.js
     groups:
       angular:
         patterns: ['*']
@@ -44,6 +61,13 @@ updates:
     directory: /docs
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     groups:
       docs:
         patterns: ['*']
+        update-types: [minor, patch]
+      docs-major:
+        patterns: ['*']
+        update-types: [major]

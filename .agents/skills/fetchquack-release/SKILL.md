@@ -78,3 +78,12 @@ Workflow hygiene:
 - Third-party actions are pinned by commit SHA, with the version in a comment. Dependabot proposes the updates.
 - Every workflow declares least-privilege `permissions`.
 - CI installs use frozen lockfiles.
+
+Dependency updates (`.github/dependabot.yml`):
+- Dependabot opens one grouped PR per ecosystem for minor/patch updates and a separate one for majors, after a cooldown.
+  A failing major PR doesn't hold back the minor/patch one. Close it and do the major by hand on a `chore/deps-<name>` branch
+  (one `chore(deps): …` commit per manifest, with any code or config changes it needs, plus `bun audit` / `npm audit` before and after).
+- A Dependabot PR built on an old `main` can fail for reasons fixed since then: comment `@dependabot rebase` before debugging it.
+- Dev dependencies don't ship (the published package has no runtime dependencies), so they get no CHANGELOG line.
+- The `ngx/` build and the Angular test apps keep their Angular major, TypeScript and zone.js on purpose.
+  Patch advisories in their transitive tooling with `overrides` (see "Angular apps" in `README-tests.md`) and rerun `bun run test:angular`.
