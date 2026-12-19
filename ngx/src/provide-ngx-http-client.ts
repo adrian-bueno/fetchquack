@@ -1,6 +1,7 @@
 import { type EnvironmentProviders, Injector, makeEnvironmentProviders } from '@angular/core';
 import { HttpClient, type HttpClientOptions } from 'fetchquack';
 
+import { NgxHttpClient } from './ngx-http-client';
 import { wrapInterceptorsNgContext } from './wrap-interceptor-ng-context';
 
 /**
@@ -19,6 +20,10 @@ export interface ProvideNgxHttpClientOptions extends HttpClientOptions {}
  *
  * Interceptors provided here will run in Angular's injection context,
  * allowing them to use `inject()` to access Angular services.
+ *
+ * It can also be used in a lazy route's (or lazy module's) `providers`: `NgxHttpClient` and the signal helpers
+ * injected under that route then use the route's client. It replaces the root client there (the root's global
+ * interceptors don't run), and the rest of the app keeps using the root one.
  *
  * @param options - Optional configuration including global interceptors
  * @returns EnvironmentProviders for Angular's provider array
@@ -54,6 +59,16 @@ export interface ProvideNgxHttpClientOptions extends HttpClientOptions {}
  *   globalInterceptors: [myInterceptor]
  * });
  * ```
+ *
+ * @example
+ * ```typescript
+ * // A lazy route with its own client
+ * export const ADMIN_ROUTES: Routes = [{
+ *   path: '',
+ *   providers: [provideNgxHttpClient({ baseUrl: '/admin-api', globalInterceptors: [adminAuth] })],
+ *   loadComponent: () => import('./admin.component'),
+ * }];
+ * ```
  */
 export function provideNgxHttpClient(options?: ProvideNgxHttpClientOptions): EnvironmentProviders {
   return makeEnvironmentProviders([
@@ -68,5 +83,8 @@ export function provideNgxHttpClient(options?: ProvideNgxHttpClientOptions): Env
       },
       deps: [Injector],
     },
+    // Also create NgxHttpClient in this injector. NgxHttpClient is providedIn: 'root', so without this a
+    // provideNgxHttpClient() in a lazy route would be ignored: the root instance only sees the root HttpClient.
+    NgxHttpClient,
   ]);
 }

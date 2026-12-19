@@ -40,6 +40,25 @@ export const appConfig: ApplicationConfig = {
 
 Calling `provideNgxHttpClient()` is optional. Without it, `NgxHttpClient` still works but without global interceptors. When called, it registers a configured `HttpClient` instance with Angular's DI system.
 
+### A different client for a lazy route
+
+`provideNgxHttpClient()` also works in a lazy route's `providers` (or a lazy `NgModule`'s). `NgxHttpClient` and the
+[signal helpers](#signal-helpers) used under that route then get the route's client, and the rest of the app keeps the root one:
+
+```typescript
+// admin.routes.ts
+export const ADMIN_ROUTES: Routes = [{
+  path: '',
+  providers: [
+    provideNgxHttpClient({ baseUrl: '/admin-api', globalInterceptors: [adminAuthInterceptor] })
+  ],
+  loadComponent: () => import('./admin.component')
+}];
+```
+
+The route's client **replaces** the root one, it doesn't extend it: the root's global interceptors don't run for its requests.
+List them again in the route's `globalInterceptors` if you need them there.
+
 ## Using NgxHttpClient
 
 Inject `NgxHttpClient` in your components or services:

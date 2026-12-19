@@ -25,7 +25,9 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
 - `ngx/src/ngx-http-client.ts`: `NgxHttpClient` (`providedIn: 'root'`). It injects the core `HttpClient` class token (optional), falling back to `new HttpClient()`.
   - `fetch()` returns a Promise, or an Observable when `returnObservable: true`. In Observable mode, unsubscribing aborts the request.
   - `fetchStream()` and `sse()` return Observables. The teardown aborts them.
-- `ngx/src/provide-ngx-http-client.ts`: `provideNgxHttpClient({ globalInterceptors })` provides the core `HttpClient` with interceptors wrapped in the injection context.
+- `ngx/src/provide-ngx-http-client.ts`: `provideNgxHttpClient({ globalInterceptors })` provides the core `HttpClient` with interceptors wrapped in the injection context,
+  **and `NgxHttpClient` itself** in the same injector. Without the latter, a `provideNgxHttpClient()` in a lazy route would be ignored, because the
+  `providedIn: 'root'` instance only sees the root `HttpClient`. Keep both providers together.
 - `ngx/src/ngx-signals.ts`: `fetchSignal()`, `fetchStreamSignal()`, `sseSignal()`. They subscribe to the `NgxHttpClient` Observables and write `signal`s; one subscription at a time,
   cancelled on `reload()`, `abort()`/`close()` and `DestroyRef.onDestroy`. They need an injection context or `{ injector }` (`assertInInjectionContext`).
   They deliberately don't use `effect()` (developer preview in 17) or `resource()` (19+), so requests aren't re-sent automatically when signals change.

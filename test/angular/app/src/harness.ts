@@ -1,5 +1,5 @@
 import { createEnvironmentInjector, EnvironmentInjector, type Injector, inject, runInInjectionContext } from '@angular/core';
-import { fetchSignal, NgxHttpClient, type NgxSseSignal, sseSignal, fetchStreamSignal } from 'fetchquack/ngx';
+import { fetchSignal, NgxHttpClient, type NgxSseSignal, provideNgxHttpClient, sseSignal, fetchStreamSignal } from 'fetchquack/ngx';
 import type { HttpInterceptorFn } from 'fetchquack';
 import { firstValueFrom, lastValueFrom, take, toArray } from 'rxjs';
 
@@ -209,6 +209,29 @@ export function installHarness(injector: Injector, angularVersion: string): void
     async sseCompletes() {
       const events = await lastValueFrom(http.sse({ method: 'GET', url: `${api}/sse?count=2&delay=10` }).pipe(toArray()));
       return events.length;
+    },
+
+    /**
+     * A lazy route with its own provideNgxHttpClient(): Router creates an environment injector from the route's
+     * providers, as createEnvironmentInjector does here. NgxHttpClient and the signal helpers must use the route's client.
+     */
+    async routeLevelProvider() {
+      const routeInterceptor: HttpInterceptorFn = (ctx, next) => {
+        ctx.headers['X-Route-Client'] = 'admin';
+        return next(ctx);
+      };
+      const route = createEnvironmentInjector([provideNgxHttpClient({ globalInterceptors: [routeInterceptor] })], envInjector);
+      const viaClient = await route.get(NgxHttpClient).fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers` });
+      const ref = fetchSignal<Record<string, string>>({ method: 'GET', url: `${api}/headers` }, { injector: route });
+      await waitFor(() => ref.status() !== 'loading');
+      const viaSignal = ref.value() ?? {};
+      const viaRoot = await http.fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers` });
+      route.destroy();
+      const pick = (headers: Record<string, string>) => ({
+        route: headers['x-route-client'] ?? null,
+        global: headers['x-global-inject'] ?? null,
+      });
+      return { viaClient: pick(viaClient), viaSignal: pick(viaSignal), viaRoot: pick(viaRoot) };
     },
 
     async signalFetch() {

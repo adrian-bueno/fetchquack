@@ -92,6 +92,16 @@ test.describe('Interceptors in the Angular injection context', () => {
     expect(headers['x-global-inject']).toBe('ok');
   });
 
+  test('a provideNgxHttpClient() in a lazy route (child environment injector) configures NgxHttpClient there', async ({ page }) => {
+    expect(await harness(page, 'routeLevelProvider')).toEqual({
+      // The route's client replaces the root one: its interceptors run, the root's global interceptors don't
+      viaClient: { route: 'admin', global: null },
+      viaSignal: { route: 'admin', global: null },
+      // The root client is unaffected
+      viaRoot: { route: null, global: 'ok' },
+    });
+  });
+
   test('passes request metadata to the interceptors', async ({ page }) => {
     expect(await harness(page, 'requestMetadata')).toEqual(['promise', 'observable', 'stream']);
   });

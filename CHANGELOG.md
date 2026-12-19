@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The test suite now checks fetchquack against MSW (MSW 3 on Node.js and browsers, MSW 2 on Bun and Deno) and against stubbed `fetch`.
 
 ### Fixed
+- `fetchquack/ngx`: `provideNgxHttpClient()` in a lazy route's (or lazy module's) `providers` was ignored, because `NgxHttpClient` is a root singleton
+  that only saw the root client. It now also provides `NgxHttpClient` in that injector, so `NgxHttpClient` and the signal helpers under the route use the route's client.
 - Docs site: links between pages no longer 404. They were missing the `/fetchquack/` base path, and the home page buttons broke when the URL had no trailing slash.
 
 ## [1.2.0]

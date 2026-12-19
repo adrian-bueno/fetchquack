@@ -639,6 +639,9 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+It also provides `NgxHttpClient` in the same injector, so a `provideNgxHttpClient()` in a lazy route's `providers` gives that route its own client
+(it replaces the root client there; the root's global interceptors don't run). See [A different client for a lazy route](/fetchquack/integrations/angular#a-different-client-for-a-lazy-route).
+
 ## Angular Signal Helpers
 
 Exported from `fetchquack/ngx`. See [Signal Helpers](/fetchquack/integrations/angular#signal-helpers).
