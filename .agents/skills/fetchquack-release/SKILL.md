@@ -24,6 +24,8 @@ description: Versioning and release process for fetchquack — SemVer rules, tru
   resolve the `CHANGELOG.md` sections so `main` lists the hotfix release.
 - Merge PRs with rebase-merge or a merge commit, **never squash**.
 - **Agents never merge** into `main`, and never push, tag or publish. The maintainer reviews, merges, tags and publishes.
+- **Pushed history is immutable.** Force-pushing is disabled on GitHub. Never plan a fix that rebases, amends or resets commits that are already on
+  `origin/main`. Fix forward with new commits.
 
 ## Commits
 - One logical change per commit (fix + its regression test, one feature, one refactor, one CI change). Use Conventional Commits.
@@ -35,7 +37,8 @@ On `main`, the release is a short-lived `chore/release-x.y.z` branch with only t
 On a batch `release/x.y.z` or `hotfix/x.y.z` branch, the release commit is the last commit of that branch. In both cases:
 1. Check the docs: for every `[Unreleased]` entry in `CHANGELOG.md`, confirm the affected docs pages, `api/index.md` and `docs/public/llms.txt` describe the new behavior.
    Fix any gap in a `docs:` commit before the release commit.
-2. Run `bun run lint && bun run typecheck && bun run build && bun run test` (all runtimes and the Angular apps), plus `bun run test:package`. Everything must be green.
+2. Run `bun run lint && bun run typecheck && CI=true bun run build && bun run test` (all runtimes and the Angular apps), plus `bun run test:package`. Everything must be green.
+   Build with `CI=true` as GitHub does: bunup only warns about declaration errors outside CI, but fails the build in CI. Treat any `WARN` in the build output as an error.
    On a developer machine run the heavy targets one at a time (see the `fetchquack-add-test` skill).
 3. Commit `chore(release): x.y.z`:
    - Bump `version` in the root `package.json`. `dist/package.json` is generated from it.
@@ -60,6 +63,11 @@ Pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml`, which runs thes
 3. `npm publish --provenance` of the **exact `dist/` artifact CI tested**.
 4. The GitHub release, with generated notes.
 5. The docs site deploy (`.github/workflows/deploy-docs.yml`) from the same tag.
+
+**If the publish workflow fails** after the tag is pushed, check npm (`npm view fetchquack versions`) before doing anything:
+- **Nothing was published:** fix forward on `main` (new commits through a PR, never a rewrite). Then either delete the tag (`git push origin :refs/tags/vX.Y.Z`)
+  and tag the same version again on the fixed commit, or release the next patch. The maintainer decides.
+- **npm has the version:** npm versions can't be reused. Fix forward and release the next patch.
 
 To ship a docs-only fix between releases, run **Deploy Docs to GitHub Pages** manually with a ref (empty = latest tag).
 Don't deploy `main` while it documents unreleased features.
