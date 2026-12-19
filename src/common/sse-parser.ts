@@ -1,7 +1,7 @@
 import { HttpError, type SseEvent } from './types';
 
 /** Default maximum size of one SSE line or one event's data, in characters (16 MiB). */
-export const DEFAULT_MAX_EVENT_SIZE = 16 * 1024 * 1024;
+export const DEFAULT_MAX_EVENT_SIZE: number = 16 * 1024 * 1024;
 
 /** Pre-compiled regex for line splitting (performance optimization) @internal */
 const LINE_BREAK_REGEX = /\r\n|\r|\n/;

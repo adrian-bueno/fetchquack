@@ -12,6 +12,8 @@ import {
   HttpTimeoutError,
   SseParser,
   RetryPolicy,
+  RETRY_DEFAULTS,
+  DEFAULT_MAX_EVENT_SIZE,
   fetchHttp,
   type HttpInterceptorFn,
   type HttpRequest,
@@ -140,6 +142,11 @@ function lowLevel() {
   parser.feedText('data: {"id":1,"name":"a"}\n\n');
   const delay: number = new RetryPolicy({ jitter: 0 }).getNextInterval();
   void delay;
+  // Exported constants must keep their real types in the .d.ts (not `unknown`).
+  const maxEventSize: number = DEFAULT_MAX_EVENT_SIZE;
+  const maxRetries: number = RETRY_DEFAULTS.MAX_RETRIES;
+  void maxEventSize;
+  void maxRetries;
   return fetchHttp<User>({ method: 'GET', url: '/user' }, { baseUrl: 'https://api.example' });
 }
 
