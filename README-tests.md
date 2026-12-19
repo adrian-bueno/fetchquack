@@ -28,7 +28,7 @@ TEST_DENO_NO_LOCK=1 bun run test:deno  # run Deno without test/deno.lock (for De
 ```
 
 On CI, `TEST_BROWSER_CHANNEL` also reinstalls that branded browser at its current stable version.
-Old runtime versions can't read lockfiles written by the latest ones. CI installs the test dependencies with the latest Bun and then runs Bun 1.2/1.3 with
+Old runtime versions can't read lockfiles written by the latest ones. CI installs the test dependencies with the latest Bun and then runs Bun 1.2–1.5 with
 `TEST_SKIP_INSTALL=1`, and runs Deno 2.0 with `TEST_DENO_NO_LOCK=1` (the `@std` packages are pinned exactly in `test/deno.json`).
 
 The runner (`test/run-tests.ts`) does the following:
@@ -116,7 +116,7 @@ The versions live in `test/matrix.json`, the single source of truth for CI and f
 | Job | Versions |
 |---|---|
 | Node.js | 22, 24, 26 (the maintained LTS versions) on Ubuntu [22, 26] |
-| Bun | 1.2, 1.3, latest [latest] |
+| Bun | 1.2, 1.3, 1.4, 1.5, latest [latest] |
 | Deno | 2.0, latest 2.x, canary (allowed to fail) [latest 2.x] |
 | Browsers | Chromium, Firefox, WebKit, plus Chrome and Edge channels |
 | Angular | 17, 18, 19, 20, 21, 22 on Node.js 26, three browsers [Chromium] |
