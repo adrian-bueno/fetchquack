@@ -40,5 +40,5 @@
     "node": "26",
     "browsers": { "full": "chromium,firefox,webkit", "pr": "chromium" }
   },
-  "playwrightImage": "mcr.microsoft.com/playwright:v1.65.1-noble"
+  "playwrightImage": "mcr.microsoft.com/playwright:v1.66.1-noble"
 }

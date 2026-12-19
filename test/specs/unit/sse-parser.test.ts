@@ -3,7 +3,7 @@
  * Pure logic — no network. Runs on every runtime of the shared suite.
  */
 import { describe, it, expect } from '#test-api';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { SseParser } from '../../../src/common/sse-parser';
 import { HttpError } from '../../../src/common/types';
 import type { SseEvent } from '../../../src/common/types';
