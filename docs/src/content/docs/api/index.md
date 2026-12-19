@@ -100,6 +100,7 @@ interface HttpRequest {
   responseType?: HttpResponseType;          // 'json' (default) | 'text' | 'bytes' (Uint8Array)
   observe?: HttpObserve;                    // 'body' (default) | 'response' (HttpResponse<T>) | 'raw' (native Response)
   emptyBody?: 'error' | 'undefined';        // Empty 2xx body with 'json': HttpJsonParseError (default) or undefined
+  throwHttpErrors?: boolean;                // true (default): non-2xx rejects with HttpError; false: resolved like a 2xx
   /** @deprecated Use responseType: 'text'. Removed from fetch() in 2.0. */
   parseJson?: boolean;
   /** @deprecated Use responseType: 'bytes'. Removed from fetch() in 2.0. */
@@ -242,7 +243,7 @@ type HttpHeadersInit = Headers | Record<string, string> | ReadonlyArray<readonly
 
 ### HttpResponse
 
-What `fetch()` resolves with `observe: 'response'`. Non-2xx statuses reject with `HttpError`, as in every mode.
+What `fetch()` resolves with `observe: 'response'`. Non-2xx statuses reject with `HttpError`, as in every mode, unless the request sets `throwHttpErrors: false`.
 
 ```typescript
 interface HttpResponse<T = any> {

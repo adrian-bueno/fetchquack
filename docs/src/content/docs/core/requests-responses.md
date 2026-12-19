@@ -291,6 +291,7 @@ interface HttpRequest {
   responseType?: 'json' | 'text' | 'bytes'; // Default: 'json' - how the body is read
   observe?: 'body' | 'response' | 'raw';    // Default: 'body' - what fetch() resolves (see above)
   emptyBody?: 'error' | 'undefined';        // Default: 'error' - empty body with responseType 'json'
+  throwHttpErrors?: boolean;                // Default: true - false resolves non-2xx responses instead of rejecting
   parseJson?: boolean;                      // Deprecated: use responseType: 'text'
   decodeToString?: boolean;                 // Deprecated: use responseType: 'bytes'
   signal?: AbortSignal;                     // Optional: Cancellation signal
@@ -406,6 +407,36 @@ try {
 ```
 
 `error.error` is the deprecated name of `cause` and will be removed in 2.0.
+
+### Resolving HTTP errors instead of throwing
+
+Set `throwHttpErrors: false` to get 4xx/5xx responses back like 2xx ones, the way the native `fetch()` does.
+Combine it with `observe: 'response'` to see the status:
+
+```typescript
+const res = await client.fetch<User | { message: string }>({
+  method: 'GET',
+  url: '/api/users/999',
+  observe: 'response',
+  throwHttpErrors: false,
+});
+
+if (res.status === 404) {
+  showNotFound();
+} else if (res.status >= 400) {
+  showError((res.data as { message: string }).message);
+} else {
+  render(res.data as User);
+}
+```
+
+- The body is read as usual (`responseType`, `observe`, `emptyBody`). With the default `responseType: 'json'`, an error body that isn't JSON
+  (an HTML 502 page, say) rejects with `HttpJsonParseError`. Use `responseType: 'text'` or `observe: 'raw'` if that can happen.
+- [`retry`](/fetchquack/features/retry) still applies: a retryable status (e.g. 503) is retried, and only the last response is resolved.
+- Network errors, timeouts and aborts still reject.
+- Interceptors see every response, whatever this option says.
+- Only `fetch()` has it. `fetchStream()` and `sse()` always report HTTP errors through `onError`, and [`fetchSignal()`](/fetchquack/integrations/angular#signal-helpers)
+  always reports them in `error()`.
 
 ### HttpAbortError
 

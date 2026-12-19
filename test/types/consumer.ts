@@ -76,6 +76,17 @@ async function requests() {
   void user;
   const deleted: User | undefined = await client.fetch<User>({ method: 'DELETE', url: '/user/1', emptyBody: 'undefined' });
   void deleted;
+  // throwHttpErrors: false resolves non-2xx responses; the status comes with observe: 'response'
+  const maybe: HttpResponse<User | { error: string }> = await client.fetch<User | { error: string }>({
+    method: 'GET',
+    url: '/user/1',
+    observe: 'response',
+    throwHttpErrors: false,
+  });
+  const maybeStatus: number = maybe.status;
+  void maybeStatus;
+  // @ts-expect-error throwHttpErrors is a boolean
+  void client.fetch({ method: 'GET', url: '/user/1', throwHttpErrors: 'no' });
   void text;
   void bytes;
 

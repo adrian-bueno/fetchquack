@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Angular signal helpers in `fetchquack/ngx`: `fetchSignal()`, `fetchStreamSignal()` and `sseSignal()` expose a request's `value`, `error` and `status`
   as signals, with `reload()` and `abort()` / `close()`. They abort on destroy and work on Angular 17+ with zone.js or zoneless.
   New exported types: `NgxFetchSignal`, `NgxFetchStreamSignal`, `NgxSseSignal`, their `*Status` and `*Request` types, `NgxSignalOptions` and `NgxSignalRequestSource`.
+- `throwHttpErrors: false` on `fetch()` (core and `NgxHttpClient`) resolves 4xx/5xx responses like 2xx ones instead of rejecting with `HttpError`.
+  Use it with `observe: 'response'` to read the status. `retry` still applies (only the last response is resolved), and network errors still reject.
 
 ### Documentation
 - New "Testing" guide: mocking fetchquack requests with MSW, fetch stubs (Vitest, Jest, Bun, Deno) or a custom `transport`.

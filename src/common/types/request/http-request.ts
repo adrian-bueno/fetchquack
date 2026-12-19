@@ -94,7 +94,8 @@ export interface HttpRequest extends HttpRequestBase {
   decodeToString?: boolean;
 
   /**
-   * What `fetch()` returns for an empty 2xx body (e.g. `204 No Content`) when parsing JSON (`responseType: 'json'`):
+   * What `fetch()` returns for an empty 2xx body (e.g. `204 No Content`) when parsing JSON (`responseType: 'json'`)
+   * (also for an empty error body with `throwHttpErrors: false`):
    * - `'error'` (default in 1.x): rejects with `HttpJsonParseError`, as `JSON.parse('')` fails
    * - `'undefined'`: resolves `undefined`
    *
@@ -106,6 +107,27 @@ export interface HttpRequest extends HttpRequestBase {
    * ```
    */
   emptyBody?: 'error' | 'undefined';
+
+  /**
+   * Whether `fetch()` rejects with `HttpError` on a non-2xx response. Default: `true`.
+   *
+   * With `false`, a 4xx/5xx response is resolved like a 2xx one: read as `responseType` and returned as `observe` asks.
+   * Use `observe: 'response'` to get the status with the body, or `observe: 'raw'` for the native `Response`.
+   * - `retry` still applies: a retryable status is retried, and only the last response is resolved.
+   * - The body is parsed as usual: a non-JSON error body with `responseType: 'json'` rejects with `HttpJsonParseError`
+   *   (use `responseType: 'text'` or `observe: 'raw'` if error bodies may not be JSON), and an empty one follows `emptyBody`.
+   * - Network errors, timeouts and aborts still reject.
+   *
+   * Only for `fetch()`: `fetchStream()` and `sse()` always report HTTP errors through `onError`.
+   *
+   * @example
+   * ```typescript
+   * const res = await client.fetch<User | ApiError>({ method: 'GET', url: '/api/users/1', observe: 'response', throwHttpErrors: false });
+   * if (res.status === 404) showNotFound();
+   * else render(res.data as User);
+   * ```
+   */
+  throwHttpErrors?: boolean;
 
   /**
    * Retries failed attempts: `true` for the defaults, a number for the maximum number of retries, `HttpRetryOptions`, or `false`

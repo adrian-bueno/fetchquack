@@ -13,6 +13,7 @@ import type {
   HttpError,
   HttpInterceptorFn,
   HttpInterceptorContext,
+  HttpInterceptorResponse,
   HttpRequest,
   HttpResponse,
   HttpResponseType,
@@ -122,6 +123,23 @@ export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions)
     return toHttpError(error, context, request.signal);
   };
 
+  /** Resolves a response as `observe` / `responseType` ask */
+  const resolveResponse = async (response: HttpInterceptorResponse): Promise<unknown> => {
+    if (observe === 'raw') return response.response;
+    const data = await readBody(response.response, responseType, request.emptyBody);
+    if (observe !== 'response') return data;
+    const result: HttpResponse = {
+      data,
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+      // Responses built by the progress strategies have no url
+      url: response.response.url || sentContext.url,
+    };
+    return result;
+  };
+  const resolveHttpErrors = request.throwHttpErrors === false;
+
   try {
     for (let attempt = 0; ; attempt++) {
       // A fresh context per attempt: interceptors run again (and may change headers) on every attempt
@@ -130,32 +148,27 @@ export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions)
       sentContext = context;
       transportError = undefined;
       let failure: HttpError;
-      let responseHeaders: Headers | undefined;
-      let networkError = false;
+      let delay: number | undefined;
       try {
         const response = await executeInterceptorChain(context, interceptors, finalHandler);
-        if (response.ok) {
-          if (observe === 'raw') return response.response;
-          const data = await readBody(response.response, responseType, request.emptyBody);
-          if (observe !== 'response') return data;
-          const result: HttpResponse = {
-            data,
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-            // Responses built by the progress strategies have no url
-            url: response.response.url || sentContext.url,
-          };
-          return result;
+        if (response.ok) return await resolveResponse(response);
+        // With throwHttpErrors: false the error is only built to decide on a retry, from a copy, so the body stays readable
+        failure = await createStatusError(
+          resolveHttpErrors ? { ...response, response: response.response.clone() } : response,
+          sentContext,
+          true
+        );
+        delay = retry?.nextDelay(attempt, failure, sentContext, { networkError: false, responseHeaders: response.headers });
+        if (resolveHttpErrors) {
+          if (delay === undefined) return await resolveResponse(response);
+          await response.response.body?.cancel().catch(() => {});
         }
-        failure = await createStatusError(response, sentContext, true);
-        responseHeaders = response.headers;
       } catch (error) {
         failure = toError(error, sentContext);
-        networkError = transportError !== undefined && (error === transportError || failure.cause === transportError);
+        const networkError = transportError !== undefined && (error === transportError || failure.cause === transportError);
+        delay = retry?.nextDelay(attempt, failure, sentContext, { networkError, responseHeaders: undefined });
       }
 
-      const delay = retry?.nextDelay(attempt, failure, sentContext, { networkError, responseHeaders });
       if (delay === undefined) throw failure;
       retry?.options.onRetry?.({ attempt: attempt + 1, delay, error: failure });
       try {
@@ -181,7 +194,7 @@ export function resolveResponseType(request: HttpRequest): HttpResponseType {
 }
 
 /**
- * Reads a successful response body as `responseType`.
+ * Reads a response body as `responseType` (2xx, or any status with `throwHttpErrors: false`).
  * @internal
  */
 async function readBody<T>(

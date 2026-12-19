@@ -136,6 +136,14 @@ const pdf = await response.blob();
 
 `'body'` (resolve only the body) is the default. [Learn more](/fetchquack/core/requests-responses#status-headers-and-the-native-response)
 
+Non-2xx responses reject with `HttpError` in every mode. Set `throwHttpErrors: false` to resolve them like 2xx ones instead
+([Learn more](/fetchquack/core/requests-responses#resolving-http-errors-instead-of-throwing)):
+
+```typescript
+const res = await client.fetch({ method: 'GET', url: '/api/users/999', observe: 'response', throwHttpErrors: false });
+if (res.status === 404) showNotFound();
+```
+
 ### fetchStream()
 
 Streams response data chunk by chunk through callbacks. Returns a handle (not a Promise): `close()` cancels the stream and `done` resolves once it has ended. An `AbortController` signal works too.

@@ -34,10 +34,11 @@ export interface NgxSignalOptions {
 export type NgxSignalRequestSource<R> = R | (() => R);
 
 /**
- * Request accepted by {@link fetchSignal}: an Observable-mode request without `observe` and the deprecated
- * `parseJson`/`decodeToString` flags. Use `responseType` to read text or bytes.
+ * Request accepted by {@link fetchSignal}: an Observable-mode request without `observe`, `throwHttpErrors` (HTTP errors
+ * always go to `error()`) and the deprecated `parseJson`/`decodeToString` flags. Use `responseType` to read text or bytes.
  */
-export interface NgxFetchSignalRequest extends Omit<NgxHttpRequestObservable, 'observe' | 'parseJson' | 'decodeToString'> {}
+export interface NgxFetchSignalRequest
+  extends Omit<NgxHttpRequestObservable, 'observe' | 'throwHttpErrors' | 'parseJson' | 'decodeToString'> {}
 
 /** Status of a {@link fetchSignal}. */
 export type NgxFetchSignalStatus = 'idle' | 'loading' | 'resolved' | 'error' | 'aborted';
