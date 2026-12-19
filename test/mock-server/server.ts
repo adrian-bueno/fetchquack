@@ -534,7 +534,7 @@ async function createMockServer(config: MockServerConfig): Promise<{
       // Auth endpoint - checks for authorization header
       if (path === '/auth') {
         const auth = request.headers.get('Authorization');
-        if (!auth || !auth.startsWith('Bearer ')) {
+        if (!auth?.startsWith('Bearer ')) {
           return new Response(JSON.stringify({ error: 'Unauthorized' }), {
             status: 401,
             headers: { 'Content-Type': 'application/json', ...corsHeaders },

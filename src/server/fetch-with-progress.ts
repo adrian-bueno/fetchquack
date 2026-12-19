@@ -20,7 +20,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
     let requestBody: BodyInit | null = serializeBody(context.body);
     const headers: Record<string, string> = { ...context.headers };
     // Encoded request body, used to report upload progress
-    let uploadBytes: Uint8Array | null = null;
+    let uploadBytes: Uint8Array<ArrayBuffer> | null = null;
     let usedStreamForUpload = false;
     // Set once fetch starts reading the streamed body (i.e. the request is being sent)
     const uploadState = { started: false };
@@ -109,15 +109,15 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
    * `state.started` becomes true on the first read.
    */
   private createProgressStream(
-    encoded: Uint8Array,
+    encoded: Uint8Array<ArrayBuffer>,
     onUploadProgress: (progress: HttpProgressEvent) => void,
     state: { started: boolean } = { started: false }
-  ): ReadableStream<Uint8Array> {
+  ): ReadableStream<Uint8Array<ArrayBuffer>> {
     const total = encoded.length;
     const chunkSize = 64 * 1024; // 64KB chunks
     let offset = 0;
 
-    return new ReadableStream<Uint8Array>(
+    return new ReadableStream<Uint8Array<ArrayBuffer>>(
       {
         pull(controller) {
           state.started = true;
@@ -145,7 +145,7 @@ export class ServerFetchWithProgress implements FetchWithProgressStrategy {
   private async readWithProgress(
     response: Response,
     onDownloadProgress: (progress: HttpProgressEvent) => void
-  ): Promise<Uint8Array | null> {
+  ): Promise<Uint8Array<ArrayBuffer> | null> {
     if (!response.body) {
       // No response body, just fire the completion event
       onDownloadProgress({ loaded: 0, total: 0, percentage: 100 });
