@@ -506,6 +506,6 @@ client.fetchStream({
 
 ## Next Steps
 
-- Learn about [Server-Sent Events](/features/sse) for event-based streaming
-- Explore [Progress Tracking](/features/progress) for upload/download monitoring
-- Check out the [API Reference](/api) for all options
+- Learn about [Server-Sent Events](/fetchquack/features/sse) for event-based streaming
+- Explore [Progress Tracking](/fetchquack/features/progress) for upload/download monitoring
+- Check out the [API Reference](/fetchquack/api) for all options

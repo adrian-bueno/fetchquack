@@ -112,7 +112,7 @@ client.sse({
 });
 ```
 
-All `retryPolicy` properties are optional. See [Retry Policies](/features/retry) for details.
+All `retryPolicy` properties are optional. See [Retry Policies](/fetchquack/features/retry) for details.
 
 ## Async Iteration
 
@@ -375,6 +375,6 @@ this.http.sse({...})
 
 ## Next Steps
 
-- Learn about [Streaming](/features/streaming) for other streaming use cases
-- Explore [Retry Policies](/features/retry) for connection reliability
-- Check out the [Angular Integration](/integrations/angular) guide
+- Learn about [Streaming](/fetchquack/features/streaming) for other streaming use cases
+- Explore [Retry Policies](/fetchquack/features/retry) for connection reliability
+- Check out the [Angular Integration](/fetchquack/integrations/angular) guide

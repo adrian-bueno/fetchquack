@@ -337,6 +337,6 @@ try {
 
 ## Next Steps
 
-- Learn about [Streaming](/features/streaming) for chunk-by-chunk processing
-- Explore [Server-Sent Events](/features/sse) for real-time updates
-- Check out the [Angular Integration](/integrations/angular) guide
+- Learn about [Streaming](/fetchquack/features/streaming) for chunk-by-chunk processing
+- Explore [Server-Sent Events](/fetchquack/features/sse) for real-time updates
+- Check out the [Angular Integration](/fetchquack/integrations/angular) guide

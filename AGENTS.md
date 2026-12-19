@@ -163,6 +163,8 @@ What to update:
 | Anything in the "Key things to know" list or a new page | `docs/public/llms.txt` |
 
 All paths are under `docs/src/content/docs/` unless they're shown in full. Also:
+- Links between docs pages include the site base: `[Retry](/fetchquack/features/retry)`, not `](/features/retry)` (that one 404s on GitHub Pages).
+  `npm run build` in `docs/` fails on broken internal links and anchors (`docs/scripts/check-links.mjs`).
 - Check code examples in `README.md`, `docs/src/content/docs/index.mdx` and `getting-started/quick-start.md` still compile against the new API.
 - Deprecations get `@deprecated` JSDoc plus a note on the docs page that shows the replacement.
 - Breaking changes also need their migration guide entry (see "Compatibility rules").

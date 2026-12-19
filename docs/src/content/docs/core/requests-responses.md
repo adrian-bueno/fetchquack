@@ -358,7 +358,7 @@ Set `retry` to retry failed attempts. By default only idempotent methods are ret
 const report = await client.fetch({ method: 'GET', url: '/api/report', retry: 3, timeout: 10000 });
 ```
 
-`timeout` covers every attempt and the waits between them. See [Retrying Regular Requests](/features/retry#retrying-regular-requests) for the options.
+`timeout` covers every attempt and the waits between them. See [Retrying Regular Requests](/fetchquack/features/retry#retrying-regular-requests) for the options.
 
 ### Request-Specific Interceptors
 
@@ -555,6 +555,6 @@ await client.fetch({
 
 ## Next Steps
 
-- Learn about [Interceptors](/core/interceptors) for request/response modification
-- Explore [Progress Tracking](/features/progress) for uploads and downloads
-- Discover [Streaming](/features/streaming) for large responses
+- Learn about [Interceptors](/fetchquack/core/interceptors) for request/response modification
+- Explore [Progress Tracking](/fetchquack/features/progress) for uploads and downloads
+- Discover [Streaming](/fetchquack/features/streaming) for large responses

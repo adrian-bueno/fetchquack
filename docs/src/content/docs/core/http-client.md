@@ -52,7 +52,7 @@ The `HttpClient` constructor accepts an optional configuration object:
 |----------|------|---------|-------------|
 | `globalInterceptors` | `HttpInterceptorFn[]` | `[]` | Array of interceptors applied to all requests made with this client |
 | `baseUrl` | `string` | — | Prepended to relative request URLs. Absolute URLs (`https://…`, `//host/…`) ignore it. Exactly one `/` joins both parts. |
-| `retry` | `HttpRetry` | — | Default [`retry`](/features/retry#retrying-regular-requests) for `fetch()` requests that don't set their own |
+| `retry` | `HttpRetry` | — | Default [`retry`](/fetchquack/features/retry#retrying-regular-requests) for `fetch()` requests that don't set their own |
 
 ```typescript
 const api = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
@@ -91,7 +91,7 @@ const bytes = await client.fetch({
 });
 ```
 
-[Learn more about requests and responses](/core/requests-responses)
+[Learn more about requests and responses](/fetchquack/core/requests-responses)
 
 #### Status, headers and the native Response
 
@@ -107,7 +107,7 @@ const response = await client.fetch({ method: 'GET', url: '/report.pdf', observe
 const pdf = await response.blob();
 ```
 
-`'body'` (resolve only the body) is the default. [Learn more](/core/requests-responses#status-headers-and-the-native-response)
+`'body'` (resolve only the body) is the default. [Learn more](/fetchquack/core/requests-responses#status-headers-and-the-native-response)
 
 ### fetchStream()
 
@@ -130,7 +130,7 @@ client.fetchStream({
 // controller.abort();
 ```
 
-[Learn more about streaming](/features/streaming)
+[Learn more about streaming](/fetchquack/features/streaming)
 
 ### sse()
 
@@ -153,7 +153,7 @@ client.sse({
 // controller.abort();
 ```
 
-[Learn more about Server-Sent Events](/features/sse)
+[Learn more about Server-Sent Events](/fetchquack/features/sse)
 
 ### streamIterable() and sseIterable()
 
@@ -169,7 +169,7 @@ for await (const event of client.sseIterable({ method: 'GET', url: '/api/events'
 }
 ```
 
-`break` closes the stream, and an error that ends it is thrown by the loop. See [Streaming](/features/streaming#async-iteration) and [SSE](/features/sse#async-iteration).
+`break` closes the stream, and an error that ends it is thrown by the loop. See [Streaming](/fetchquack/features/streaming#async-iteration) and [SSE](/fetchquack/features/sse#async-iteration).
 
 ## Multiple Clients
 
@@ -232,6 +232,6 @@ No platform-specific code needed -- one client works everywhere.
 
 ## Next Steps
 
-- Learn about [Request and Response handling](/core/requests-responses)
-- Discover how to use [Interceptors](/core/interceptors)
-- Explore advanced [Streaming](/features/streaming) techniques
+- Learn about [Request and Response handling](/fetchquack/core/requests-responses)
+- Discover how to use [Interceptors](/fetchquack/core/interceptors)
+- Explore advanced [Streaming](/fetchquack/features/streaming) techniques

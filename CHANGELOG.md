@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Docs site: links between pages no longer 404. They were missing the `/fetchquack/` base path, and the home page buttons broke when the URL had no trailing slash.
+
 ## [1.2.0]
 
 ### Added

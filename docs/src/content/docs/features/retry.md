@@ -344,6 +344,6 @@ client.sse({
 
 ## Next Steps
 
-- Learn about [Server-Sent Events](/features/sse) that use retry policies
-- Explore [Interceptors](/core/interceptors) for custom retry logic
-- Check out [Error Handling](/core/requests-responses#error-handling) guide
+- Learn about [Server-Sent Events](/fetchquack/features/sse) that use retry policies
+- Explore [Interceptors](/fetchquack/core/interceptors) for custom retry logic
+- Check out [Error Handling](/fetchquack/core/requests-responses#error-handling) guide

@@ -226,7 +226,7 @@ const client = new HttpClient({
 
 ## Next Steps
 
-- Learn more about [HTTP Client configuration](/core/http-client)
-- Explore [Interceptors](/core/interceptors) in depth
-- Discover advanced [Streaming](/features/streaming) techniques
-- Integrate with [Angular](/integrations/angular) applications
+- Learn more about [HTTP Client configuration](/fetchquack/core/http-client)
+- Explore [Interceptors](/fetchquack/core/interceptors) in depth
+- Discover advanced [Streaming](/fetchquack/features/streaming) techniques
+- Integrate with [Angular](/fetchquack/integrations/angular) applications

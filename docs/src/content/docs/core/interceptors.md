@@ -316,7 +316,7 @@ const timingInterceptor: HttpInterceptorFn = async (context, next) => {
 
 ### Retries
 
-For retries, use the built-in [`retry` option](/features/retry#retrying-regular-requests) of `fetch()` rather than an interceptor.
+For retries, use the built-in [`retry` option](/fetchquack/features/retry#retrying-regular-requests) of `fetch()` rather than an interceptor.
 It runs the interceptors again on every attempt, so the other interceptors (auth, request ID, logging) see each attempt.
 
 A custom interceptor can still retry in special cases. `next()` resolves every HTTP response, including 4xx and 5xx, so check
@@ -609,6 +609,6 @@ const safeInterceptor: HttpInterceptorFn = async (context, next) => {
 
 ## Next Steps
 
-- Explore [Streaming](/features/streaming) capabilities
-- Learn about [Progress Tracking](/features/progress)
-- Discover [Server-Sent Events](/features/sse) support
+- Explore [Streaming](/fetchquack/features/streaming) capabilities
+- Learn about [Progress Tracking](/fetchquack/features/progress)
+- Discover [Server-Sent Events](/fetchquack/features/sse) support

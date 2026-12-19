@@ -51,7 +51,7 @@ class HttpClient {
 | `'response'` | `Promise<HttpResponse<…>>`: the same body type wrapped with `status`, `statusText`, `headers` and `url` (e.g. `responseType: 'text'` → `Promise<HttpResponse<string>>`) |
 | `'raw'` | `Promise<Response>`: the native `Response` with its body unread (`responseType` is ignored) |
 
-[View detailed HttpClient documentation](/core/http-client)
+[View detailed HttpClient documentation](/fetchquack/core/http-client)
 
 ### NgxHttpClient (Angular)
 
@@ -77,7 +77,7 @@ class NgxHttpClient {
 }
 ```
 
-[View Angular integration guide](/integrations/angular)
+[View Angular integration guide](/fetchquack/integrations/angular)
 
 ## Request Types
 
@@ -641,6 +641,6 @@ Angular-specific request types that omit callback/signal fields managed by the O
 
 ## Next Steps
 
-- Explore [Core Concepts](/core/http-client)
-- Learn about [Requests & Responses](/core/requests-responses)
-- Discover [Interceptors](/core/interceptors)
+- Explore [Core Concepts](/fetchquack/core/http-client)
+- Learn about [Requests & Responses](/fetchquack/core/requests-responses)
+- Discover [Interceptors](/fetchquack/core/interceptors)

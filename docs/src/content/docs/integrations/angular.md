@@ -227,7 +227,7 @@ How the `sse()` Observable ends:
   or `retryOnStatus` returned `false`.
 - **Unsubscribing** closes the connection.
 
-The request accepts the core SSE hooks too: `onOpen`, `onRetry` and `retryOnStatus` (see [Connection Hooks](/features/sse#connection-hooks)).
+The request accepts the core SSE hooks too: `onOpen`, `onRetry` and `retryOnStatus` (see [Connection Hooks](/fetchquack/features/sse#connection-hooks)).
 
 ## Interceptors with Dependency Injection
 
@@ -562,6 +562,6 @@ export class UserComponent {
 
 ## Next Steps
 
-- Learn about [Interceptors](/core/interceptors) for advanced middleware
-- Explore [Streaming](/features/streaming) for real-time data
-- Check out [Server-Sent Events](/features/sse) for push notifications
+- Learn about [Interceptors](/fetchquack/core/interceptors) for advanced middleware
+- Explore [Streaming](/fetchquack/features/streaming) for real-time data
+- Check out [Server-Sent Events](/fetchquack/features/sse) for push notifications

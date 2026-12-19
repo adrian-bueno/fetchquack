@@ -48,4 +48,4 @@ Written in TypeScript with complete type definitions. Get full IntelliSense supp
 
 ## Next Steps
 
-Ready to get started? Check out the [Installation](/getting-started/installation) guide.
+Ready to get started? Check out the [Installation](/fetchquack/getting-started/installation) guide.
