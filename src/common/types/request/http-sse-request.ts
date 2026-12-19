@@ -72,6 +72,40 @@ export interface HttpSseRequest<T = any> extends HttpRequestBase {
   /** Retry policy for reconnection (exponential backoff, limits) */
   retryPolicy?: RetryPolicyConfig;
 
+  /**
+   * With `autoReconnect`, decides whether a non-2xx response is worth reconnecting for. Return `false` to end the
+   * connection instead (the `HttpError` goes to `onError`, then `onComplete` is called). Default: every status reconnects.
+   *
+   * @example
+   * ```typescript
+   * // Don't retry client errors such as 401 or 404
+   * retryOnStatus: (status) => status >= 500 || status === 429
+   * ```
+   */
+  retryOnStatus?: (status: number) => boolean;
+
+  /**
+   * Called each time a connection opens (a 2xx `text/event-stream` response), before its events are read.
+   * `reconnected` is `true` for every connection after the first one.
+   *
+   * @example
+   * ```typescript
+   * onOpen: ({ reconnected }) => setStatus(reconnected ? 'Reconnected' : 'Connected')
+   * ```
+   */
+  onOpen?: (event: HttpSseOpenEvent) => void;
+
+  /**
+   * With `autoReconnect`, called each time a reconnection is scheduled, with the attempt number (1, 2, …, reset once a
+   * connection opens), the delay before it in ms, and the error that caused it (`undefined` when the server just closed the stream).
+   *
+   * @example
+   * ```typescript
+   * onRetry: ({ attempt, delay }) => setStatus(`Reconnecting in ${Math.round(delay / 1000)} s (attempt ${attempt})`)
+   * ```
+   */
+  onRetry?: (event: HttpSseRetryEvent) => void;
+
   /** Event callback - receives each parsed SSE event */
   onEvent?: (event: SseEvent<T>) => void;
 
@@ -80,6 +114,34 @@ export interface HttpSseRequest<T = any> extends HttpRequestBase {
 
   /** Completion callback - called on normal stream end */
   onComplete?: () => void;
+}
+
+/**
+ * Passed to `onOpen` when an SSE connection opens.
+ */
+export interface HttpSseOpenEvent {
+  /** HTTP status code (2xx) */
+  status: number;
+  /** HTTP status text (may be empty) */
+  statusText: string;
+  /** Response headers */
+  headers: Headers;
+  /** Final URL of the response, or the requested URL */
+  url: string;
+  /** `false` for the first connection, `true` for reconnections */
+  reconnected: boolean;
+}
+
+/**
+ * Passed to `onRetry` when a reconnection is scheduled.
+ */
+export interface HttpSseRetryEvent {
+  /** Reconnection attempt number since the last successful connection (starts at 1) */
+  attempt: number;
+  /** Delay before the reconnection, in ms (backoff and jitter included) */
+  delay: number;
+  /** The error that caused the reconnection, or `undefined` when the server closed the stream */
+  error?: Error;
 }
 
 /**

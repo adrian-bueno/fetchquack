@@ -134,6 +134,31 @@ for await (const event of client.sseIterable<Notification>({
 - The loop ends when the connection ends for good (when `sse()` would call `onComplete`). It throws the error that ended the connection, if any:
   a wrong `Content-Type`, the maximum number of retries, or any failure without `autoReconnect`. Errors that `autoReconnect` recovers from are not thrown.
 
+## Connection Hooks
+
+Three options let you follow and steer the connection:
+
+- `onOpen({ status, statusText, headers, url, reconnected })` is called each time a connection opens, before its events are read.
+  `reconnected` is `false` for the first connection and `true` after a reconnect.
+- `onRetry({ attempt, delay, error })` is called each time `autoReconnect` schedules a reconnect. `attempt` counts from 1 and resets once a
+  connection opens. `delay` is the wait in ms, including backoff and jitter. `error` is what caused it, or `undefined` when the server just closed the stream.
+- `retryOnStatus(status)` decides whether a non-2xx response is worth reconnecting for. Return `false` to end the connection instead:
+  the `HttpError` goes to `onError`, then `onComplete` is called. By default every status reconnects.
+
+```typescript
+client.sse({
+  method: 'GET',
+  url: '/api/events',
+  autoReconnect: true,
+  retryOnStatus: (status) => status >= 500 || status === 429, // a 401 or 404 won't fix itself
+  onOpen: ({ reconnected }) => setStatus(reconnected ? 'Reconnected' : 'Connected'),
+  onRetry: ({ attempt, delay }) => setStatus(`Reconnecting in ${Math.round(delay / 1000)} s (attempt ${attempt})`),
+  onEvent: (event) => processEvent(event),
+});
+```
+
+Exceptions thrown by `onOpen` and `onRetry` go to `onError`, like those of `onEvent`, and don't affect the connection.
+
 ## Custom Event Types
 
 Handle different event types from the server:
@@ -291,6 +316,9 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
   maxEventSize?: number;                  // Max characters per line / event data (default: 16 MiB); larger → onError
   autoReconnect?: boolean;                // Auto-reconnect on disconnect (default: false)
   retryPolicy?: RetryPolicyConfig;        // Reconnection policy (all fields optional)
+  retryOnStatus?: (status: number) => boolean;  // Reconnect after this non-2xx status? (default: always)
+  onOpen?: (event: HttpSseOpenEvent) => void;   // Each connection: { status, statusText, headers, url, reconnected }
+  onRetry?: (event: HttpSseRetryEvent) => void; // Each scheduled reconnect: { attempt, delay, error? }
   onEvent?: (event: SseEvent<T>) => void;    // Event callback
   onError?: (error: Error) => void;       // Error callback
   onComplete?: () => void;                // Completion callback
@@ -302,25 +330,14 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
 ### Handle Connection State
 
 ```typescript
-const controller = new AbortController();
-let isConnected = false;
-
-client.sse({
+const events = client.sse({
   method: 'GET',
   url: '/api/events',
-  signal: controller.signal,
   autoReconnect: true,
-  onEvent: (event) => {
-    if (!isConnected) {
-      isConnected = true;
-      showStatus('Connected');
-    }
-    processEvent(event);
-  },
-  onError: (error) => {
-    isConnected = false;
-    showStatus('Disconnected, reconnecting...');
-  }
+  onOpen: () => showStatus('Connected'),
+  onRetry: ({ delay }) => showStatus(`Disconnected, reconnecting in ${Math.round(delay / 1000)} s...`),
+  onEvent: (event) => processEvent(event),
+  onComplete: () => showStatus('Closed'),
 });
 ```
 

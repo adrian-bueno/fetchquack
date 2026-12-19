@@ -228,11 +228,9 @@ const client = new HttpClient({
 
 ## Monitoring Retries
 
-Track retry attempts in the `onError` callback:
+`onRetry` is called each time a reconnect is scheduled, and `onOpen` each time a connection opens:
 
 ```typescript
-let retryCount = 0;
-
 client.sse({
   method: 'GET',
   url: '/api/events',
@@ -245,21 +243,26 @@ client.sse({
     backoffMultiplier: 2,
     jitterRatio: 0.5
   },
-  onEvent: (event) => {
-    if (retryCount > 0) {
-      console.log(`Reconnected after ${retryCount} attempts`);
-      retryCount = 0;
-    }
-    processEvent(event);
+  onRetry: ({ attempt, delay, error }) => {
+    console.log(`Retry attempt ${attempt} in ${delay} ms`, error?.message ?? 'server closed the stream');
+    if (attempt >= 5) showConnectionWarning('Connection unstable, retrying...');
   },
-  onError: (error) => {
-    retryCount++;
-    console.log(`Retry attempt ${retryCount}`);
-    
-    if (retryCount >= 5) {
-      showConnectionWarning('Connection unstable, retrying...');
-    }
-  }
+  onOpen: ({ reconnected }) => {
+    if (reconnected) console.log('Reconnected');
+  },
+  onEvent: (event) => processEvent(event),
+});
+```
+
+To stop reconnecting after some statuses (a `401` or `404` won't fix itself), use `retryOnStatus`:
+
+```typescript
+client.sse({
+  method: 'GET',
+  url: '/api/events',
+  autoReconnect: true,
+  retryOnStatus: (status) => status >= 500 || status === 429,
+  onError: (error) => console.error(error), // the 401 is reported, then onComplete is called
 });
 ```
 

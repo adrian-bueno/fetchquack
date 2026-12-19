@@ -166,9 +166,26 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
   maxEventSize?: number;       // Max characters per SSE line / event data. Default: 16 MiB
   autoReconnect?: boolean;                  // Auto-reconnect on disconnect (default: false)
   retryPolicy?: RetryPolicyConfig;          // Reconnection policy
+  retryOnStatus?: (status: number) => boolean;  // Reconnect after this non-2xx status? (default: always)
+  onOpen?: (event: HttpSseOpenEvent) => void;   // Each time a connection opens
+  onRetry?: (event: HttpSseRetryEvent) => void; // Each time a reconnect is scheduled
   onEvent?: (event: SseEvent<T>) => void;
   onError?: (error: Error) => void;
   onComplete?: () => void;
+}
+
+interface HttpSseOpenEvent {
+  status: number;
+  statusText: string;
+  headers: Headers;
+  url: string;
+  reconnected: boolean;   // false for the first connection
+}
+
+interface HttpSseRetryEvent {
+  attempt: number;        // 1, 2, … (reset once a connection opens)
+  delay: number;          // ms before the reconnect, backoff and jitter included
+  error?: Error;          // undefined when the server closed the stream
 }
 
 // Requests for the async iterators: the same requests without the callbacks

@@ -8,6 +8,7 @@ import {
   toHttpError,
   startDeadline,
   createStreamControl,
+  reportCallbackError,
   type StreamHooks,
 } from './fetch-common';
 import { RetryPolicy } from './retry-policy';
@@ -101,6 +102,8 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
   const control = createStreamControl(request.signal, hooks.onEnd);
   // The error of the latest failed connection attempt, cleared when a connection opens (the error that ends the connection, if any)
   let lastError: Error | undefined;
+  // Whether a connection has opened before (for onOpen's `reconnected`)
+  let hasOpened = false;
   /** Reports a connection error to onError and remembers it */
   function reportError(error: Error) {
     lastError = error;
@@ -156,7 +159,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
    * Respects max retries and uses exponential backoff with jitter.
    * Without autoReconnect, the connection is finished instead.
    */
-  function scheduleReconnect() {
+  function scheduleReconnect(cause?: Error) {
     if (isAborted) return;
 
     if (!autoReconnect) {
@@ -170,7 +173,25 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
       return;
     }
 
-    retryTimer = setTimeout(connect, retryPolicy.getNextInterval());
+    const delay = retryPolicy.getNextInterval();
+    invokeCallback(request.onRetry, request.onError, { attempt: retryPolicy.getRetryCount(), delay, error: cause });
+    // onRetry may have closed the connection
+    if (isAborted) return;
+    retryTimer = setTimeout(connect, delay);
+  }
+
+  /**
+   * Whether a non-2xx status reconnects (`retryOnStatus`, default: yes). If `retryOnStatus` throws, the exception goes to onError
+   * and the connection is not retried.
+   */
+  function shouldRetryStatus(status: number): boolean {
+    if (!request.retryOnStatus) return true;
+    try {
+      return request.retryOnStatus(status);
+    } catch (error) {
+      reportCallbackError(error, request.onError);
+      return false;
+    }
   }
 
   /**
@@ -228,7 +249,11 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
           const error = await createStatusError(response, sentContext, false);
           if (isAborted) return;
           reportError(error);
-          scheduleReconnect();
+          if (!shouldRetryStatus(response.status)) {
+            finish();
+            return;
+          }
+          scheduleReconnect(error);
           return;
         }
 
@@ -250,8 +275,9 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
         }
 
         if (!response.response.body) {
-          reportError(new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method }));
-          scheduleReconnect();
+          const error = new HttpError(0, 'No response body', undefined, { url: sentContext.url, method: sentContext.method });
+          reportError(error);
+          scheduleReconnect(error);
           return;
         }
 
@@ -259,6 +285,17 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
         retryPolicy.reset();
         lastError = undefined;
         currentReader = response.response.body.getReader();
+        const reconnected = hasOpened;
+        hasOpened = true;
+        invokeCallback(request.onOpen, request.onError, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+          url: response.response.url || sentContext.url,
+          reconnected,
+        });
+        // onOpen may have closed the connection (cleanup() cancelled the reader)
+        if (isAborted) return;
 
         // Start parsing SSE events from the stream
         void readSseStream<T>(
@@ -276,7 +313,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
             currentReader = null;
             if (isAborted) return;
             reportError(error);
-            scheduleReconnect();
+            scheduleReconnect(error);
           },
           () => {
             // Stream ended normally - server closed connection
@@ -291,13 +328,15 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
         if (isAborted) return;
         if (deadline.timedOut()) {
           // A connection attempt that timed out is a failed attempt: report it and reconnect if enabled
-          reportError(deadline.error(sentContext, error));
-          scheduleReconnect();
+          const timeoutError = deadline.error(sentContext, error);
+          reportError(timeoutError);
+          scheduleReconnect(timeoutError);
           return;
         }
         if (error.name === 'AbortError') return;
-        reportError(toHttpError(error, sentContext));
-        scheduleReconnect();
+        const httpError = toHttpError(error, sentContext);
+        reportError(httpError);
+        scheduleReconnect(httpError);
       });
   }
 

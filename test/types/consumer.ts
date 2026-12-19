@@ -139,6 +139,14 @@ function streaming(controller: AbortController) {
 
   // fetchStream() and sse() return a handle (1.2)
   const handle: HttpStreamHandle = client.fetchStream(textStream);
+  client.sse({
+    method: 'GET',
+    url: '/events',
+    autoReconnect: true,
+    retryOnStatus: (status: number) => status >= 500,
+    onOpen: ({ status, headers, reconnected }) => [status, headers.get('x'), reconnected],
+    onRetry: ({ attempt, delay, error }) => [attempt, delay, error?.message],
+  });
   const ended: Promise<void> = handle.done;
   handle.close();
   void ended;

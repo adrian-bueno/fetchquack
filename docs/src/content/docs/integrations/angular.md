@@ -222,8 +222,11 @@ export class NotificationsComponent {
 How the `sse()` Observable ends:
 - **Without `autoReconnect`:** the Observable errors on the first error, and completes when the server closes the stream.
 - **With `autoReconnect`:** transient errors (a failed request, a dropped connection) don't end the Observable. The client reconnects and events keep flowing.
-  The Observable errors only on terminal failures: the maximum number of retries was reached, or the response isn't `text/event-stream`.
+  The Observable errors only on terminal failures: the maximum number of retries was reached, the response isn't `text/event-stream`,
+  or `retryOnStatus` returned `false`.
 - **Unsubscribing** closes the connection.
+
+The request accepts the core SSE hooks too: `onOpen`, `onRetry` and `retryOnStatus` (see [Connection Hooks](/features/sse#connection-hooks)).
 
 ## Interceptors with Dependency Injection
 

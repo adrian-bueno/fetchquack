@@ -80,7 +80,7 @@ export function invokeCallback<A extends unknown[]>(
 }
 
 /** @internal */
-function reportCallbackError(error: unknown, onError: ((error: Error) => void) | undefined): void {
+export function reportCallbackError(error: unknown, onError: ((error: Error) => void) | undefined): void {
   if (onError) {
     try {
       onError(error as Error);
