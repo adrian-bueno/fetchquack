@@ -120,6 +120,9 @@ async function requests() {
   await client.fetch({ method: 'GET', url: '/user', headers: pairs });
   client.fetchStream({ method: 'GET', url: '/s', headers: [['X-A', '1']] });
   client.sse({ method: 'GET', url: '/e', headers: new Headers() });
+  // request metadata (1.2)
+  await client.fetch({ method: 'GET', url: '/user', metadata: { skipAuth: true } });
+  client.sse({ method: 'GET', url: '/e', metadata: { tag: 1 } });
   // retry (1.2)
   const retried: User = await client.fetch<User>({
     method: 'GET',

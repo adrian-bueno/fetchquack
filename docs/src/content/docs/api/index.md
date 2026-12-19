@@ -95,6 +95,7 @@ interface HttpRequest {
   interceptors?: HttpInterceptorFn[];       // Request-specific interceptors
   signal?: AbortSignal;                     // Cancellation signal
   timeout?: number;                         // ms; the whole call (all retries). Rejects with HttpTimeoutError
+  metadata?: Record<string, any>;          // Copied into ctx.metadata for interceptors; never sent
   retry?: HttpRetry;                        // Retry failed attempts (see HttpRetryOptions)
   responseType?: HttpResponseType;          // 'json' (default) | 'text' | 'bytes' (Uint8Array)
   observe?: HttpObserve;                    // 'body' (default) | 'response' (HttpResponse<T>) | 'raw' (native Response)
@@ -126,6 +127,7 @@ interface HttpStreamRequestBinary {
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
+  metadata?: Record<string, any>;          // Copied into ctx.metadata for interceptors; never sent
   decodeToString?: false;                   // Binary mode (default)
   onData?: (chunk: Uint8Array) => void;
   onError?: (error: Error) => void;
@@ -141,6 +143,7 @@ interface HttpStreamRequestString {
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
+  metadata?: Record<string, any>;          // Copied into ctx.metadata for interceptors; never sent
   decodeToString: true;                     // Text mode
   onData?: (chunk: string) => void;
   onError?: (error: Error) => void;
@@ -162,6 +165,7 @@ interface HttpSseRequest<T = any> {   // T: type of event.data (sse<T>() sets it
   interceptors?: HttpInterceptorFn[];
   signal?: AbortSignal;
   timeout?: number;                         // ms until the response headers arrive (HttpTimeoutError)
+  metadata?: Record<string, any>;          // Copied into ctx.metadata for interceptors; never sent
   parseJson?: boolean;                      // Parse event data as JSON (default: false)
   stripOptionalSpace?: boolean;             // Strip space after colon (default: true)
   maxEventSize?: number;       // Max characters per SSE line / event data. Default: 16 MiB
@@ -378,7 +382,7 @@ interface HttpInterceptorContext {
   body?: string | object | null;           // Request body
   headers: Record<string, string>;         // HTTP headers (mutable)
   fetchOptions?: HttpFetchOptions;         // Native fetch options set on the request (mutable)
-  metadata?: Record<string, any>;          // Custom data between interceptors
+  metadata?: Record<string, any>;          // Custom data between interceptors (starts as a copy of the request's metadata)
 }
 ```
 

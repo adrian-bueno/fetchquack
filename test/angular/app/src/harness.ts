@@ -94,6 +94,22 @@ export function installHarness(injector: Injector, angularVersion: string): void
       return http.fetch<Record<string, string>>({ method: 'GET', url: `${api}/headers`, interceptors: [requestInterceptor] });
     },
 
+    async requestMetadata() {
+      const seen: unknown[] = [];
+      const record: HttpInterceptorFn = (ctx, next) => {
+        seen.push(ctx.metadata?.tag);
+        return next(ctx);
+      };
+      await http.fetch({ method: 'GET', url: `${api}/json`, metadata: { tag: 'promise' }, interceptors: [record] });
+      await firstValueFrom(
+        http.fetch({ method: 'GET', url: `${api}/json`, metadata: { tag: 'observable' }, interceptors: [record], returnObservable: true })
+      );
+      await firstValueFrom(http.fetchStream({ method: 'GET', url: `${api}/stream`, metadata: { tag: 'stream' }, interceptors: [record] }), {
+        defaultValue: undefined,
+      });
+      return seen;
+    },
+
     async unsubscribeAbortsFetch() {
       let aborted = false;
       const detectAbort: HttpInterceptorFn = async (ctx, next) => {

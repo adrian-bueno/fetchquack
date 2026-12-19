@@ -295,6 +295,7 @@ interface HttpRequest {
   decodeToString?: boolean;                 // Deprecated: use responseType: 'bytes'
   signal?: AbortSignal;                     // Optional: Cancellation signal
   timeout?: number;                         // Optional: Timeout in ms (HttpTimeoutError)
+  metadata?: Record<string, any>;           // Optional: data for the interceptors (never sent)
   retry?: boolean | number | HttpRetryOptions; // Optional: Retry failed attempts
   interceptors?: HttpInterceptorFn[];       // Optional: Request-specific interceptors
   onUploadProgress?: (progress: HttpProgressEvent) => void;    // Optional

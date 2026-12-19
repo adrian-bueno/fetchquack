@@ -225,7 +225,7 @@ export function ensureContentType(headers: Record<string, string>, body: any): v
  * resolves the URL (`baseUrl` + `query`), copies the headers, auto-sets `Content-Type` and upper-cases the method.
  *
  * @param request - The user's request
- * @param metadata - Initial metadata (e.g. `{ streaming: true }`)
+ * @param metadata - Library metadata (e.g. `{ streaming: true }`), merged over a copy of `request.metadata`
  * @param baseUrl - Base URL for relative request URLs
  * @param headers - Headers to use instead of a copy of `request.headers`
  * @internal
@@ -243,7 +243,8 @@ export function createRequestContext(
     url: buildUrl(baseUrl, request.url, request.query),
     body,
     headers,
-    metadata,
+    // A fresh copy per context: what interceptors write doesn't reach the request or the next attempt
+    metadata: { ...request.metadata, ...metadata },
   };
   const fetchOptions = pickFetchOptions(request);
   if (fetchOptions) context.fetchOptions = fetchOptions;

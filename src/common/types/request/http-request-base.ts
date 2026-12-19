@@ -83,4 +83,23 @@ export interface HttpRequestBase extends HttpFetchOptions {
    * ```
    */
   timeout?: number;
+
+  /**
+   * Custom data for the interceptors, copied into `ctx.metadata` before the interceptor chain runs.
+   * It is never sent over the network and fetchquack itself ignores it: only interceptors read it.
+   *
+   * Each attempt gets a fresh shallow copy (every `retry` attempt of `fetch()`, every `sse()` reconnection),
+   * so values an interceptor writes don't carry over. The keys the library sets itself (`streaming`, `sse`) take precedence.
+   *
+   * @example
+   * ```typescript
+   * const skipAuth: HttpInterceptorFn = (ctx, next) => {
+   *   if (!ctx.metadata?.skipAuth) ctx.headers.Authorization = `Bearer ${getToken()}`;
+   *   return next(ctx);
+   * };
+   *
+   * await client.fetch({ method: 'GET', url: '/public/status', metadata: { skipAuth: true } });
+   * ```
+   */
+  metadata?: Record<string, any>;
 }

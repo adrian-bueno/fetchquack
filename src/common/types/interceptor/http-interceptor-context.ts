@@ -42,7 +42,7 @@ export interface HttpInterceptorContext {
   fetchOptions?: HttpFetchOptions;
 
   /**
-   * Custom metadata for passing data between interceptors.
+   * Custom metadata for passing data between interceptors. Starts as a copy of the request's `metadata`.
    * Also used internally to flag request types:
    * - `streaming: true` - fetchStream/sse requests
    * - `sse: true` - SSE requests specifically

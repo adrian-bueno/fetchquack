@@ -91,6 +91,10 @@ test.describe('Interceptors in the Angular injection context', () => {
     expect(headers['x-request-inject']).toBe('ok');
     expect(headers['x-global-inject']).toBe('ok');
   });
+
+  test('passes request metadata to the interceptors', async ({ page }) => {
+    expect(await harness(page, 'requestMetadata')).toEqual(['promise', 'observable', 'stream']);
+  });
 });
 
 test.describe('NgxHttpClient.fetchStream', () => {

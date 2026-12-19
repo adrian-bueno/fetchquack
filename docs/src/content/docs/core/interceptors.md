@@ -402,7 +402,25 @@ The `metadata` field is used internally to flag streaming and SSE requests:
 - `metadata.streaming === true` for `fetchStream()` and `sse()` calls
 - `metadata.sse === true` for `sse()` calls
 
-You can also use `metadata` to pass data between your own interceptors:
+### Request metadata
+
+Set `metadata` on a request to pass data to the interceptors, e.g. to skip one for a single request. It is copied into `ctx.metadata`
+before the chain runs, never sent over the network, and ignored by fetchquack itself. It works the same in `fetch()`, `fetchStream()`,
+`sse()`, the iterables and `NgxHttpClient`:
+
+```typescript
+const authInterceptor: HttpInterceptorFn = (ctx, next) => {
+  if (!ctx.metadata?.skipAuth) ctx.headers.Authorization = `Bearer ${getToken()}`;
+  return next(ctx);
+};
+
+await client.fetch({ method: 'GET', url: '/public/status', metadata: { skipAuth: true } });
+```
+
+Each attempt starts from a fresh shallow copy (every `retry` attempt of `fetch()`, every `sse()` reconnection), so what an interceptor
+writes to `ctx.metadata` doesn't change the request or carry over to the next attempt. The library's own keys (`streaming`, `sse`) take precedence.
+
+Interceptors can also use `metadata` to pass data to the interceptors after them:
 
 ```typescript
 const addRequestIdInterceptor: HttpInterceptorFn = async (context, next) => {
