@@ -53,6 +53,7 @@ The `HttpClient` constructor accepts an optional configuration object:
 | `globalInterceptors` | `HttpInterceptorFn[]` | `[]` | Array of interceptors applied to all requests made with this client |
 | `baseUrl` | `string` | — | Prepended to relative request URLs. Absolute URLs (`https://…`, `//host/…`) ignore it. Exactly one `/` joins both parts. |
 | `retry` | `HttpRetry` | — | Default [`retry`](/fetchquack/features/retry#retrying-regular-requests) for `fetch()` requests that don't set their own |
+| `transport` | `HttpTransport` | native `fetch` | Sends the requests instead of the native `fetch` (see [Custom Transport](#custom-transport)) |
 
 ```typescript
 const api = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
@@ -60,6 +61,32 @@ const api = new HttpClient({ baseUrl: 'https://api.example.com/v1' });
 await api.fetch({ method: 'GET', url: '/users', query: { page: 2 } });
 // GET https://api.example.com/v1/users?page=2
 ```
+
+### Custom Transport
+
+`transport` replaces the last step of every request: the native `fetch` call at the end of the interceptor chain.
+Everything else works as usual: interceptors, `timeout`, `retry`, the status check, body parsing, streaming and SSE parsing and reconnection.
+Use it to answer requests in unit tests, or to send them through another `fetch` implementation.
+
+```typescript
+import { HttpClient, type HttpTransport } from 'fetchquack';
+
+const transport: HttpTransport = async (context, signal) => {
+  // context: the final request (after every interceptor); context.body is not serialized
+  return Response.json({ id: 1, url: context.url });
+};
+
+const client = new HttpClient({ transport });
+await client.fetch({ method: 'GET', url: '/api/users/1' }); // { id: 1, url: '/api/users/1' }
+```
+
+The transport receives the request context and an `AbortSignal`, and resolves a native `Response`:
+- Resolve every HTTP response, including non-2xx ones: the library turns those into `HttpError` as usual.
+  Reject only for network-level failures. Those become `HttpError` with `statusCode` 0, and `retry` treats them as network errors.
+- `signal` aborts when the request is cancelled or times out. The library rejects right away (`HttpAbortError` / `HttpTimeoutError`) even if the
+  transport ignores it, but honor it to stop pending work.
+- For `fetchStream()` and `sse()`, return a `Response` whose body is a `ReadableStream` (or a string). `context.kind` tells the request kinds apart.
+- `onUploadProgress` and `onDownloadProgress` are not called for requests sent through a custom transport.
 
 ## Methods
 

@@ -1,5 +1,5 @@
 import {
-  executeFetch,
+  executeTransport,
   executeInterceptorChain,
   invokeCallback,
   createRequestContext,
@@ -11,7 +11,7 @@ import {
   createStreamControl,
   type StreamHooks,
 } from './fetch-common';
-import { type HttpInterceptorFn, type HttpStreamHandle, type HttpStreamRequest, HttpError } from './types';
+import { type HttpInterceptorFn, type HttpStreamHandle, type HttpStreamRequest, type HttpTransport, HttpError } from './types';
 
 /**
  * Options for the {@link fetchHttpStream} function.
@@ -21,6 +21,8 @@ export interface FetchHttpStreamOptions {
   globalInterceptors?: Array<HttpInterceptorFn>;
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
+  /** Sends the requests instead of the native `fetch` (see {@link HttpTransport}) */
+  transport?: HttpTransport;
 }
 
 /**
@@ -82,7 +84,7 @@ export function runHttpStream(request: HttpStreamRequest, options?: FetchHttpStr
   let sentContext = context;
   executeInterceptorChain(context, interceptors, (ctx) => {
     sentContext = ctx;
-    return executeFetch(ctx, deadline.signal);
+    return executeTransport(ctx, deadline.signal, options?.transport);
   })
     .then(async (response) => {
       // The response has started: the timeout no longer applies

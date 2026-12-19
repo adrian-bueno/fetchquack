@@ -1,5 +1,5 @@
 import {
-  executeFetch,
+  executeTransport,
   executeInterceptorChain,
   invokeCallback,
   createRequestContext,
@@ -14,7 +14,7 @@ import {
 import { RetryPolicy } from './retry-policy';
 import { SseParser } from './sse-parser';
 import { deleteHeader, findHeaderName, hasHeader, toHeaderRecord } from './headers';
-import { type HttpInterceptorFn, type HttpSseRequest, type HttpStreamHandle, HttpError, type SseEvent } from './types';
+import { type HttpInterceptorFn, type HttpSseRequest, type HttpStreamHandle, type HttpTransport, HttpError, type SseEvent } from './types';
 
 /**
  * Options for the {@link fetchSse} function.
@@ -24,6 +24,8 @@ export interface FetchSseOptions {
   globalInterceptors?: Array<HttpInterceptorFn>;
   /** Base URL prepended to relative request URLs */
   baseUrl?: string;
+  /** Sends the requests instead of the native `fetch` (see {@link HttpTransport}) */
+  transport?: HttpTransport;
 }
 
 /**
@@ -225,7 +227,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
     const deadline = startDeadline(abortController.signal, request.timeout);
     executeInterceptorChain(context, interceptors, (ctx) => {
       sentContext = ctx;
-      return executeFetch(ctx, deadline.signal);
+      return executeTransport(ctx, deadline.signal, options?.transport);
     })
       .then(async (response) => {
         // The response has started: the timeout no longer applies

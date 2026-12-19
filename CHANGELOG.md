@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `transport` client option (`new HttpClient({ transport })`, also in `provideNgxHttpClient()` and the low-level `fetchHttp` / `fetchHttpStream` / `fetchSse`):
+  replaces the native `fetch` at the end of the interceptor chain with `(context, signal) => Promise<Response>`. Interceptors, `timeout`, `retry`,
+  status checks, parsing, streaming and SSE work as usual. New exported type: `HttpTransport`.
+
 ### Fixed
 - Docs site: links between pages no longer 404. They were missing the `/fetchquack/` base path, and the home page buttons broke when the URL had no trailing slash.
 

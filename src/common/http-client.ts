@@ -11,6 +11,7 @@ import type {
   HttpStreamIterableRequestBinary,
   HttpStreamIterableRequestString,
   HttpSseIterableRequest,
+  HttpTransport,
   SseEvent,
 } from './types';
 import { sendHttp } from './fetch-http';
@@ -59,6 +60,22 @@ export interface HttpClientOptions {
    * ```
    */
   retry?: HttpRetry;
+
+  /**
+   * Sends the requests instead of the native `fetch`: the last step of every request, after the interceptors.
+   * Everything else (interceptors, `timeout`, `retry`, status checks, parsing, streaming, SSE) works as usual.
+   * Progress callbacks are not called for requests sent through a custom transport. See {@link HttpTransport}.
+   *
+   * @example
+   * ```typescript
+   * // Answer every request locally (e.g. in a unit test)
+   * const client = new HttpClient({
+   *   transport: async (context) => Response.json({ id: 1, url: context.url }),
+   * });
+   * await client.fetch({ method: 'GET', url: '/api/users/1' }); // { id: 1, url: '/api/users/1' }
+   * ```
+   */
+  transport?: HttpTransport;
 }
 
 /**
@@ -104,6 +121,7 @@ export class HttpClient {
   private readonly globalInterceptors: Array<HttpInterceptorFn>;
   private readonly baseUrl: string | undefined;
   private readonly retry: HttpRetry | undefined;
+  private readonly transport: HttpTransport | undefined;
 
   /**
    * Creates a new HttpClient instance.
@@ -128,6 +146,7 @@ export class HttpClient {
     this.globalInterceptors = options?.globalInterceptors || [];
     this.baseUrl = options?.baseUrl;
     this.retry = options?.retry;
+    this.transport = options?.transport;
   }
 
   /**
@@ -332,7 +351,12 @@ export class HttpClient {
    * @throws {HttpJsonParseError} When JSON parsing fails
    */
   async fetch(request: HttpRequest): Promise<unknown> {
-    return sendHttp(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, retry: this.retry });
+    return sendHttp(request, {
+      globalInterceptors: this.globalInterceptors,
+      baseUrl: this.baseUrl,
+      transport: this.transport,
+      retry: this.retry,
+    });
   }
 
   /**
@@ -381,7 +405,7 @@ export class HttpClient {
    * ```
    */
   fetchStream(request: HttpStreamRequest): HttpStreamHandle {
-    return fetchHttpStream(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+    return fetchHttpStream(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, transport: this.transport });
   }
 
   /**
@@ -443,7 +467,7 @@ export class HttpClient {
    * ```
    */
   sse<T = any>(request: HttpSseRequest<T>): HttpStreamHandle {
-    return fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl });
+    return fetchSse<T>(request, { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, transport: this.transport });
   }
 
   /**
@@ -484,7 +508,7 @@ export class HttpClient {
     return createIterable<string | Uint8Array>((sink) =>
       runHttpStream(
         { ...request, onData: (chunk: string | Uint8Array) => sink.push(chunk) } as HttpStreamRequest,
-        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl },
+        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, transport: this.transport },
         sink.hooks
       )
     );
@@ -516,7 +540,7 @@ export class HttpClient {
     return createIterable<SseEvent<T>>((sink) =>
       runSse<T>(
         { ...request, onEvent: (event) => sink.push(event) },
-        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl },
+        { globalInterceptors: this.globalInterceptors, baseUrl: this.baseUrl, transport: this.transport },
         sink.hooks
       )
     );

@@ -1,6 +1,6 @@
 import { executeWithProgress } from './fetch-with-progress';
 import {
-  executeFetch,
+  executeTransport,
   safeJsonParse,
   executeInterceptorChain,
   createRequestContext,
@@ -9,7 +9,16 @@ import {
   toHttpError,
   startDeadline,
 } from './fetch-common';
-import type { HttpError, HttpInterceptorFn, HttpInterceptorContext, HttpRequest, HttpResponse, HttpResponseType, HttpRetry } from './types';
+import type {
+  HttpError,
+  HttpInterceptorFn,
+  HttpInterceptorContext,
+  HttpRequest,
+  HttpResponse,
+  HttpResponseType,
+  HttpRetry,
+  HttpTransport,
+} from './types';
 import { createFetchRetry, waitForRetry } from './fetch-retry';
 
 /**
@@ -22,6 +31,8 @@ export interface FetchHttpOptions {
   baseUrl?: string;
   /** Default `retry` for requests that don't set their own */
   retry?: HttpRetry;
+  /** Sends the requests instead of the native `fetch` (see {@link HttpTransport}) */
+  transport?: HttpTransport;
 }
 
 /**
@@ -96,9 +107,10 @@ export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions)
   const finalHandler = async (ctx: HttpInterceptorContext) => {
     sentContext = ctx;
     try {
-      return await (trackProgress
+      // A custom transport replaces both the native fetch and the progress transport (no progress events)
+      return await (trackProgress && !options?.transport
         ? executeWithProgress(ctx, decodeToString, request.onUploadProgress, request.onDownloadProgress, deadline.signal)
-        : executeFetch(ctx, deadline.signal));
+        : executeTransport(ctx, deadline.signal, options?.transport));
     } catch (error) {
       transportError = error;
       throw error;

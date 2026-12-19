@@ -14,9 +14,10 @@ Key things to know:
 - `metadata` on any request is copied into `ctx.metadata` for the interceptors (e.g. `{ skipAuth: true }`); never sent, a fresh copy per retry attempt / SSE reconnection
 - Interceptors see `ctx.kind`: `'fetch'`, `'stream'` (fetchStream/streamIterable) or `'sse'` (sse/sseIterable). The `ctx.metadata.streaming` / `ctx.metadata.sse` flags are deprecated (removed in 2.0)
 - Native fetch options pass through on any request: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy`, `integrity` (interceptors see `ctx.fetchOptions`)
+- `new HttpClient({ transport })` replaces the native fetch at the end of the interceptor chain: `(context, signal) => Promise<Response>` (`HttpTransport`). Interceptors, timeout, retry, status checks, parsing, streaming and SSE work as usual; `context.body` is not serialized; resolve non-2xx responses, reject only for network failures; progress callbacks aren't called
 - `FetchquackClient` / `FetchquackClientOptions` are aliases of `HttpClient` / `HttpClientOptions` (avoids the clash with Angular's `HttpClient`)
 - Script tag/CDN: `browser/index.iife.js` defines the `fetchquack` global (`FetchStreamSSE` is a deprecated alias)
-- Low-level exports: `fetchHttp`, `fetchHttpStream`, `fetchSse` (take `{ globalInterceptors, baseUrl }`), `SseParser`, `RetryPolicy`, `RETRY_DEFAULTS`, `DEFAULT_MAX_EVENT_SIZE`
+- Low-level exports: `fetchHttp`, `fetchHttpStream`, `fetchSse` (take `{ globalInterceptors, baseUrl, transport }`), `SseParser`, `RetryPolicy`, `RETRY_DEFAULTS`, `DEFAULT_MAX_EVENT_SIZE`
 - An empty 2xx body (204) with JSON parsing rejects with `HttpJsonParseError` unless `emptyBody: 'undefined'` (then it resolves `undefined`; the default in 2.0)
 - `timeout` (ms) on any request: `fetch()` covers the whole call; `fetchStream()`/`sse()` only the wait for the response headers. Expiry → `HttpTimeoutError`
 - `HttpJsonParseError`, `HttpAbortError` and `HttpTimeoutError` extend `HttpError` (not `Error` directly). `HttpError` has `statusCode`, the standard `cause`, `url`, `method`, `statusText`, `headers` and (for `fetch()` status errors) a truncated `responseBody`. `error.error` is deprecated (use `cause`)

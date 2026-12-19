@@ -301,8 +301,20 @@ interface HttpClientOptions {
   globalInterceptors?: HttpInterceptorFn[];  // Interceptors applied to all requests
   baseUrl?: string;                          // Prepended to relative request URLs
   retry?: HttpRetry;                         // Default retry for fetch()
+  transport?: HttpTransport;                 // Sends requests instead of the native fetch
 }
 ```
+
+### HttpTransport
+
+Sends a request and resolves its `Response`: replaces the native `fetch` at the end of the interceptor chain (see [Custom Transport](/fetchquack/core/http-client#custom-transport)).
+
+```typescript
+type HttpTransport = (context: HttpInterceptorContext, signal: AbortSignal | undefined) => Promise<Response>;
+```
+
+`context` is the final request after every interceptor (`context.body` is not serialized). Resolve every HTTP response (non-2xx become `HttpError`);
+reject only for network failures (`HttpError` with `statusCode` 0). The library rejects as soon as `signal` aborts. Progress callbacks are not called.
 
 ### HttpRetryOptions
 
@@ -566,9 +578,9 @@ function requestIdInterceptor(options?: {
 import { fetchHttp, fetchHttpStream, fetchSse, SseParser, RetryPolicy, RETRY_DEFAULTS, DEFAULT_MAX_EVENT_SIZE } from 'fetchquack';
 
 // Same as HttpClient.fetch / fetchStream / sse, with the client options passed explicitly
-function fetchHttp<T = any>(request: HttpRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): Promise<T | string | Uint8Array>;
-function fetchHttpStream(request: HttpStreamRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): HttpStreamHandle;
-function fetchSse<T = any>(request: HttpSseRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string }): HttpStreamHandle;
+function fetchHttp<T = any>(request: HttpRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string; transport?: HttpTransport }): Promise<T | string | Uint8Array>;
+function fetchHttpStream(request: HttpStreamRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string; transport?: HttpTransport }): HttpStreamHandle;
+function fetchSse<T = any>(request: HttpSseRequest, options?: { globalInterceptors?: HttpInterceptorFn[]; baseUrl?: string; transport?: HttpTransport }): HttpStreamHandle;
 
 // Incremental SSE parser (WHATWG event stream format)
 class SseParser<T = any> {
@@ -613,7 +625,7 @@ function provideNgxHttpClient(
 ): EnvironmentProviders;
 ```
 
-`ProvideNgxHttpClientOptions` extends `HttpClientOptions` (`globalInterceptors`, `baseUrl`).
+`ProvideNgxHttpClientOptions` extends `HttpClientOptions` (`globalInterceptors`, `baseUrl`, `retry`, `transport`).
 
 **Usage in `app.config.ts`:**
 

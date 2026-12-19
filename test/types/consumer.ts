@@ -27,6 +27,7 @@ import {
   type HttpObserve,
   type HttpRequestKind,
   type HttpHeadersInit,
+  type HttpTransport,
   type HttpStreamHandle,
 } from 'fetchquack';
 import { authInterceptor } from 'fetchquack/interceptors/auth';
@@ -269,3 +270,12 @@ async function iterators() {
 }
 
 export { requests, streaming, errors, lowLevel, iterators };
+
+// transport: (context, signal) => Promise<Response>
+const transport: HttpTransport = async (context, signal) => {
+  const aborted: boolean | undefined = signal?.aborted;
+  return Response.json({ url: context.url, kind: context.kind, aborted });
+};
+new HttpClient({ transport });
+// @ts-expect-error the transport must resolve a Response
+new HttpClient({ transport: async () => ({ status: 200 }) });

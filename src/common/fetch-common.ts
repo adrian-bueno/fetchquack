@@ -11,6 +11,7 @@ import {
   HttpTimeoutError,
   type HttpFetchOptions,
   type HttpStreamHandle,
+  type HttpTransport,
 } from './types';
 import { hasHeader, toHeaderRecord } from './headers';
 import { buildUrl } from './url';
@@ -166,6 +167,41 @@ export function executeFetch(
     ok: response.ok,
     response,
   }));
+}
+
+/**
+ * Sends the request through the client's custom {@link HttpTransport}, or the native `fetch` when there is none.
+ *
+ * With a custom transport the request rejects with `signal.reason` as soon as `signal` aborts, like `fetch` does,
+ * even when the transport ignores the signal. The resolved `Response` is wrapped like {@link executeFetch} wraps fetch's.
+ *
+ * @internal
+ */
+export async function executeTransport(
+  context: HttpInterceptorContext,
+  signal: AbortSignal | undefined,
+  transport: HttpTransport | undefined
+): Promise<HttpInterceptorResponse> {
+  if (!transport) return executeFetch(context, signal);
+  if (signal?.aborted) throw signal.reason;
+  let onAbort: (() => void) | undefined;
+  try {
+    const response = await (signal
+      ? Promise.race([
+          transport(context, signal),
+          new Promise<never>((_, reject) => {
+            onAbort = () => reject(signal.reason);
+            signal.addEventListener('abort', onAbort, { once: true });
+          }),
+        ])
+      : transport(context, signal));
+    if (!(response instanceof Response)) {
+      throw new TypeError(`The transport must resolve a Response (got ${response === null ? 'null' : typeof response})`);
+    }
+    return { status: response.status, statusText: response.statusText, headers: response.headers, ok: response.ok, response };
+  } finally {
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /**
