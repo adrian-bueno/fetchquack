@@ -179,6 +179,35 @@ headerInterceptor({
 })
 ```
 
+### Request ID Interceptor
+
+Adds a unique ID header to each request, so you can follow it through server logs and traces:
+
+```typescript
+import { requestIdInterceptor } from 'fetchquack/interceptors/request-id';
+
+const client = new HttpClient({
+  globalInterceptors: [
+    requestIdInterceptor({ allowedOrigins: ['https://api.example.com'] })
+  ]
+});
+// X-Request-Id: 3b241101-e2bb-4255-8caf-4136c566a962
+```
+
+**Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `headerName` | `string` | `'X-Request-Id'` | Header that carries the ID |
+| `generateId` | `(context: HttpInterceptorContext) => string` | Random UUID v4 | Generates an ID |
+| `allowedOrigins` | `(string \| RegExp)[]` | `[]` | Other origins that get the header, besides same-origin and relative URLs |
+
+- A request that already has the header, in any casing, keeps its value.
+- The ID is stored in `ctx.metadata.requestId` for the interceptors that run after this one.
+- Each attempt of a retried `fetch()` and each SSE reconnection gets its own ID.
+- A custom header makes browsers send a CORS preflight, which a third-party API may reject. That's why only same-origin and relative URLs
+  get the header unless you list other origins. On servers (Node.js, Bun, Deno) there is no page origin: list your services, or use `[/.*/]` for every URL.
+
 ### CSRF Interceptor
 
 Automatically handles CSRF tokens (browser only):

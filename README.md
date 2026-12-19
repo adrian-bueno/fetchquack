@@ -16,7 +16,7 @@ Works on **Browser**, **Node.js 22+**, **Bun 1.2+**, **Deno 2**, and **Angular 1
 - **Streaming** — Text and binary streaming with chunk-by-chunk processing
 - **Server-Sent Events** — Full SSE spec with auto-reconnect and Last-Event-ID
 - **Progress Tracking** — Upload and download progress on all platforms
-- **Interceptors** — Middleware system with built-in auth, logging, CSRF, and header interceptors
+- **Interceptors** — Middleware system with built-in auth, logging, CSRF, header and request ID interceptors
 - **Angular Integration** — RxJS Observable wrapper with dependency injection support
 - **TypeScript** — Complete type definitions with generics
 - **Zero Dependencies** — ~5KB minified + gzipped

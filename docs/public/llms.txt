@@ -20,8 +20,9 @@ Key things to know:
 - All `SseEvent` fields (`id`, `event`, `data`, `retry`) are optional
 - All `RetryPolicyConfig` fields (SSE `retryPolicy`) are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=1000 (ms). Prefer `jitterRatio` (0–1, proportional; overrides `jitter`); the fixed `jitter` is deprecated and removed in 2.0
 - The Angular wrapper (`fetchquack/ngx`) returns Observables for `fetchStream()` and `sse()`, and supports both Promise and Observable modes for `fetch()`
-- Built-in interceptors are imported from subpaths: `fetchquack/interceptors/auth`, `fetchquack/interceptors/logging`, `fetchquack/interceptors/header`, `fetchquack/interceptors/csrf`
+- Built-in interceptors are imported from subpaths: `fetchquack/interceptors/auth`, `fetchquack/interceptors/logging`, `fetchquack/interceptors/header`, `fetchquack/interceptors/csrf`, `fetchquack/interceptors/request-id`
 - Native bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is and the runtime sets `Content-Type`. Plain objects/arrays, numbers and booleans are JSON-stringified
+- `requestIdInterceptor` adds a UUID `X-Request-Id` (configurable `headerName`, `generateId`) to same-origin/relative URLs and `allowedOrigins` only, keeps an existing one, and stores it in `ctx.metadata.requestId`
 - `csrfInterceptor` only adds the token to same-origin and relative URLs; other origins must be listed in its `allowedOrigins` option
 - `authInterceptor` adds the token to every request unless `allowedOrigins` is set (recommended); same-origin and relative URLs are always allowed
 - `loggingInterceptor` masks credential headers in requests and responses by default; `redactUrl` and `redactBody` hide tokens in URLs and bodies; `colors: 'auto'` (default) only colors in terminals; `maxBodyLogLength` (10000) truncates bodies; `colorizeRequestId` is deprecated

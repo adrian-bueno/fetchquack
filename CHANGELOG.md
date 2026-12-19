@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   network error or a 408/425/429/500/502/503/504 response, with exponential backoff and jitter or the server's `Retry-After`. Each attempt
   runs the interceptors again, and `timeout` covers every attempt. New exports: `HttpRetry`, `HttpRetryOptions`, `HttpRetryContext`,
   `HttpRetryEvent`, `FETCH_RETRY_DEFAULTS`.
+- `requestIdInterceptor` (`fetchquack/interceptors/request-id`): adds a unique ID header (`X-Request-Id`, a UUID v4 by default) to
+  same-origin requests and `allowedOrigins`, keeps an ID the request already has, and stores it in `ctx.metadata.requestId`.
 
 ### Deprecated
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed

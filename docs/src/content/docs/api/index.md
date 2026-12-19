@@ -515,6 +515,20 @@ function csrfInterceptor(options?: {
 }): HttpInterceptorFn;
 ```
 
+### requestIdInterceptor
+
+Adds a unique ID header to same-origin requests and to `allowedOrigins`; stores it in `ctx.metadata.requestId`.
+
+```typescript
+import { requestIdInterceptor } from 'fetchquack/interceptors/request-id';
+
+function requestIdInterceptor(options?: {
+  headerName?: string;                                   // Default: 'X-Request-Id'
+  generateId?: (context: HttpInterceptorContext) => string;  // Default: random UUID v4
+  allowedOrigins?: OriginMatcher[];                      // Default: []. Other origins that get the header
+}): HttpInterceptorFn;
+```
+
 ## Low-Level API
 
 `HttpClient` is a thin facade over these functions and classes. They are exported for custom clients and tools.
