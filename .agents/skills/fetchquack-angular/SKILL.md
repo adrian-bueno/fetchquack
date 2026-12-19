@@ -16,7 +16,7 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
   - The build toolchain must stay at or below the oldest *tested* major that matters for linking. Don't upgrade `ngx/package.json` to a newer Angular major.
 - **Only use APIs available in Angular 17**, the oldest major in the peer range:
   - DI: `inject`, `Injectable`, `Injector`, `runInInjectionContext`, `makeEnvironmentProviders`/`EnvironmentProviders`, `DestroyRef`
-  - Reactivity: `signal`, `computed`, `effect`
+  - Reactivity: `signal`, `computed` (`effect` exists but was developer preview in 17: don't build public APIs on it)
   - RxJS interop from `@angular/core/rxjs-interop`
   - Not allowed without a major bump: `resource`, `rxResource`, `httpResource`, `linkedSignal`, and any API that was developer preview in 17.
 - It must work **with zone.js and zoneless** (zoneless is the default for new apps from v21). Don't rely on `NgZone`/zone patching. Callbacks come from `fetch`/streams.
@@ -26,6 +26,9 @@ description: Rules for the fetchquack Angular wrapper (fetchquack/ngx) — Angul
   - `fetch()` returns a Promise, or an Observable when `returnObservable: true`. In Observable mode, unsubscribing aborts the request.
   - `fetchStream()` and `sse()` return Observables. The teardown aborts them.
 - `ngx/src/provide-ngx-http-client.ts`: `provideNgxHttpClient({ globalInterceptors })` provides the core `HttpClient` with interceptors wrapped in the injection context.
+- `ngx/src/ngx-signals.ts`: `fetchSignal()`, `fetchStreamSignal()`, `sseSignal()`. They subscribe to the `NgxHttpClient` Observables and write `signal`s; one subscription at a time,
+  cancelled on `reload()`, `abort()`/`close()` and `DestroyRef.onDestroy`. They need an injection context or `{ injector }` (`assertInInjectionContext`).
+  They deliberately don't use `effect()` (developer preview in 17) or `resource()` (19+), so requests aren't re-sent automatically when signals change.
 - `ngx/src/wrap-interceptor-ng-context.ts`: wraps every interceptor in `runInInjectionContext(injector, …)` so interceptors can call `inject()`.
 - Public types in `ngx/src/ngx-http-request.ts` are derived from the core request types (`Omit` of callbacks/signal).
 
@@ -51,6 +54,7 @@ Cover at least these, on every supported major:
 - `sse` with and without reconnect
 - `inject()` inside interceptors
 - `provideNgxHttpClient`
+- the signal helpers (status transitions, reload, abort, destroy aborts, template rendering)
 
 When a new Angular major is released, add an app for it and add it to the CI matrix.
 

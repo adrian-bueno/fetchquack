@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `transport` client option (`new HttpClient({ transport })`, also in `provideNgxHttpClient()` and the low-level `fetchHttp` / `fetchHttpStream` / `fetchSse`):
   replaces the native `fetch` at the end of the interceptor chain with `(context, signal) => Promise<Response>`. Interceptors, `timeout`, `retry`,
   status checks, parsing, streaming and SSE work as usual. New exported type: `HttpTransport`.
+- Angular signal helpers in `fetchquack/ngx`: `fetchSignal()`, `fetchStreamSignal()` and `sseSignal()` expose a request's `value`, `error` and `status`
+  as signals, with `reload()` and `abort()` / `close()`. They abort on destroy and work on Angular 17+ with zone.js or zoneless.
+  New exported types: `NgxFetchSignal`, `NgxFetchStreamSignal`, `NgxSseSignal`, their `*Status` and `*Request` types, `NgxSignalOptions` and `NgxSignalRequestSource`.
 
 ### Documentation
 - New "Testing" guide: mocking fetchquack requests with MSW, fetch stubs (Vitest, Jest, Bun, Deno) or a custom `transport`.

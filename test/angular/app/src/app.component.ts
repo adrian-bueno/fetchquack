@@ -1,11 +1,11 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { NgxHttpClient } from 'fetchquack/ngx';
+import { fetchSignal, NgxHttpClient } from 'fetchquack/ngx';
 import { take } from 'rxjs';
 
 import { API_URL } from './app.config';
 
 /**
- * Renders SSE events through a signal. Used to check that change detection
+ * Renders SSE events through a signal, and a fetchSignal() result. Used to check that change detection
  * picks up values emitted by fetchquack/ngx (with zone.js and zoneless).
  */
 @Component({
@@ -16,6 +16,9 @@ import { API_URL } from './app.config';
     <button id="start-sse" (click)="startSse()">Start SSE</button>
     <p id="sse-count">events: {{ count() }}</p>
     <p id="sse-last">last: {{ last() }}</p>
+    <button id="load-greeting" (click)="greeting.reload()">Load greeting</button>
+    <p id="greeting-status">status: {{ greeting.status() }}</p>
+    <p id="greeting">{{ greeting.value()?.message }}</p>
   `,
 })
 export class AppComponent {
@@ -25,6 +28,9 @@ export class AppComponent {
 
   readonly count = signal(0);
   readonly last = signal('');
+
+  /** fetchSignal in a field initializer: rendered from a template without any manual subscription. */
+  readonly greeting = fetchSignal<{ message: string }>({ method: 'GET', url: `${this.api}/json` }, { immediate: false });
 
   startSse(): void {
     const subscription = this.http

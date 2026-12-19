@@ -25,6 +25,7 @@ Key things to know:
 - All `SseEvent` fields (`id`, `event`, `data`, `retry`) are optional
 - All `RetryPolicyConfig` fields (SSE `retryPolicy`) are optional. Defaults: maxRetries=0 (unlimited), initialInterval=3000, maxInterval=30000, backoffMultiplier=2, jitter=1000 (ms). Prefer `jitterRatio` (0–1, proportional; overrides `jitter`); the fixed `jitter` is deprecated and removed in 2.0
 - The Angular wrapper (`fetchquack/ngx`) returns Observables for `fetchStream()` and `sse()`, and supports both Promise and Observable modes for `fetch()`
+- `fetchquack/ngx` also has signal helpers: `fetchSignal()`, `fetchStreamSignal()` and `sseSignal()` expose `value`, `error` and `status` as Angular signals, with `reload()` and `abort()`/`close()`. They need an injection context (or `{ injector }`), abort on destroy, and don't re-send automatically when signals change (Angular 17+, zone.js or zoneless)
 - Built-in interceptors are imported from subpaths: `fetchquack/interceptors/auth`, `fetchquack/interceptors/logging`, `fetchquack/interceptors/header`, `fetchquack/interceptors/csrf`, `fetchquack/interceptors/refresh-token`, `fetchquack/interceptors/request-id`
 - Native bodies (`FormData`, `URLSearchParams`, `Blob`/`File`, `ArrayBuffer`, typed arrays, `ReadableStream`) are sent as-is and the runtime sets `Content-Type`. Plain objects/arrays, numbers and booleans are JSON-stringified
 - `refreshTokenInterceptor({ refresh })` (place it before `authInterceptor`): on a 401 (or `shouldRefresh`) from same-origin/`allowedOrigins`, calls `refresh()` once for all concurrent requests and retries each request once; if `refresh()` rejects the 401 is returned. Make the refresh call with a client that doesn't use it
@@ -60,7 +61,7 @@ Key things to know:
 
 ## Integrations
 
-- [Angular](https://adrian-bueno.github.io/fetchquack/integrations/angular): NgxHttpClient service, provideNgxHttpClient setup, Promise and Observable modes, RxJS streaming/SSE, dependency injection in interceptors, progress tracking, service pattern, testing
+- [Angular](https://adrian-bueno.github.io/fetchquack/integrations/angular): NgxHttpClient service, provideNgxHttpClient setup, Promise and Observable modes, signal helpers (fetchSignal, fetchStreamSignal, sseSignal), RxJS streaming/SSE, dependency injection in interceptors, progress tracking, service pattern, testing
 - [Testing](https://adrian-bueno.github.io/fetchquack/guides/testing): mocking fetchquack requests with MSW, fetch stubs (Vitest, Jest, Bun, Deno) or a custom transport
 
 ## API Reference

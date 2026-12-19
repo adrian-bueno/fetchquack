@@ -1,9 +1,18 @@
-import { type Injector, inject } from '@angular/core';
-import { NgxHttpClient } from 'fetchquack/ngx';
+import { createEnvironmentInjector, EnvironmentInjector, type Injector, inject, runInInjectionContext } from '@angular/core';
+import { fetchSignal, NgxHttpClient, type NgxSseSignal, sseSignal, fetchStreamSignal } from 'fetchquack/ngx';
 import type { HttpInterceptorFn } from 'fetchquack';
 import { firstValueFrom, lastValueFrom, take, toArray } from 'rxjs';
 
 import { API_URL } from './app.config';
+
+/** Polls `predicate` (signals are read without an effect) until it is true or the timeout ends. */
+async function waitFor(predicate: () => boolean, timeout = 5000): Promise<void> {
+  const end = Date.now() + timeout;
+  while (!predicate()) {
+    if (Date.now() > end) throw new Error('waitFor timed out');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
 
 /**
  * Exposes NgxHttpClient scenarios on `window.ngxHarness` so the Playwright
@@ -13,6 +22,12 @@ import { API_URL } from './app.config';
 export function installHarness(injector: Injector, angularVersion: string): void {
   const http = injector.get(NgxHttpClient);
   const api = injector.get(API_URL);
+  const envInjector = injector.get(EnvironmentInjector);
+  /** Runs `fn` in a child injector, like a component would, so the test can destroy it. */
+  const inChildContext = <T>(fn: () => T): { result: T; destroy: () => void } => {
+    const child = createEnvironmentInjector([], envInjector);
+    return { result: runInInjectionContext(child, fn), destroy: () => child.destroy() };
+  };
 
   const harness = {
     angularVersion,
@@ -194,6 +209,142 @@ export function installHarness(injector: Injector, angularVersion: string): void
     async sseCompletes() {
       const events = await lastValueFrom(http.sse({ method: 'GET', url: `${api}/sse?count=2&delay=10` }).pipe(toArray()));
       return events.length;
+    },
+
+    async signalFetch() {
+      const { result: ref, destroy } = inChildContext(() => fetchSignal<{ message: string }>({ method: 'GET', url: `${api}/json` }));
+      const initial = { status: ref.status(), isLoading: ref.isLoading() };
+      await waitFor(() => ref.status() !== 'loading');
+      const final = { status: ref.status(), isLoading: ref.isLoading(), message: ref.value()?.message, error: ref.error() ?? null };
+      destroy();
+      return { initial, final };
+    },
+
+    async signalFetchError() {
+      const { result: ref, destroy } = inChildContext(() => fetchSignal({ method: 'GET', url: `${api}/status?code=404` }));
+      await waitFor(() => ref.status() !== 'loading');
+      const error = ref.error() as any;
+      destroy();
+      return { status: ref.status(), value: ref.value() ?? null, name: error?.name, statusCode: error?.statusCode };
+    },
+
+    async signalFetchReload() {
+      let code = 201;
+      const { result: ref, destroy } = inChildContext(() =>
+        fetchSignal<{ status: number }>(() => ({ method: 'GET', url: `${api}/status?code=${code}` }))
+      );
+      await waitFor(() => ref.status() === 'resolved');
+      const first = ref.value()?.status;
+      code = 202;
+      ref.reload();
+      const duringReload = { status: ref.status(), value: ref.value()?.status };
+      await waitFor(() => ref.status() === 'resolved');
+      const second = ref.value()?.status;
+      ref.reload({ method: 'GET', url: `${api}/json`, responseType: 'text' });
+      await waitFor(() => ref.status() === 'resolved');
+      const third = typeof ref.value();
+      destroy();
+      return { first, duringReload, second, third };
+    },
+
+    async signalFetchIdleAbort() {
+      let aborted = false;
+      const detectAbort: HttpInterceptorFn = async (ctx, next) => {
+        try {
+          return await next(ctx);
+        } catch (error: any) {
+          aborted = error?.name === 'AbortError';
+          throw error;
+        }
+      };
+      const { result: ref, destroy } = inChildContext(() =>
+        fetchSignal({ method: 'GET', url: `${api}/json-delayed?delay=1000`, interceptors: [detectAbort] }, { immediate: false })
+      );
+      const initial = ref.status();
+      ref.reload();
+      const loading = ref.status();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      ref.abort();
+      await waitFor(() => aborted, 2000).catch(() => undefined);
+      destroy();
+      return { initial, loading, final: ref.status(), aborted };
+    },
+
+    async signalDestroyAborts() {
+      let aborted = false;
+      const detectAbort: HttpInterceptorFn = async (ctx, next) => {
+        try {
+          return await next(ctx);
+        } catch (error: any) {
+          aborted = error?.name === 'AbortError';
+          throw error;
+        }
+      };
+      const child = createEnvironmentInjector([], envInjector);
+      const ref = fetchSignal({ method: 'GET', url: `${api}/json-delayed?delay=1000`, interceptors: [detectAbort] }, { injector: child });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      child.destroy();
+      await waitFor(() => aborted, 2000).catch(() => undefined);
+      return { aborted, status: ref.status() };
+    },
+
+    async signalOutsideInjectionContext() {
+      try {
+        fetchSignal({ method: 'GET', url: `${api}/json` });
+        return { thrown: false };
+      } catch (error: any) {
+        return { thrown: true, message: String(error?.message ?? error) };
+      }
+    },
+
+    async signalStream() {
+      const { result: ref, destroy } = inChildContext(() =>
+        fetchStreamSignal({ method: 'GET', url: `${api}/stream?chunks=3&delay=10` }, { immediate: false })
+      );
+      const initial = ref.status();
+      ref.reload();
+      await waitFor(() => !ref.isLoading());
+      destroy();
+      return { initial, status: ref.status(), value: ref.value() };
+    },
+
+    async signalSse() {
+      const statusesInCallbacks: string[] = [];
+      let ref!: NgxSseSignal<{ message: string }>;
+      const { destroy } = inChildContext(() => {
+        ref = sseSignal<{ message: string }>({
+          method: 'GET',
+          url: `${api}/sse?count=3&delay=10&includeId=true`,
+          parseJson: true,
+          onOpen: () => statusesInCallbacks.push(ref.status()),
+        });
+        return ref;
+      });
+      const initial = ref.status();
+      await waitFor(() => ref.status() === 'closed' || ref.status() === 'error');
+      destroy();
+      return { initial, statusesInCallbacks, status: ref.status(), lastId: ref.value()?.id, error: ref.error() ?? null };
+    },
+
+    async signalSseReconnect() {
+      const key = Math.random().toString(36).slice(2);
+      const statusesInRetry: string[] = [];
+      let ref!: NgxSseSignal<string>;
+      const { destroy } = inChildContext(() => {
+        ref = sseSignal<string>({
+          method: 'GET',
+          url: `${api}/sse-flaky?key=${key}&failures=1&count=2`,
+          autoReconnect: true,
+          retryPolicy: { initialInterval: 50, jitter: 0, maxRetries: 3 },
+          onRetry: () => statusesInRetry.push(ref.status()),
+        });
+        return ref;
+      });
+      await waitFor(() => ref.value()?.data === 'flaky 2');
+      const beforeClose = { error: ref.error() ?? null };
+      ref.close();
+      destroy();
+      return { statusesInRetry, beforeClose, status: ref.status() };
     },
   };
 

@@ -134,3 +134,71 @@ test.describe('NgxHttpClient.sse', () => {
     await expect(page.locator('#sse-last')).not.toHaveText('last: ');
   });
 });
+
+test.describe('Signal helpers', () => {
+  test('fetchSignal loads the body into signals', async ({ page }) => {
+    expect(await harness(page, 'signalFetch')).toEqual({
+      initial: { status: 'loading', isLoading: true },
+      final: { status: 'resolved', isLoading: false, message: 'Hello, World!', error: null },
+    });
+  });
+
+  test('fetchSignal exposes HTTP errors', async ({ page }) => {
+    expect(await harness(page, 'signalFetchError')).toEqual({ status: 'error', value: null, name: 'HttpError', statusCode: 404 });
+  });
+
+  test('fetchSignal reload() re-evaluates the request function and keeps the value while loading', async ({ page }) => {
+    expect(await harness(page, 'signalFetchReload')).toEqual({
+      first: 201,
+      duringReload: { status: 'loading', value: 201 },
+      second: 202,
+      third: 'string',
+    });
+  });
+
+  test('fetchSignal with immediate: false waits for reload(), and abort() cancels the request', async ({ page }) => {
+    expect(await harness(page, 'signalFetchIdleAbort')).toEqual({ initial: 'idle', loading: 'loading', final: 'aborted', aborted: true });
+  });
+
+  test('destroying the injection context aborts the request', async ({ page }) => {
+    expect(await harness(page, 'signalDestroyAborts')).toEqual({ aborted: true, status: 'loading' });
+  });
+
+  test('throws outside an injection context without an injector', async ({ page }) => {
+    const result = await harness<{ thrown: boolean; message?: string }>(page, 'signalOutsideInjectionContext');
+    expect(result.thrown).toBe(true);
+    expect(result.message).toContain('NG0203');
+  });
+
+  test('fetchStreamSignal accumulates the streamed text', async ({ page }) => {
+    expect(await harness(page, 'signalStream')).toEqual({
+      initial: 'idle',
+      status: 'complete',
+      value: 'Chunk 1 of 3\nChunk 2 of 3\nChunk 3 of 3\n',
+    });
+  });
+
+  test('sseSignal tracks the connection status and the latest event', async ({ page }) => {
+    expect(await harness(page, 'signalSse')).toEqual({
+      initial: 'connecting',
+      statusesInCallbacks: ['open'],
+      status: 'closed',
+      lastId: '3',
+      error: null,
+    });
+  });
+
+  test('sseSignal goes back to connecting while reconnecting, and close() closes it', async ({ page }) => {
+    const result = await harness<{ statusesInRetry: string[]; beforeClose: unknown; status: string }>(page, 'signalSseReconnect');
+    expect(result.statusesInRetry[0]).toBe('connecting');
+    expect(result.beforeClose).toEqual({ error: null });
+    expect(result.status).toBe('closed');
+  });
+
+  test('renders fetchSignal values in a template (change detection)', async ({ page }) => {
+    await expect(page.locator('#greeting-status')).toHaveText('status: idle');
+    await page.click('#load-greeting');
+    await expect(page.locator('#greeting')).toHaveText('Hello, World!');
+    await expect(page.locator('#greeting-status')).toHaveText('status: resolved');
+  });
+});

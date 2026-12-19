@@ -639,6 +639,55 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+## Angular Signal Helpers
+
+Exported from `fetchquack/ngx`. See [Signal Helpers](/fetchquack/integrations/angular#signal-helpers).
+
+```typescript
+function fetchSignal<T = any>(request: NgxSignalRequestSource<NgxFetchSignalRequest>, options?: NgxSignalOptions): NgxFetchSignal<T>;
+// responseType: 'text' → NgxFetchSignal<string>, responseType: 'bytes' → NgxFetchSignal<Uint8Array>
+function fetchStreamSignal(request: NgxSignalRequestSource<NgxFetchStreamSignalRequest>, options?: NgxSignalOptions): NgxFetchStreamSignal;
+function sseSignal<T = any>(request: NgxSignalRequestSource<NgxHttpSseRequest<T>>, options?: NgxSignalOptions): NgxSseSignal<T>;
+
+type NgxSignalRequestSource<R> = R | (() => R); // a function is evaluated on every load
+
+interface NgxSignalOptions {
+  injector?: Injector;  // required outside an injection context
+  immediate?: boolean;  // default true; false → 'idle' until reload()
+}
+
+interface NgxFetchSignal<T> {
+  readonly value: Signal<T | undefined>;
+  readonly error: Signal<unknown>;
+  readonly status: Signal<'idle' | 'loading' | 'resolved' | 'error' | 'aborted'>; // NgxFetchSignalStatus
+  readonly isLoading: Signal<boolean>;
+  reload(request?: NgxSignalRequestSource<NgxFetchSignalRequest>): void;
+  abort(): void;
+}
+
+interface NgxFetchStreamSignal {
+  readonly value: Signal<string>;
+  readonly error: Signal<unknown>;
+  readonly status: Signal<'idle' | 'loading' | 'streaming' | 'complete' | 'error' | 'aborted'>; // NgxFetchStreamSignalStatus
+  readonly isLoading: Signal<boolean>;
+  reload(request?: NgxSignalRequestSource<NgxFetchStreamSignalRequest>): void;
+  abort(): void;
+}
+
+interface NgxSseSignal<T> {
+  readonly value: Signal<SseEvent<T> | undefined>;
+  readonly error: Signal<unknown>;
+  readonly status: Signal<'idle' | 'connecting' | 'open' | 'closed' | 'error'>; // NgxSseSignalStatus
+  reload(request?: NgxSignalRequestSource<NgxHttpSseRequest<T>>): void;
+  close(): void;
+}
+```
+
+| Request type | Base | Omits |
+|---|---|---|
+| `NgxFetchSignalRequest` | `NgxHttpRequestObservable` | `observe`, `parseJson`, `decodeToString` |
+| `NgxFetchStreamSignalRequest` | `NgxHttpStreamRequestString` | `decodeToString` (always `true`) |
+
 ## Angular Request Types
 
 Angular-specific request types that omit callback/signal fields managed by the Observable:

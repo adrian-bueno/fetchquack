@@ -229,6 +229,98 @@ How the `sse()` Observable ends:
 
 The request accepts the core SSE hooks too: `onOpen`, `onRetry` and `retryOnStatus` (see [Connection Hooks](/fetchquack/features/sse#connection-hooks)).
 
+## Signal Helpers
+
+`fetchSignal()`, `fetchStreamSignal()` and `sseSignal()` make a request with `NgxHttpClient` and expose its state as Angular signals,
+so templates can read it directly, with no `subscribe()` and no `async` pipe. Each one is named after the `NgxHttpClient` method it uses
+(`fetch()`, `fetchStream()`, `sse()`). They work with zone.js and zoneless, from Angular 17.
+
+```typescript
+import { Component, signal } from '@angular/core';
+import { fetchSignal } from 'fetchquack/ngx';
+
+@Component({
+  selector: 'app-user',
+  template: `
+    @switch (user.status()) {
+      @case ('loading') { <p>Loading…</p> }
+      @case ('error') { <p>Could not load the user</p> }
+      @case ('resolved') { <p>{{ user.value()?.name }}</p> }
+    }
+    <button (click)="next()">Next user</button>
+  `
+})
+export class UserComponent {
+  readonly id = signal(1);
+  // A function is evaluated on every load, so reload() picks up the current id
+  readonly user = fetchSignal<User>(() => ({ method: 'GET', url: `/api/users/${this.id()}` }));
+
+  next() {
+    this.id.update((id) => id + 1);
+    this.user.reload();
+  }
+}
+```
+
+| Helper | `value` | `status` | Methods |
+|---|---|---|---|
+| `fetchSignal<T>(request, options?)` | The body (`T`, `string` with `responseType: 'text'`, `Uint8Array` with `'bytes'`). Kept while reloading. | `'idle'` · `'loading'` · `'resolved'` · `'error'` · `'aborted'` | `reload(request?)`, `abort()` |
+| `fetchStreamSignal(request, options?)` | All the text received so far (`decodeToString` is always on). Reset on reload. | `'idle'` · `'loading'` · `'streaming'` · `'complete'` · `'error'` · `'aborted'` | `reload(request?)`, `abort()` |
+| `sseSignal<T>(request, options?)` | The latest `SseEvent<T>`. | `'idle'` · `'connecting'` · `'open'` · `'closed'` · `'error'` | `reload(request?)`, `close()` |
+
+Every helper also has `error` (the error that ended the request, cleared on reload). `fetchSignal` and `fetchStreamSignal` have `isLoading`.
+All of them are read-only signals.
+
+**Lifecycle:**
+- Call them in an injection context (a field initializer or a constructor), or pass `{ injector }`. Outside one they throw `NG0203`.
+- The request starts right away. With `{ immediate: false }` the status stays `'idle'` until `reload()`, which suits actions such as a form submit.
+- `reload()` cancels the request in flight and sends a new one. Pass a request to replace it for this and later loads.
+- The request is aborted when the injection context is destroyed (for example, the component).
+- The request is **not** re-sent automatically when a signal it reads changes. Call `reload()` when you want new data.
+  This keeps the helpers on stable Angular 17 APIs (`effect()` was developer preview there). If you call `reload()` from an `effect()` on Angular 17 or 18,
+  create the effect with `{ allowSignalWrites: true }`.
+
+**Streaming text (AI chat):**
+
+```typescript
+@Component({
+  template: `
+    <button (click)="answer.reload()" [disabled]="answer.isLoading()">Ask</button>
+    <pre>{{ answer.value() }}</pre>
+  `
+})
+export class ChatComponent {
+  readonly prompt = signal('Tell me a joke');
+  readonly answer = fetchStreamSignal(
+    () => ({ method: 'POST', url: '/api/chat', body: { prompt: this.prompt() } }),
+    { immediate: false }
+  );
+}
+```
+
+**Server-Sent Events with a connection badge:**
+
+```typescript
+@Component({
+  template: `
+    <span [class.online]="prices.status() === 'open'">{{ prices.status() }}</span>
+    <p>{{ prices.value()?.data.amount }}</p>
+  `
+})
+export class PricesComponent {
+  readonly prices = sseSignal<Price>({
+    method: 'GET',
+    url: '/api/prices',
+    parseJson: true,
+    autoReconnect: true
+  });
+}
+```
+
+`sseSignal` sets the status from the connection: `'open'` when it opens (`onOpen`), back to `'connecting'` while it waits to reconnect (`onRetry`),
+then `'closed'` when the stream ends or `close()` is called, or `'error'` on a terminal error. Your own `onOpen`/`onRetry` callbacks still run.
+With `autoReconnect`, transient errors don't set `error`, the same as the [`sse()` Observable](#server-sent-events).
+
 ## Interceptors with Dependency Injection
 
 The key advantage of the Angular wrapper: interceptors can use Angular's `inject()` function to access services:
