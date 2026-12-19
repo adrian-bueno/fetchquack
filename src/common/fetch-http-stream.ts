@@ -72,7 +72,7 @@ export function runHttpStream(request: HttpStreamRequest, options?: FetchHttpStr
   };
 
   // Build request context for the interceptor chain (`streaming` lets interceptors detect streaming requests)
-  const context = createRequestContext(request, { streaming: true }, options?.baseUrl);
+  const context = createRequestContext(request, 'stream', options?.baseUrl);
   const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
   // Execute interceptor chain and handle response

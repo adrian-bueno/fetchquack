@@ -280,7 +280,8 @@ export function loggingInterceptor(options: LoggingInterceptorOptions = {}): Htt
       const duration = Date.now() - startTime;
 
       // Check if this is a streaming request (fetchStream/sse)
-      const isStreaming = context.metadata?.streaming === true;
+      // Contexts built by hand may have no kind: fall back to the deprecated flag
+      const isStreaming = context.kind ? context.kind !== 'fetch' : context.metadata?.streaming === true;
 
       const logResponse = (body: unknown) => {
         console.log(`${prefix} ${coloredRequestId} [RES]`, {

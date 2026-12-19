@@ -390,6 +390,7 @@ interface HttpInterceptorContext {
   body?: string | object | null;           // Request body
   headers: Record<string, string>;         // HTTP headers (mutable)
   fetchOptions?: HttpFetchOptions;         // Native fetch options set on the request (credentials, redirect, ...), mutable
+  readonly kind?: HttpRequestKind;         // 'fetch' | 'stream' | 'sse' (always set by fetchquack)
   metadata?: Record<string, any>;          // Custom metadata for passing data between interceptors
 }
 ```
@@ -398,9 +399,23 @@ Header names are case-insensitive in HTTP, but `headers` is a plain object, so `
 If both are set, the header is sent twice (joined as `a, b`). fetchquack and the built-in interceptors look headers up ignoring case;
 do the same in your own interceptors when you check or replace a header.
 
-The `metadata` field is used internally to flag streaming and SSE requests:
-- `metadata.streaming === true` for `fetchStream()` and `sse()` calls
-- `metadata.sse === true` for `sse()` calls
+`kind` tells which call the request comes from: `'fetch'` for `fetch()`, `'stream'` for `fetchStream()` / `streamIterable()` and
+`'sse'` for `sse()` / `sseIterable()`. fetchquack always sets it (it is optional in the type only so contexts built by hand, e.g. in tests, stay valid):
+
+```typescript
+const timingInterceptor: HttpInterceptorFn = async (ctx, next) => {
+  if (ctx.kind !== 'fetch') return next(ctx); // don't time long-lived streams
+  const start = Date.now();
+  const response = await next(ctx);
+  console.log(`${ctx.method} ${ctx.url}: ${Date.now() - start} ms`);
+  return response;
+};
+```
+
+:::caution[Deprecated]
+fetchquack also sets `metadata.streaming === true` (`fetchStream()` and `sse()`) and `metadata.sse === true` (`sse()`).
+Use `ctx.kind` instead: `ctx.kind !== 'fetch'` and `ctx.kind === 'sse'`. These flags are no longer set in 2.0.
+:::
 
 ### Request metadata
 

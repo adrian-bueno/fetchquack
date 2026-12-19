@@ -25,6 +25,7 @@ import {
   type HttpFetchOptions,
   type HttpResponse,
   type HttpObserve,
+  type HttpRequestKind,
   type HttpHeadersInit,
   type HttpStreamHandle,
 } from 'fetchquack';
@@ -120,6 +121,13 @@ async function requests() {
   await client.fetch({ method: 'GET', url: '/user', headers: pairs });
   client.fetchStream({ method: 'GET', url: '/s', headers: [['X-A', '1']] });
   client.sse({ method: 'GET', url: '/e', headers: new Headers() });
+  // ctx.kind (1.2)
+  const byKind: HttpInterceptorFn = (ctx, next) => {
+    const kind: HttpRequestKind | undefined = ctx.kind;
+    if (kind === 'sse') ctx.headers['X-Sse'] = '1';
+    return next(ctx);
+  };
+  void byKind;
   // request metadata (1.2)
   await client.fetch({ method: 'GET', url: '/user', metadata: { skipAuth: true } });
   client.sse({ method: 'GET', url: '/e', metadata: { tag: 1 } });

@@ -382,11 +382,14 @@ interface HttpInterceptorContext {
   body?: string | object | null;           // Request body
   headers: Record<string, string>;         // HTTP headers (mutable)
   fetchOptions?: HttpFetchOptions;         // Native fetch options set on the request (mutable)
+  readonly kind?: HttpRequestKind;         // 'fetch' | 'stream' | 'sse' (always set by fetchquack)
   metadata?: Record<string, any>;          // Custom data between interceptors (starts as a copy of the request's metadata)
 }
 ```
 
-Internal metadata flags:
+`kind` (`HttpRequestKind`) is `'fetch'` for `fetch()`, `'stream'` for `fetchStream()` / `streamIterable()` and `'sse'` for `sse()` / `sseIterable()`.
+
+Deprecated metadata flags (use `kind`; no longer set in 2.0):
 - `metadata.streaming === true` -- Set for `fetchStream()` and `sse()` calls
 - `metadata.sse === true` -- Set for `sse()` calls
 

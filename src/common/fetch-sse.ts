@@ -215,7 +215,7 @@ export function runSse<T = any>(request: HttpSseRequest<T>, options?: FetchSseOp
     if (!hasHeader(headers, 'Accept')) headers.Accept = 'text/event-stream';
 
     // Flags for interceptors
-    const context = createRequestContext(request, { streaming: true, sse: true }, options?.baseUrl, headers);
+    const context = createRequestContext(request, 'sse', options?.baseUrl, headers);
     const interceptors = mergeInterceptors(options?.globalInterceptors, request.interceptors);
 
     // Execute request through interceptor chain

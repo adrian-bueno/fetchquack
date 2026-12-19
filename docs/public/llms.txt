@@ -12,6 +12,7 @@ Key things to know:
 - `new HttpClient({ baseUrl })` resolves relative URLs; `query: { page: 2, tag: ['a','b'] }` appends query parameters (null/undefined skipped, arrays repeat the key). Interceptors see the resolved URL
 - `headers` on any request: a plain object, a `Headers` instance or `[name, value]` pairs (`HttpHeadersInit`); interceptors always get a plain object in `ctx.headers`
 - `metadata` on any request is copied into `ctx.metadata` for the interceptors (e.g. `{ skipAuth: true }`); never sent, a fresh copy per retry attempt / SSE reconnection
+- Interceptors see `ctx.kind`: `'fetch'`, `'stream'` (fetchStream/streamIterable) or `'sse'` (sse/sseIterable). The `ctx.metadata.streaming` / `ctx.metadata.sse` flags are deprecated (removed in 2.0)
 - Native fetch options pass through on any request: `credentials`, `mode`, `cache`, `redirect`, `keepalive`, `priority`, `referrer`, `referrerPolicy`, `integrity` (interceptors see `ctx.fetchOptions`)
 - `FetchquackClient` / `FetchquackClientOptions` are aliases of `HttpClient` / `HttpClientOptions` (avoids the clash with Angular's `HttpClient`)
 - Script tag/CDN: `browser/index.iife.js` defines the `fetchquack` global (`FetchStreamSSE` is a deprecated alias)

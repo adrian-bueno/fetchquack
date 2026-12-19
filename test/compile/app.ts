@@ -142,6 +142,22 @@ try {
   const iteratedEvents: unknown[] = [];
   for await (const event of client.sseIterable({ method: 'GET', url: '/sse', parseJson: true })) iteratedEvents.push(event.data);
   check('sseIterable', iteratedEvents, [{ n: 1 }, { n: 2 }]);
+
+  // ctx.kind and request metadata
+  const kinds: string[] = [];
+  const tracing = new HttpClient({
+    baseUrl,
+    globalInterceptors: [
+      (ctx, next) => {
+        kinds.push(`${ctx.kind}:${ctx.metadata?.tag}`);
+        return next(ctx);
+      },
+    ],
+  });
+  await tracing.fetch({ method: 'GET', url: '/json', metadata: { tag: 1 } });
+  await tracing.fetchStream({ method: 'GET', url: '/stream', metadata: { tag: 2 }, onData: () => {} }).done;
+  await tracing.sse({ method: 'GET', url: '/sse', metadata: { tag: 3 }, onEvent: () => {} }).done;
+  check('kindAndMetadata', kinds, ['fetch:1', 'stream:2', 'sse:3']);
 } catch (error) {
   failures.push(`unexpected error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
 } finally {

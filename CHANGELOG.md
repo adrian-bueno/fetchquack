@@ -36,8 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `bun compile` support (Bun 1.5+).
 - `metadata` on every request (`fetch()`, `fetchStream()`, `sse()`, the iterables and `NgxHttpClient`): copied into `ctx.metadata` for
   the interceptors (e.g. `{ skipAuth: true }`), never sent over the network, with a fresh copy for every retry attempt and SSE reconnection.
+- `ctx.kind` on the interceptor context: `'fetch'`, `'stream'` (`fetchStream()`, `streamIterable()`) or `'sse'` (`sse()`, `sseIterable()`).
+  New exported type: `HttpRequestKind`. `loggingInterceptor` uses it.
 
 ### Deprecated
+- The `streaming` and `sse` flags the library sets in `ctx.metadata`: use `ctx.kind` instead (`ctx.kind !== 'fetch'`, `ctx.kind === 'sse'`).
+  They are still set in 1.x and no longer set in 2.0.
 - `parseJson` and `decodeToString` on `fetch()` requests: use `responseType: 'text'` and `responseType: 'bytes'`. They keep working in 1.x and are removed
   from `fetch()` in 2.0. `fetchStream()`'s `decodeToString` and `sse()`'s `parseJson` are not affected.
 

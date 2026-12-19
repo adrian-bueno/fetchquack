@@ -114,7 +114,7 @@ export async function sendHttp(request: HttpRequest, options?: FetchHttpOptions)
     for (let attempt = 0; ; attempt++) {
       // A fresh context per attempt: interceptors run again (and may change headers) on every attempt
       // (metadata can be used by interceptors to pass data)
-      const context = createRequestContext(request, {}, options?.baseUrl);
+      const context = createRequestContext(request, 'fetch', options?.baseUrl);
       sentContext = context;
       transportError = undefined;
       let failure: HttpError;

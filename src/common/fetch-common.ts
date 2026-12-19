@@ -1,5 +1,6 @@
 import {
   type HttpInterceptorContext,
+  type HttpRequestKind,
   type HttpRequestBase,
   type HttpInterceptorFn,
   type HttpInterceptorNext,
@@ -220,19 +221,26 @@ export function ensureContentType(headers: Record<string, string>, body: any): v
   }
 }
 
+/** The deprecated `ctx.metadata` flags of each request kind. @internal */
+const LEGACY_KIND_FLAGS: Record<HttpRequestKind, Record<string, true>> = {
+  fetch: {},
+  stream: { streaming: true },
+  sse: { streaming: true, sse: true },
+};
+
 /**
  * Builds the interceptor context shared by `fetch`, `fetchStream` and `sse`:
  * resolves the URL (`baseUrl` + `query`), copies the headers, auto-sets `Content-Type` and upper-cases the method.
  *
  * @param request - The user's request
- * @param metadata - Library metadata (e.g. `{ streaming: true }`), merged over a copy of `request.metadata`
+ * @param kind - The kind of call (`ctx.kind`)
  * @param baseUrl - Base URL for relative request URLs
  * @param headers - Headers to use instead of a copy of `request.headers`
  * @internal
  */
 export function createRequestContext(
   request: HttpRequestBase,
-  metadata: Record<string, any>,
+  kind: HttpRequestKind,
   baseUrl?: string,
   headers: Record<string, string> = toHeaderRecord(request.headers)
 ): HttpInterceptorContext {
@@ -243,8 +251,10 @@ export function createRequestContext(
     url: buildUrl(baseUrl, request.url, request.query),
     body,
     headers,
-    // A fresh copy per context: what interceptors write doesn't reach the request or the next attempt
-    metadata: { ...request.metadata, ...metadata },
+    kind,
+    // A fresh copy per context: what interceptors write doesn't reach the request or the next attempt.
+    // The deprecated streaming/sse flags (replaced by `kind`) are still set in 1.x.
+    metadata: { ...request.metadata, ...LEGACY_KIND_FLAGS[kind] },
   };
   const fetchOptions = pickFetchOptions(request);
   if (fetchOptions) context.fetchOptions = fetchOptions;
