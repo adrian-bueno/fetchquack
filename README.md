@@ -90,6 +90,19 @@ Every release is tested on these versions:
 | Deno | 2.x |
 | Angular (`fetchquack/ngx`) | 17–22, with zone.js or zoneless |
 
+### Native executables with Bun
+
+On Bun 1.5+, programs that use fetchquack can be compiled ahead of time into a native executable with
+[`bun compile`](https://bun.com/docs/compiler/aot) (experimental in Bun):
+
+```bash
+bun compile ./app.ts --outfile app          # add --trim for a smaller binary
+./app
+```
+
+fetchquack needs no special setup: it has no runtime dependencies, doesn't patch built-ins and doesn't load code at runtime.
+Every release compiles a test program this way (with and without `--trim`) and checks that it behaves exactly like `bun run`.
+
 ## Testing
 
 See [README-tests.md](./README-tests.md) for testing documentation.

@@ -57,6 +57,7 @@ test/
 │   ├── bun/test-api.ts
 │   └── deno/test-api.ts
 ├── types/                    # consumer.ts + tsconfigs (bundler, NodeNext, node10) type-checked against dist/*.d.ts
+├── compile/app.ts            # self-contained program for the Bun 1.5+ native compilation check (bun compile)
 ├── angular/
 │   ├── app/                  # shared Angular app source (harness + component), identical for every major
 │   ├── vNN/                  # per-major package.json, bun.lock and src/change-detection.ts (zone.js or zoneless)
@@ -113,6 +114,23 @@ Dependency updates: each app stays on the latest release of its major, with the 
 Security advisories in transitive tooling are patched with `overrides` in the app's `package.json`. Only override a package when every copy
 in the tree has the same major (Bun applies overrides globally), and run the app's e2e suite after changing them. Advisories in Angular itself
 or in tooling that needs a newer major stay in the end-of-life majors: those apps only run `ng build` and serve static files in tests.
+
+## Native compilation (Bun 1.5+)
+
+`bun run test:compile` checks that programs using fetchquack still work when compiled ahead of time with
+[`bun compile`](https://bun.com/docs/compiler/aot), Bun's native compiler (Bun 1.5+, experimental).
+
+`test/compile/app.ts` is a self-contained program: it starts its own `Bun.serve()` server (no mock server, no network), uses the built
+package from `dist/`, and checks `fetch()` (JSON, POST, text, bytes, `Headers` input, `observe`, progress, `HttpError`, timeout, retry),
+`fetchStream()`, `streamIterable()`, `sseIterable()` and the interceptor context (`ctx.kind`, `metadata`). It prints a JSON summary and exits with 1 on a failed check.
+
+The runner does the following:
+1. Runs it with `bun run` to get the reference output.
+2. Compiles it with `bun compile` and with `bun compile --trim` into `test/.work/compile/`.
+3. Runs both executables. Each must pass its checks and print exactly the reference output.
+
+It needs Bun 1.5 or later and fails with a clear message on older versions. CI runs it in the **Bun native compilation** job (latest Bun 1.x),
+and the Docker runner has a `compile` job on `oven/bun:1.5`. When a new feature changes how the library loads or runs code, add a check for it to `app.ts`.
 
 ## CI matrix
 
