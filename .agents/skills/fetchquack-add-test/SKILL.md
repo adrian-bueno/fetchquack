@@ -68,6 +68,10 @@ with v8 coverage, and fails if `src/common` drops under 90% lines. New code in `
 (ESM and CJS on Node.js, Bun and Deno, plus esbuild bundles for node and browser that must keep the progress-strategy registration).
 Scratch files go to `test/.work/package/`. Run it after changing `scripts/build.mts`, `exports` or entry points.
 
+`bun run test:compile` (Bun 1.5+) compiles `test/compile/app.ts` to a native executable with `bun compile` (ahead-of-time), with and
+without `--trim`, and checks that each executable passes the program's own checks and prints the same summary as `bun run`. The program
+starts its own `Bun.serve()` server (no mock server). Extend it when you add a public feature, so native compilation keeps covering it.
+
 `consumer.ts` uses the public API the way an application would. `bun run test:types` type-checks it against `dist/*.d.ts` with TypeScript 5.5 → 7.x
 (`TS_VERSIONS` to limit), in bundler and NodeNext resolution (plus node10 on TypeScript 5.x), with `skipLibCheck: false`. When you add or change a public type, exercise it here.
 
@@ -78,7 +82,7 @@ Don't run the whole matrix in parallel on a developer machine. See `README-tests
 
 ## CI matrix (`.github/workflows/ci.yml`)
 Build once (`dist` artifact), then run jobs for Node.js 22/24/26 (Linux only), Bun 1.2/1.3/1.4/1.5/latest, Deno 2.0/2.x/canary, browsers (Chromium, Firefox,
-WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 (each on Node.js 26), and TypeScript consumers. PRs run a reduced matrix.
+WebKit, plus the Chrome and Edge channels via `TEST_BROWSER_CHANNEL`), Angular 17–22 (each on Node.js 26), TypeScript consumers and Bun native compilation (`bun compile`, latest 1.x). PRs run a reduced matrix.
 The versions live in `test/matrix.json` (shared by CI and `bun run test:matrix`). When you add a runtime/framework version, add it there and to `README-tests.md`.
 
 Lockfiles are written by the latest Bun/Deno, and older versions can't always read them. The Bun job installs `test/` deps with the latest Bun, then runs the

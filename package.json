@@ -43,6 +43,7 @@
     "test:types": "bun test/run-tests.ts types",
     "test:coverage": "bun test/run-tests.ts coverage",
     "test:package": "bun test/run-tests.ts package",
+    "test:compile": "bun test/run-tests.ts compile",
     "test:matrix": "bun test/docker/run-matrix.ts"
   },
   "type": "module",

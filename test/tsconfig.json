@@ -9,5 +9,5 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun"]
   },
-  "include": ["specs/**/*.ts", "runtimes/vitest/**/*.ts", "vitest.config.ts", "run-tests.ts", "mock-server/**/*.ts"]
+  "include": ["specs/**/*.ts", "runtimes/vitest/**/*.ts", "vitest.config.ts", "run-tests.ts", "mock-server/**/*.ts", "compile/**/*.ts"]
 }

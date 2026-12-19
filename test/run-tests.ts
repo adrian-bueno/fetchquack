@@ -129,6 +129,13 @@ const RUNTIMES: Record<string, RuntimeConfig> = {
     requires: 'npm',
     runWith: runPackageChecks,
   },
+  compile: {
+    name: 'compile',
+    displayName: 'Bun native compilation',
+    port: 0, // the program starts its own server
+    requires: 'bun',
+    runWith: runCompileChecks,
+  },
   angular: {
     name: 'angular',
     displayName: 'Angular',
@@ -333,6 +340,61 @@ async function runTypeChecks(): Promise<boolean> {
       const ok = await run(['bun', 'x', '--package', `typescript@${version}`, 'tsc', '-p', `types/tsconfig.${resolution}.json`]);
       results.push([label, ok]);
     }
+  }
+  for (const [label, ok] of results) {
+    ok ? logSuccess(`${label}: ok`) : logError(`${label}: failed`);
+  }
+  return results.every(([, ok]) => ok);
+}
+
+// ---------------------------------------------------------------------------
+// Bun native compilation (bun compile, Bun 1.5+)
+// ---------------------------------------------------------------------------
+
+const COMPILE_WORK_DIR = path.join(TEST_DIR, '.work', 'compile');
+const COMPILE_ENTRY = path.join(TEST_DIR, 'compile', 'app.ts');
+
+/** Runs a command and returns its exit code and stdout (stderr is shown). */
+async function capture(command: string[]): Promise<{ ok: boolean; stdout: string }> {
+  const proc = spawn(command, { cwd: TEST_DIR, stdout: 'pipe', stderr: 'inherit', env: { ...process.env } });
+  const stdout = await new Response(proc.stdout).text();
+  await proc.exited;
+  return { ok: proc.exitCode === 0, stdout: stdout.trim() };
+}
+
+/**
+ * Compiles test/compile/app.ts to a native executable with `bun compile` (ahead-of-time, Bun 1.5+), with and without `--trim`,
+ * and checks that each executable passes the program's own checks and prints the same summary as `bun run`.
+ */
+async function runCompileChecks(): Promise<boolean> {
+  const [major, minor] = Bun.version.split('.').map(Number);
+  if (major < 1 || (major === 1 && minor < 5)) {
+    logError(`bun compile needs Bun 1.5 or later (found ${Bun.version})`);
+    return false;
+  }
+  fs.rmSync(COMPILE_WORK_DIR, { recursive: true, force: true });
+  fs.mkdirSync(COMPILE_WORK_DIR, { recursive: true });
+
+  logStep('bun run compile/app.ts (reference)');
+  const reference = await capture(['bun', 'run', COMPILE_ENTRY]);
+  console.log(reference.stdout);
+  if (!reference.ok) return false;
+
+  const results: Array<[string, boolean]> = [];
+  for (const [label, flags] of [
+    ['bun compile', []],
+    ['bun compile --trim', ['--trim']],
+  ] as Array<[string, string[]]>) {
+    const outfile = path.join(COMPILE_WORK_DIR, flags.length ? 'app-trim' : 'app');
+    logStep(label);
+    if (!(await run(['bun', 'compile', COMPILE_ENTRY, '--outfile', outfile, ...flags]))) {
+      results.push([label, false]);
+      continue;
+    }
+    const result = await capture([outfile]);
+    const same = result.stdout === reference.stdout;
+    if (!same) logError(`${label}: output differs from bun run:\n${result.stdout}`);
+    results.push([label, result.ok && same]);
   }
   for (const [label, ok] of results) {
     ok ? logSuccess(`${label}: ok`) : logError(`${label}: failed`);

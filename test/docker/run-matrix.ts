@@ -5,7 +5,7 @@
  * Usage (from the repo root):
  *   bun run test:matrix                          # everything (the "full" set)
  *   bun run test:matrix node bun:1.2 deno:2.0    # groups or single entries
- *   bun run test:matrix angular:17,22 browser:firefox types package
+ *   bun run test:matrix angular:17,22 browser:firefox types package compile
  *   bun run test:matrix --pr                     # the reduced pull-request set
  *   bun run test:matrix --parallel 2             # containers at once (default: 1, one after another)
  *   bun run test:matrix --memory 8g --cpus 4     # limits per container (default: 6g, half the CPUs)
@@ -58,7 +58,7 @@ interface Image {
 interface Job {
   id: string;
   group: string;
-  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types' | 'package' | 'coverage';
+  target: 'node' | 'bun' | 'deno' | 'browser' | 'angular' | 'types' | 'package' | 'coverage' | 'compile';
   image: Image;
   env: Record<string, string>;
   /** Install test/ deps with the latest Bun first (older Bun can't read bun.lock). */
@@ -137,6 +137,8 @@ function buildJobs(): { jobs: Job[]; skipped: string[] } {
   }
   jobs.push({ id: 'types', group: 'types', target: 'types', image: { baseImage: 'node:24-bookworm' }, env: {} });
   jobs.push({ id: 'package', group: 'package', target: 'package', image: { baseImage: 'node:24-bookworm' }, env: {} });
+  // bun compile (native compilation) needs Bun 1.5+
+  jobs.push({ id: 'compile', group: 'compile', target: 'compile', image: { baseImage: 'oven/bun:1.5' }, env: {} });
   jobs.push({ id: 'coverage', group: 'coverage', target: 'coverage', image: { baseImage: 'node:24-bookworm' }, env: {} });
   return { jobs, skipped };
 }

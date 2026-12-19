@@ -16,6 +16,7 @@ bun run test:angular   # Angular apps (one per major) + Playwright e2e
 bun run test:types     # type-check a consumer of dist/*.d.ts with TypeScript 5.5, 5.9, 6.0, 7.0
 bun run test:coverage  # Node.js suite against src/ with v8 coverage (fails under 90% lines in src/common); report in test/.work/coverage
 bun run test:package   # the packed tarball: publint, attw, ESM/CJS/bundle smoke tests (Node.js, Bun, Deno)
+bun run test:compile   # Bun 1.5+ native compilation: bun compile test/compile/app.ts (also --trim), output must match bun run
 
 ANGULAR_VERSIONS=17,22 bun run test:angular   # limit Angular majors
 
